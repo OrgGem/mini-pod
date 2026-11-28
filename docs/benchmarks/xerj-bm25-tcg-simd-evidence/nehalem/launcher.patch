@@ -1,0 +1,25 @@
+diff --git a/crates/sandbox-vmm/src/launch.rs b/crates/sandbox-vmm/src/launch.rs
+index 444fae8..fa69bf4 100644
+--- a/crates/sandbox-vmm/src/launch.rs
++++ b/crates/sandbox-vmm/src/launch.rs
+@@ -80,6 +80,11 @@ impl QemuLaunchConfig {
+             GuestArch::X86_64 => {
+                 args.push("-machine".into());
+                 args.push("q35".into());
++                // Benchmark-only CPU selection; generated in an isolated checkout.
++                if self.accelerator == Accelerator::Tcg {
++                    args.push("-cpu".into());
++                    args.push("Nehalem-v1".into());
++                }
+             }
+             GuestArch::Aarch64 => {
+                 args.push("-machine".into());
+@@ -232,7 +237,7 @@ mod tests {
+         assert!(args.windows(2).any(|w| w == ["-monitor", "none"]));
+         assert!(args.windows(2).any(|w| w == ["-serial", "null"]));
+         assert!(args.windows(2).any(|w| w == ["-machine", "q35"]));
+-        assert!(!args.contains(&"-cpu".to_owned()));
++        assert!(args.windows(2).any(|w| w == ["-cpu", "Nehalem-v1"]));
+         assert!(!args.contains(&"-drive".to_owned()));
+         assert!(args.windows(2).any(|w| w == ["-accel", "tcg,tb-size=32"]));
+         assert!(args.windows(2).any(|w| w == ["-smp", "2"]));

@@ -1,5 +1,8 @@
 # Xerj BM25 offline trong mini-pod / TCG — 2026-11-29
 
+Phần tiếp nối: [thử SSSE3 và Nehalem-v1](xerj-bm25-tcg-simd-windows-x86_64.md)
+đã gỡ lỗi reindex ở cấu hình Nehalem; số liệu dưới đây giữ nguyên cho CPU mặc định.
+
 **Kết luận: hoãn tích hợp vào sản phẩm.** Bản build kiểm thử tìm symbol và tài liệu
 nhanh trên corpus nhỏ, nhưng cả 6 phép thử index lại đều chết với `SIGILL` trên
 CPU TCG mặc định của mini-pod. Truy vấn gộp code và log cũng bỏ lỡ cả 4 câu hỏi

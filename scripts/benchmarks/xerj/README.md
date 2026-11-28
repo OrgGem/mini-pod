@@ -111,6 +111,38 @@ cargo check --all-targets
 parsers. The HTTP reader deliberately rejects chunked framing and oversized,
 truncated or error responses rather than accidentally measuring corrupt data.
 
+## CPU compatibility follow-up
+
+The [CPU follow-up report](../../../docs/benchmarks/xerj-bm25-tcg-simd-windows-x86_64.md)
+records the observed outcome: SSSE3 alone still traps at an SSE4.1 instruction;
+Nehalem-v1 completed all six reindex probes and all three freshness checks.
+
+Keep the existing Xerj executable and `guest-bench` unchanged to isolate the CPU
+effect. Build and run CPU variants as follows:
+
+```powershell
+python scripts/benchmarks/xerj/cpu_spike.py ssse3
+python scripts/benchmarks/xerj/run.py run --runs 1 --ram-mib 1024 --cpu-profile ssse3
+python scripts/benchmarks/xerj/cpu_spike.py nehalem
+python scripts/benchmarks/xerj/run.py run --runs 3 --ram-mib 1024 --cpu-profile nehalem
+python scripts/benchmarks/xerj/analyze.py .cache/xerj-spike/runs/<run-directory>
+```
+
+`cpu_spike.py` creates a detached checkout of mini-pod
+`b279064c6791e9b9803e628f6b248877094a1759` at `.cache/xerj-spike/cpu-source`.
+It changes only the x86 TCG CPU argument and its existing assertion in
+`sandbox-vmm/src/launch.rs`; the generated diff and daemon hash are recorded.
+It refuses unrelated edits. Builds use a separate `.cache/xerj-spike/cpu-target`
+and copy the daemon into the spike's `bin` directory. Product source, normal
+`target/release/sandboxd.exe`, process containment, IPC and NIC settings are intact.
+
+The `ssse3` profile selects `qemu64,+ssse3` and rejects unexpected SSE4/AVX/POPCNT
+in the guest. The `nehalem` profile selects the versioned model `Nehalem-v1` and
+requires SSSE3, SSE4.1, SSE4.2 and POPCNT. Both the harness and analyzer validate
+the actual QEMU arguments and guest CPU flags. The analyzer also preserves
+invalid-opcode traps and refuses to mark integration checks passed if any exist.
+`--cpu-profile default` retains the original daemon and CPU behavior.
+
 This spike does not establish production capacity, multi-tenant authorization,
 host filesystem indexing safety, neural retrieval quality, or cross-platform
 performance. Compare its resource cost and misses before deciding on integration.

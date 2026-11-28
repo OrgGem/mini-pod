@@ -1,7 +1,8 @@
 """Contract checks for measurement parsing and scoring; no VM required."""
 import unittest
 from analyze import normalized_path, percentiles, quality, score, vector_mapping
-from run import selected
+from run import selected, verify_cpu_command, verify_cpu_flags
+from cpu_spike import patch_launch
 
 
 class HarnessTests(unittest.TestCase):
@@ -35,6 +36,30 @@ class HarnessTests(unittest.TestCase):
     def test_nested_mapping_cannot_silently_enable_embeddings(self):
         self.assertFalse(vector_mapping({"properties": {"body": {"type": "text"}}}))
         self.assertTrue(vector_mapping({"index": {"mappings": {"properties": {"body": {"type": "semantic_text"}}}}}))
+
+    def test_cpu_evidence_cannot_confuse_model_name_with_available_flags(self):
+        verify_cpu_command('qemu.exe -cpu "qemu64,+ssse3" -accel tcg,tb-size=32', "ssse3")
+        verify_cpu_flags("flags : sse sse2 pni ssse3\n", "ssse3")
+        verify_cpu_flags("flags : ssse3 sse4_1 sse4_2 popcnt\n", "nehalem")
+        for command in ['qemu.exe', 'qemu.exe -cpu Nehalem-v1', 'qemu.exe -cpu qemu64,+ssse3 -cpu max']:
+            with self.assertRaises(RuntimeError):
+                verify_cpu_command(command, "ssse3")
+        for info in ['model name : SSSE3 CPU\nflags : sse sse2\n', 'flags : ssse3 sse4_1\n', 'flags : ssse3\nflags : sse2\n']:
+            with self.assertRaises(RuntimeError):
+                verify_cpu_flags(info, "ssse3")
+
+    def test_cpu_patch_is_exact_and_refuses_source_drift(self):
+        source = ('            GuestArch::X86_64 => {\n'
+                  '                args.push("q35".into());\n'
+                  '            }\n'
+                  '        assert!(!args.contains(&"-cpu".to_owned()));\n')
+        patched = patch_launch(source, "ssse3")
+        self.assertIn('if self.accelerator == Accelerator::Tcg', patched)
+        self.assertIn('args.push("qemu64,+ssse3".into());', patched)
+        self.assertNotIn('"max"', patched)
+        for drifted in [source + source, source.replace('q35', 'other'), patched]:
+            with self.assertRaises(ValueError):
+                patch_launch(drifted, "ssse3")
 
 
 if __name__ == "__main__":

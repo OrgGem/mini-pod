@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from run import verify_cpu_command, verify_cpu_flags
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -82,6 +83,11 @@ def analyze(directory):
         if not run.get("completed"):
             raise ValueError("Incomplete run; retain failure evidence separately")
         guest = directory / f"run-{run['run']}" / "guest"
+        profile = metadata.get("cpu_profile", "default")
+        verify_cpu_command(read_json(guest.parent / "qemu.json")["CommandLine"], profile)
+        cpu_flags = verify_cpu_flags((guest / "cpuinfo").read_text(encoding="utf-8"), profile)
+        kernel = (guest / "kernel.log").read_text(encoding="utf-8")
+        invalid_opcodes = [line for line in kernel.splitlines() if "trap invalid opcode" in line]
         if vector_mapping(read_json(guest / "mapping.json")):
             raise ValueError("Vector or semantic mapping present in a BM25-only run")
         for name in ("initial-flush", "final-flush", "count"):
@@ -115,6 +121,7 @@ def analyze(directory):
             raise ValueError("Missing incremental-index probes")
         details = {
             "run": run["run"], "measurements": stats, "quality": quality(scored), "queries": scored,
+            "verified_cpu_flags": cpu_flags, "invalid_opcode_traps": invalid_opcodes,
             "indexed_records": read_json(guest / "count.json")["count"],
             "indices": read_json(guest / "indices.json"),
             "first_pass_ms": percentiles([float(r["elapsed_ms"]) for r in timings if r["round"] == "0"]),
@@ -130,7 +137,7 @@ def analyze(directory):
             "host_sandbox_peak_allocated_bytes": max(int(r["sandbox_allocated_bytes"]) for r in host),
             "freshness_added_hit_at_5": fresh["rank_at_5"] is not None,
             "incremental_probes": probes,
-            "integration_checks_passed": all(not p["error"] for p in probes) and fresh["rank_at_5"] is not None,
+            "integration_checks_passed": not invalid_opcodes and all(not p["error"] for p in probes) and fresh["rank_at_5"] is not None,
             "bm25_only_mapping_verified": True,
         }
         result["runs"].append(details)

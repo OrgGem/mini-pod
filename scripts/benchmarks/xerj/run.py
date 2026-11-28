@@ -8,6 +8,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -23,6 +24,7 @@ CACHE = ROOT / ".cache/xerj-spike"
 PIN = "35ccd192508027cccc1b3e69f3b6721cb17cac64"
 CORPUS_PIN = "e359a799946933c10b2c406d9b30c7a810ab15c2"
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+CPU_MODELS = {"default": None, "ssse3": "qemu64,+ssse3", "nehalem": "Nehalem-v1"}
 
 
 def execute(args, *, timeout=120, check=True, cwd=ROOT):
@@ -147,17 +149,37 @@ def monitor_host(pid, directory, output, stopped):
         kernel.CloseHandle(handle)
 
 
-def qemu_child(daemon_pid):
+def verify_cpu_command(command, profile):
+    models = re.findall(r'(?:^|\s)-cpu\s+(?:"([^"]+)"|(\S+))', command)
+    actual = [quoted or plain for quoted, plain in models]
+    expected = [CPU_MODELS[profile]] if CPU_MODELS[profile] else []
+    if actual != expected:
+        raise RuntimeError(f"Expected CPU arguments {expected}, got {actual}")
+
+
+def verify_cpu_flags(cpu_info, profile):
+    flags = [set(line.partition(":")[2].split()) for line in cpu_info.splitlines()
+             if line.partition(":")[0].strip() == "flags"]
+    required = {"ssse3", "sse4_1", "sse4_2", "popcnt"} if profile == "nehalem" else ({"ssse3"} if profile == "ssse3" else set())
+    if not flags or any(not required.issubset(core) for core in flags):
+        raise RuntimeError(f"Guest CPU lacks required flags: {sorted(required)}")
+    if profile == "ssse3" and any(core & {"sse4_1", "sse4_2", "avx", "avx2", "popcnt"} for core in flags):
+        raise RuntimeError("SSSE3-only probe unexpectedly enabled broader SIMD features")
+    return sorted(set.intersection(*flags))
+
+
+def qemu_child(daemon_pid, profile):
     script = f"Get-CimInstance Win32_Process -Filter 'ParentProcessId = {int(daemon_pid)}' | Where-Object Name -eq 'qemu-system-x86_64.exe' | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress"
     data = json.loads(execute(["powershell", "-NoProfile", "-Command", script]).stdout)
     if isinstance(data, list):
         raise RuntimeError("Expected exactly one QEMU child")
     if "tcg,tb-size=32" not in data["CommandLine"] or "-nic none" not in data["CommandLine"]:
         raise RuntimeError(f"Unexpected QEMU mode: {data['CommandLine']}")
+    verify_cpu_command(data["CommandLine"], profile)
     return data
 
 
-def run(runs, ram):
+def run(runs, ram, profile="default"):
     if os.name != "nt":
         raise RuntimeError("This spike's host sampler requires Windows")
     manifest = json.loads((CACHE / "corpus-manifest.json").read_text(encoding="utf-8"))
@@ -168,6 +190,13 @@ def run(runs, ram):
     build = json.loads((CACHE / "bin/build.json").read_text(encoding="utf-8-sig"))
     if build["source_revision"] != PIN or build["xerj_sha256"] != sha(xerj_bytes):
         raise RuntimeError("Binary does not match the pinned build manifest")
+    daemon_binary = ROOT / "target/release/sandboxd.exe"
+    cpu_build = None
+    if profile != "default":
+        daemon_binary = CACHE / "bin" / f"sandboxd-{profile}.exe"
+        cpu_build = json.loads((CACHE / "bin" / f"cpu-{profile}.json").read_text(encoding="utf-8"))
+        if cpu_build["qemu_cpu_model"] != CPU_MODELS[profile] or cpu_build["daemon_sha256"] != sha(daemon_binary.read_bytes()):
+            raise RuntimeError("CPU daemon does not match its build manifest")
     compressed = gzip.compress(xerj_bytes, compresslevel=6, mtime=0)
     (CACHE / "bin/xerj.gz").write_bytes(compressed)
     # The current CLI copy cap is 16 MiB. Transfer bounded chunks through that API.
@@ -180,13 +209,14 @@ def run(runs, ram):
         parts.append(part)
     shutil.copyfile(CACHE / "bin/guest-bench", payload / "guest-bench")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    output = CACHE / "runs" / f"{stamp}-{ram}m"
+    suffix = f"-{profile}" if profile != "default" else ""
+    output = CACHE / "runs" / f"{stamp}-{ram}m{suffix}"
     output.mkdir(parents=True)
     endpoint = f"npipe://minipod-xerj-spike-{os.getpid()}"
     # Keep the AF_UNIX transport path below Windows sockaddr_un's 108-byte limit.
     state = CACHE / ("s-" + uuid.uuid4().hex[:8])
     bundle = ROOT / ".cache/bundles-perf/8c7be5d/x86_64"
-    daemon_args = [ROOT / "target/release/sandboxd.exe", "serve", "--bundle-dir", bundle,
+    daemon_args = [daemon_binary, "serve", "--bundle-dir", bundle,
                    "--pub-key-file", ROOT / ".cache/keys/dev-bundle.pub", "--state-dir", state,
                    "--endpoint", endpoint, "--ready-file", output / "ready.json", "--max-sandboxes", "1",
                    "--max-rss-mb", "2048", "--max-storage-mb", "3072"]
@@ -197,6 +227,8 @@ def run(runs, ram):
                 "rustc": (CACHE / "bin/rustc.txt").read_text(encoding="utf-8"),
                 "host_cpu": json.loads(execute(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors | ConvertTo-Json -Compress"]).stdout),
                 "host_revision": execute(["git", "rev-parse", "HEAD"]).stdout.strip(),
+                "cpu_profile": profile, "qemu_cpu_model": CPU_MODELS[profile], "cpu_build": cpu_build,
+                "daemon_sha256": sha(daemon_binary.read_bytes()),
                 "ram_mib": ram, "vcpus": 1, "host_rss_budget_mib": 2048, "network": "isolated", "acceleration": "software",
                 "state_directory": str(state.relative_to(ROOT)),
                 "xerj_sha256": sha(xerj_bytes), "xerj_bytes": len(xerj_bytes), "xerj_gzip_bytes": len(compressed),
@@ -235,8 +267,13 @@ def run(runs, ram):
                 if not sid:
                     raise RuntimeError(f"No sandbox ID in {spawn}")
                 write_json(run_dir / "spawn.json", spawn)
-                child = qemu_child(daemon.pid)
+                child = qemu_child(daemon.pid, profile)
                 write_json(run_dir / "qemu.json", child)
+                cpu_info = json.loads(cli("exec", sid, "--deadline-secs", "15", "--", "/bin/busybox", "cat", "/proc/cpuinfo").stdout)
+                if cpu_info.get("exit_code") != 0 or cpu_info.get("stdout_truncated"):
+                    raise RuntimeError("Cannot verify guest CPU features")
+                record["verified_cpu_flags"] = verify_cpu_flags(cpu_info["stdout"], profile)
+                write_json(run_dir / "guest-cpu.json", cpu_info)
                 def sample():
                     try:
                         monitor_host(child["ProcessId"], state / "sandboxes" / sid, run_dir / "host-memory.tsv", stopped)
@@ -313,7 +350,8 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["prepare", "run"])
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--ram-mib", type=int, default=1024)
+    parser.add_argument("--cpu-profile", choices=CPU_MODELS, default="default")
     args = parser.parse_args()
     if not 1 <= args.runs <= 5 or not 256 <= args.ram_mib <= 1024:
         parser.error("runs must be 1..5 and RAM 256..1024 MiB")
-    prepare() if args.action == "prepare" else run(args.runs, args.ram_mib)
+    prepare() if args.action == "prepare" else run(args.runs, args.ram_mib, args.cpu_profile)
