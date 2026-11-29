@@ -1,0 +1,133 @@
+# Project status and evidence
+
+Checked **2026-11-29**. This is an evidence index, not a new release or
+phase sign-off. [BRD v2.1](../BRD.md) remains the contract. The current
+documentation/profiling work changes no production Rust crate or core API.
+
+[Overview](../README.md) · [Guide](guide.md) · [Architecture](architecture.md) ·
+[Development](development.md)
+
+## Source, releases and distribution
+
+| Item | Verified state |
+| --- | --- |
+| Workspace | `0.1.2`, edition 2021, declared Rust 1.89 MSRV |
+| GitHub release | [v0.1.2](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.2), published 2026-11-25; tag source `6a12ec173b3d4e850b957a5784ca6a7c0534e4bf` |
+| GitHub assets | Five host targets: Windows x64, Linux glibc x64/arm64, macOS x64/arm64; two static-musl guest-binary archives and checksums |
+| npm | `npm view @orggem/mini-pod version dist-tags --json` returned version/latest `0.1.0`; do not claim npm v0.1.2 is available |
+| v0.1.2 CI | [Passed host and guest jobs](https://github.com/OrgGem/mini-pod/actions/runs/45556597879) |
+| v0.1.2 release workflow | [Overall failed](https://github.com/OrgGem/mini-pod/actions/runs/45556597934): builds and GitHub publication succeeded; [npm publish job failed](https://github.com/OrgGem/mini-pod/actions/runs/45556597934/job/139010870633). Failure cause has not been diagnosed in this task |
+| Latest checked main CI | [Passed at e359a799](https://github.com/OrgGem/mini-pod/actions/runs/45871153466); not a live-QEMU certificate |
+| Post-release source | `8c7be5d` guest module-loading batching and `e359a799` Windows Named Pipe backoff; later commits contain the standalone Xerj spike |
+
+GitHub API release/job records and the npm registry were checked separately.
+The [npm package](https://www.npmjs.com/package/@orggem/mini-pod) supplies
+host CLI/daemon binaries, not QEMU or a complete signed guest bundle.
+Guest-binary archives also need kernel, rootfs, initramfs and a signed
+manifest before they form a bootable bundle.
+
+## Implemented scope
+
+| Area | Current implementation | Qualification |
+| --- | --- | --- |
+| Isolation | QEMU Linux VMs; KVM/HVF/WHPX candidates and TCG | No working host-rootless fallback; `VmRequired` preserved |
+| Lifecycle | Spawn, TTL renewal, bounded exec, copies, idempotent destroy | `ProcessExited` is not `AllResourcesCleaned` |
+| Reliability | Process containment, journals, reconciliation, admission, warm pool | Requires host/fixture-specific fault and overload evidence |
+| Guest supervision | Deadline/output cancellation, process/cgroup cleanup, current-source 128-task cap | Rebuilt source does not update an old sealed rootfs automatically |
+| Networking | No guest NIC; isolated or host-proxied Internet/domain allowlist; explicit unrestricted mode | Unrestricted permits private destinations and reports filtering unsupported; no direct guest UDP/QUIC/DNS bypass |
+| Interfaces | Rust SDK, CLI/TUI, one-shot run, seven MCP tools | No search tool registered |
+| Containers | Podman relay, Docker API subset, image build and Compose subset | Not full Docker/BuildKit parity |
+| Trust | Configured Ed25519 key and component hashes | Embedded production key and bundled trusted QEMU distribution are not complete |
+| Accounting | Separate guest/host budgets and reported enforcement | Host storage is `BestEffort`; platform CPU/RSS support differs |
+
+See [architecture](architecture.md) for boundaries and [guide](guide.md)
+for actual commands. Scope statements describe source; they do not replace
+acceptance tests on a specific OS, accelerator and bundle.
+
+## Verification history and platform scope
+
+The [v0.1.0 verification guide](release-candidate-v0.1.0.md) retains earlier
+RC platform/security observations and their limitations. Its November 25
+release-failure narrative is historical and superseded for distribution
+availability by v0.1.2 above. It is not rewritten as current-head evidence.
+
+Host CI covers Windows, Linux and macOS compilation/component tests; Linux
+guest checks exercise guest-specific code. Live fixtures are opt-in, so a
+green CI run does not prove every live accelerator/security gate. No new
+full Windows/Linux/macOS release gate is claimed by this documentation task.
+
+The historical [Phase 6 WHPX measurement](benchmarks/phase6-windows-x86_64.md)
+used three observations per case:
+
+| Metric | Median |
+| --- | ---: |
+| Cold spawn | 2,092.41 ms |
+| Warm checkout | 3.50 ms |
+| Cold container-ready | 3,801.77 ms |
+| Container-ready from warm VM | 120.90 ms |
+
+These are scoped fixture results, not TCG estimates, current-head reruns,
+snapshot restore measurements or universal latency promises.
+
+## Xerj offline search spike
+
+The experiment is separate from product integration. It keeps Xerj commit
+`35ccd192508027cccc1b3e69f3b6721cb17cac64`, offline BM25, a frozen mini-pod
+corpus and a fixed query set. Later runs use TCG `Nehalem-v1`, 1 vCPU and
+1,024 MiB guest RAM; this CPU choice is not a product-default change.
+
+| Stage | Finding and retained evidence |
+| --- | --- |
+| [Initial spike](benchmarks/xerj-bm25-tcg-windows-x86_64.md) | Baseline feasibility and CPU-instruction crash diagnosis |
+| [SIMD/Nehalem](benchmarks/xerj-bm25-tcg-simd-windows-x86_64.md) | SSSE3 alone insufficient for this binary; Nehalem supplies additional required instructions |
+| [Log retrieval](benchmarks/xerj-bm25-tcg-log-search-windows-x86_64.md) | Added log-field handling without abandoning code retrieval |
+| [Strict logs](benchmarks/xerj-bm25-tcg-strict-log-windows-x86_64.md) | Reject partial-word-set log matches while preserving code OR semantics |
+| [Latency](benchmarks/xerj-bm25-tcg-latency-windows-x86_64.md) | Transport changes and rejected quality-changing alternatives |
+| [Profiling](benchmarks/xerj-bm25-tcg-profiling-windows-x86_64.md) | Cache/HTTP/scheduling measurements and normal-mode worker-count benchmark |
+
+The fixed quality baseline is Hit@1 **22/28**, Hit@5 **27/28**, MRR **0.875**
+on labeled answerable queries. The existing `e08` miss remains. Strict-log
+checks require 12/12 positive rank-one matches and 8/8 negatives with no
+log hit. Four synthetic log fixtures are too small to establish real-world
+quality; exact score/order parity prevents regression only on this corpus.
+
+Profiling results, resource figures, fixture qualification and the current
+integration decision are in the linked report. No production search adapter,
+new MCP tool, relaxed task limit or Xerj source patch is included.
+
+The six-VM normal benchmark preserved retrieval quality, but two server
+workers did not consistently improve latency: median per-VM first p95 was
+231.879 ms at default versus 428.842 ms at two workers; warm maxima were
+306.132 versus 59.663 ms. The host was not exclusive. Integration remains
+deferred, not approved by the smaller warm maximum.
+
+A separate probe of the frozen bundle found an exec cgroup with no
+`pids.max`, despite the kernel exposing the pids controller. The running
+agent matched the manifest hash; this is not a signature mismatch. These
+results do not prove compatibility with the current-source 128-task policy.
+Rebuild from identified source and verify that policy before integration;
+do not remove the limit.
+
+This update passed `cargo check --all-targets`, six standalone guest-driver
+tests and 16 Python harness tests. Ten workload VMs retained exact top-five
+ID/order/score parity across 3,072 responses and passed reindex/cleanup; an
+eleventh capability-probe VM also cleaned up. Documentation links and CLI
+options were checked. No full cross-platform release gate was rerun.
+
+## Remaining acceptance and deferred scope
+
+Before a new production release, revalidate the seven BRD gates against
+the actual release binaries and embedded guest agent: latency definitions,
+overload, crash cleanup, second-user denial, network/archive attacks,
+Testcontainers/Ryuk lifecycle and disk/output exhaustion. Keep platform
+and fixture limitations explicit.
+
+Search integration additionally needs held-out real code/log quality,
+concurrent/load and tail-latency evidence, compatibility with current guest
+task/resource limits, index lifetime/cleanup, incremental freshness and an
+explicit interface/ownership design. The spike is not that integration.
+
+Deferred items remain external snapshots, native macOS VM backend, Windows
+ARM64, real-time live mounts and full BuildKit parity. Host-rootless and
+mTLS TCP control are not implemented options. The `<500 ms` target applies
+to warm checkout, not every spawn or search operation.

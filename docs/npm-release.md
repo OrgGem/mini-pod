@@ -1,5 +1,11 @@
 # npm release procedure
 
+As checked on **2026-11-29**, GitHub v0.1.2 assets are published but npm
+`latest` remains 0.1.0. The v0.1.2 npm publish job failed; its cause has not
+been diagnosed here. See [status and workflow links](status.md). Bootstrap
+steps below apply only to package names that do not yet exist; do not
+republish an immutable version or assume GitHub publication updates npm.
+
 The npm distribution contains `sandbox-cli` and `sandboxd`. QEMU and the signed guest runtime bundle are installed separately. The build produces a main package and five optional platform packages:
 
 | npm package | Rust target |
@@ -12,7 +18,7 @@ The npm distribution contains `sandbox-cli` and `sandboxd`. QEMU and the signed 
 
 Linux binaries require glibc and may require a sufficiently recent distribution; musl/Alpine is not supported. Windows ARM64 is out of scope. The supported platform list describes build targets, not independently verified runtime compatibility.
 
-## Prepare the first release
+## Prepare publishing and bootstrap missing packages
 
 1. Confirm that the publisher controls the npm `@orggem` scope and all six package names, or change the scope consistently in the package manifest and launcher before publishing. GitHub and npm organizations are separate.
 2. Match `npm/package.json`'s version with `workspace.package.version` in `Cargo.toml`. The workflow checks that they match. Prerelease tags such as `v0.1.0-rc.1` are accepted for `0.1.0`; the tag sets the exact npm version.

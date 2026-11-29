@@ -1,5 +1,9 @@
 # mini-pod v0.1.0 — Verification & Security Guide
 
+> Historical evidence. For current release availability and implementation
+> scope, see [status](status.md); for commands, see the [operations guide](guide.md).
+> GitHub v0.1.2 is now published. Results below remain tied to their recorded revisions.
+
 - **Source snapshot:** tag `v0.1.0`, commit `95b1cb3`
 - **Architecture Contract:** [BRD.md](../BRD.md) (`v2.1`, QEMU-First MVP)
 - **Primary Reference Benchmark:** [docs/benchmarks/phase6-windows-x86_64.md](benchmarks/phase6-windows-x86_64.md)
