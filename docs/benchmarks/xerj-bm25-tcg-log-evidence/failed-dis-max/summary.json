@@ -1,0 +1,4030 @@
+{
+  "metadata": {
+    "manifest": {
+      "xerj_revision": "35ccd192508027cccc1b3e69f3b6721cb17cac64",
+      "corpus_revision": "e359a799946933c10b2c406d9b30c7a810ab15c2",
+      "file_count": 92,
+      "source_bytes": 3484440,
+      "queries_sha256": "a099f4013774a516617aa6d1b402e20ead47b1b8e4983159258ee3f9aabf2f1e",
+      "query_count": 32,
+      "search_profile": "message-and",
+      "validation_queries": [
+        {
+          "id": "c01",
+          "query": "terminated process stdout",
+          "message_prefix": "stdout budget exceeded"
+        },
+        {
+          "id": "c02",
+          "query": "expired TCG handshake",
+          "message_prefix": "guest handshake deadline expired"
+        },
+        {
+          "id": "c03",
+          "query": "retry journal overlay",
+          "message_prefix": "overlay cleanup access denied"
+        },
+        {
+          "id": "c04",
+          "query": "reserved configured admission",
+          "message_prefix": "host RSS admission rejected"
+        },
+        {
+          "id": "c05",
+          "query": "stdout absentlogtoken293a",
+          "message_prefix": null
+        },
+        {
+          "id": "c06",
+          "query": "handshake absentlogtoken293a",
+          "message_prefix": null
+        },
+        {
+          "id": "c07",
+          "query": "overlay absentlogtoken293a",
+          "message_prefix": null
+        },
+        {
+          "id": "c08",
+          "query": "admission absentlogtoken293a",
+          "message_prefix": null
+        }
+      ],
+      "requests": {
+        "s01": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "validate_guest_path",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "validate_guest_path",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "s02": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "is_forbidden_ipv6",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "is_forbidden_ipv6",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "s03": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "extract_tar_safely",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "extract_tar_safely",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "s04": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "WindowsJobObject",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "WindowsJobObject",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "s05": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "BundleVerifier",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "BundleVerifier",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "s06": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "ClientExecStream",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "ClientExecStream",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "s07": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "WarmPoolKey",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "WarmPoolKey",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "s08": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "cleanup_artifacts_with_backoff",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "cleanup_artifacts_with_backoff",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "e01": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "kill QEMU when Windows job handle closes",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "kill QEMU when Windows job handle closes",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "e02": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "reject symbolic links and parent directory traversal when extracting tar",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "reject symbolic links and parent directory traversal when extracting tar",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "e03": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "resolve DNS reject private IP connect validated address",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "resolve DNS reject private IP connect validated address",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "e04": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "retry artifact cleanup exponential backoff",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "retry artifact cleanup exponential backoff",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "e05": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "collect stdout stderr execution deadline",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "collect stdout stderr execution deadline",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "e06": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "FIFO admission queue timeout",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "FIFO admission queue timeout",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "e07": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "Ed25519 manifest signature validation",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "Ed25519 manifest signature validation",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "e08": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "warm pool discard used virtual machines",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "warm pool discard used virtual machines",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "v01": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "chặn địa chỉ IPv6 nội bộ",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "chặn địa chỉ IPv6 nội bộ",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "v02": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "từ chối symlink khi giải nén",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "từ chối symlink khi giải nén",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "v03": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "thu hồi máy ảo khi hết hạn thuê",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "thu hồi máy ảo khi hết hạn thuê",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "v04": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "không tự chuyển sang kernel dùng chung",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "không tự chuyển sang kernel dùng chung",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "v05": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "thư mục và socket chỉ chủ sở hữu được truy cập",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "thư mục và socket chỉ chủ sở hữu được truy cập",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "v06": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "kiểm tra chữ ký trước khi cài gói",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "kiểm tra chữ ký trước khi cài gói",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "v07": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "giới hạn bộ nhớ thực trên máy chủ",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "giới hạn bộ nhớ thực trên máy chủ",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "v08": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "phục hồi tiến trình mồ côi sau crash",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "phục hồi tiến trình mồ côi sau crash",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "l01": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "stdout budget exceeded",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "stdout budget exceeded",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "l02": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "guest handshake deadline expired",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "guest handshake deadline expired",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "l03": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "overlay cleanup access denied",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "overlay cleanup access denied",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "l04": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "host RSS admission rejected",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "host RSS admission rejected",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "n01": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "absentmarkerf6cb739d48814df8ba66771268fabafe",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "absentmarkerf6cb739d48814df8ba66771268fabafe",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "n02": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "absentmarker752de35d1f494afc94e40f5f61f5eb7e",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "absentmarker752de35d1f494afc94e40f5f61f5eb7e",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "n03": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "photosynthesis chloroplast chlorophyll",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "photosynthesis chloroplast chlorophyll",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "n04": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "diệp lục quang hợp lá cây",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "diệp lục quang hợp lá cây",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "c01": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "terminated process stdout",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "terminated process stdout",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "c02": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "expired TCG handshake",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "expired TCG handshake",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "c03": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "retry journal overlay",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "retry journal overlay",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "c04": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "reserved configured admission",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "reserved configured admission",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "c05": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "stdout absentlogtoken293a",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "stdout absentlogtoken293a",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "c06": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "handshake absentlogtoken293a",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "handshake absentlogtoken293a",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "c07": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "overlay absentlogtoken293a",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "overlay absentlogtoken293a",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        },
+        "c08": {
+          "size": 5,
+          "query": {
+            "dis_max": {
+              "queries": [
+                {
+                  "multi_match": {
+                    "query": "admission absentlogtoken293a",
+                    "type": "best_fields",
+                    "fields": [
+                      "name^5",
+                      "defs^3",
+                      "title^2",
+                      "body",
+                      "text",
+                      "code"
+                    ],
+                    "operator": "or"
+                  }
+                },
+                {
+                  "match": {
+                    "message": {
+                      "query": "admission absentlogtoken293a",
+                      "operator": "and",
+                      "boost": 8
+                    }
+                  }
+                }
+              ],
+              "tie_breaker": 0
+            }
+          },
+          "_source": [
+            "ax_path",
+            "ax_paths",
+            "path",
+            "line",
+            "start_line",
+            "end_line",
+            "ax_locator",
+            "name",
+            "kind",
+            "code",
+            "title",
+            "message"
+          ]
+        }
+      },
+      "request_hashes": {
+        "s01": "66b9248053d9edf5930b3612fd4a9ba26ad0074db1a4a5776ca9f63274756227",
+        "s02": "14506b3ff21d884d5d6958b780e03a390cda35f2ca51a30482a9b987995cd1a0",
+        "s03": "c57998e78b5df2611f313e3c48a900f017016844bb9964545c93da126f4155a4",
+        "s04": "8815acdc6b604d0be5046a7b5df74113e9f47e7b828d948c8f9fd1812f675509",
+        "s05": "9fb71fde8fbc2ba16ddc834e810dcf16672aa4120ada1b893b682309fe88d794",
+        "s06": "39799440ac3b6f8cb287c9ddc14ec1027b7cd77a1b1291adfda776734dd598d3",
+        "s07": "fb686af1f14ce9e0b1156de6b663e846b677275dc4488ff47b8a8da5ca191c31",
+        "s08": "9c91880e94d14e98a95d5a48806136d9aaac8e5b85ceb1cb7f6571dc3b5a2f1f",
+        "e01": "9c050f948cba3e9a96d13f534e4a0242ee9f1f16ccbdad741cf9342a39248166",
+        "e02": "49966ec4f26ab5907531c8ec8ea0de2bfe320ddf5d8b29afcdb753944691e8b6",
+        "e03": "503d6e679679c358eef53772761eee8d546af9a83f37d040eed232794ba44a52",
+        "e04": "e27b40cbf800b32a8b02067e68da0af817937d984737e05729ab3da001b25016",
+        "e05": "247a0ac9ca79139a1e69d3d42fd23414811c944dc30318a93ba1641ab7f06236",
+        "e06": "aa0c3b37eca0f931a21d50b41312ea82f04e8ac87e5fc867051980566fd49ef3",
+        "e07": "9ab66d9a1c0dbcc7b1499daa447e3c22842494c05421049d0ca8364aa2310562",
+        "e08": "f510d6eb72f6668ba7acd878e77d1dd2d261ddfd8ee7cc96173021e6fb37a81b",
+        "v01": "2f8d2c6bec61b06a4e91f8f2ac8591990291f9487735eb369651ce4321d0faf3",
+        "v02": "e3e40767d47463698b03822cce0074c9d9434c19afcf6edfb6588eedabf8c88e",
+        "v03": "771d090223c4616548cc057795bc367525577d676838e9c9052b7be1327b4404",
+        "v04": "5e23fb7ce8306d4609a6bcd21f8859902611f38c8f935e850ffcbd925cdb46af",
+        "v05": "890ec7f6bfa66115afbe5958ab8b28f25d818d911025d60e6e92f22a8771fd15",
+        "v06": "4126754ca0d8bdf14067ef9827b1103e319b79c55e5adbf67836cd374c3c1d78",
+        "v07": "f08a7503955ff562ee646a2ad3941faea7344eee0530cfc8d89f643d538aa6b9",
+        "v08": "1290d86548f7385e438179086c8fed97fc97c8e04c9fe6af1cc5f4b119fba49b",
+        "l01": "bbbb0ee1586b6de994ef3637314bdba1299a8f388e0d0d899d4230dcd657dcb8",
+        "l02": "87ca69b8828529309c11c6956bddeba343943bcf849ed03c63fe99272da5560f",
+        "l03": "5cc71775b516d3e717ccd85ecdcaf3e842e1aa9be1e660c085797334a94d7946",
+        "l04": "3797fe6b2c83199d25212af994f45eeb41ada9f2da98455e6336401679b05f2f",
+        "n01": "356e9eb72db71b4679cf2d02b120b759e466c868b462f8ffb625d33d7e7371aa",
+        "n02": "1bb834c6ff4871d50f3d892e859d35863346a9009560502227fd167d38b3cbad",
+        "n03": "4fde29bbd7a5d55b37711e9dd59b988cc3a4aea085e6a310808f00c7d51f6054",
+        "n04": "b269b6646953b1eb9b8ba0a847b2540bcbdf26db6faea9fe1af86beb8a82efb0",
+        "c01": "a681678eff6d2e2fd47e045f90fe70e657c2d9b356e0726d840531c42edc0b86",
+        "c02": "5fc71692d33378055b4a66df12e571fa95515d2b21482286cbcaf8e25b75ebd0",
+        "c03": "43b1afbe2554a540130a5fbce3602bc4f1b5dbce70813b68170539b4e40efd7c",
+        "c04": "4a61df04ef3729a37340225abb2f91a8ea01f0e2fb8252bb7a3a51c1794fb265",
+        "c05": "9889cdb44b5f596552e12e62bd8f77e9c9dd254eefb23b99ff94b0490abfaa87",
+        "c06": "37dfc74c571f3253200eddae55f7577788a76ee5e2132906e9eda085864309b2",
+        "c07": "83171b8d26c5a80d8c903642f99a79ad7f6f4e6af599bf3380a042256632aa03",
+        "c08": "4176bea3ebbf3f6050c8c5c1cb4baa0103624c08a3e29986d43880e59baa4d08"
+      }
+    },
+    "build": {
+      "release_lto": "thin",
+      "xerj_sha256": "6850361a0b5f82e6b7098b649089d19ea85013dc9b0e43cf8f9dc02495f89239",
+      "features": "--no-default-features",
+      "builder_image": "sha256:be25299c4f27c4fb2c681b461ca4057d0625b067101b4ec23371290028cd1cb5",
+      "source_revision": "35ccd192508027cccc1b3e69f3b6721cb17cac64",
+      "release_codegen_units": 16,
+      "cargo_lock_sha256": "c6565b13a8b107b5786ea1949d3d07b4e3dce1ed9e37e45c118e5c2723bea6ad",
+      "rust_base": "rust:alpine@sha256:2cccd8b212b37dad15a555589c1b6787da4ab913fe24d8a9b2d99d3498869409",
+      "target": "x86_64-unknown-linux-musl",
+      "rustflags": "-C target-cpu=x86-64 -C target-feature=+crt-static"
+    },
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-musl\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "host_cpu": {
+      "Name": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics     ",
+      "NumberOfCores": 8,
+      "NumberOfLogicalProcessors": 16
+    },
+    "host_revision": "ae3cc1f1757af6178ca09b7167cc30a21443b19e",
+    "cpu_profile": "nehalem",
+    "qemu_cpu_model": "Nehalem-v1",
+    "cpu_build": {
+      "runtime_base": "b279064c6791e9b9803e628f6b248877094a1759",
+      "cpu_profile": "nehalem",
+      "qemu_cpu_model": "Nehalem-v1",
+      "daemon_sha256": "cf38638c5744f7b63fc9f36454f8bc9ac353c5308f637c190cce9cd58d40aa3a",
+      "launch_original_sha256": "ca72f1446766901457962ec7b7b2d941f3c1abb2e80ad4f52e33ae6007326c8d",
+      "launch_patched_sha256": "8362c5f4f6e2efb72ba00cacb8b9edf312c8246b5edde33c8b5d4139c7214afd",
+      "cargo_lock_sha256": "acb1ad02243d0e8ab1cd0a7ea7f4c2aa38938350d414ceadef6f5570548788c3",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-pc-windows-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "patch": "diff --git a/crates/sandbox-vmm/src/launch.rs b/crates/sandbox-vmm/src/launch.rs\nindex 444fae8..fa69bf4 100644\n--- a/crates/sandbox-vmm/src/launch.rs\n+++ b/crates/sandbox-vmm/src/launch.rs\n@@ -80,6 +80,11 @@ impl QemuLaunchConfig {\n             GuestArch::X86_64 => {\n                 args.push(\"-machine\".into());\n                 args.push(\"q35\".into());\n+                // Benchmark-only CPU selection; generated in an isolated checkout.\n+                if self.accelerator == Accelerator::Tcg {\n+                    args.push(\"-cpu\".into());\n+                    args.push(\"Nehalem-v1\".into());\n+                }\n             }\n             GuestArch::Aarch64 => {\n                 args.push(\"-machine\".into());\n@@ -232,7 +237,7 @@ mod tests {\n         assert!(args.windows(2).any(|w| w == [\"-monitor\", \"none\"]));\n         assert!(args.windows(2).any(|w| w == [\"-serial\", \"null\"]));\n         assert!(args.windows(2).any(|w| w == [\"-machine\", \"q35\"]));\n-        assert!(!args.contains(&\"-cpu\".to_owned()));\n+        assert!(args.windows(2).any(|w| w == [\"-cpu\", \"Nehalem-v1\"]));\n         assert!(!args.contains(&\"-drive\".to_owned()));\n         assert!(args.windows(2).any(|w| w == [\"-accel\", \"tcg,tb-size=32\"]));\n         assert!(args.windows(2).any(|w| w == [\"-smp\", \"2\"]));\n"
+    },
+    "daemon_sha256": "cf38638c5744f7b63fc9f36454f8bc9ac353c5308f637c190cce9cd58d40aa3a",
+    "ram_mib": 1024,
+    "vcpus": 1,
+    "host_rss_budget_mib": 2048,
+    "network": "isolated",
+    "acceleration": "software",
+    "state_directory": ".cache\\xerj-spike\\s-84390f9c",
+    "xerj_sha256": "6850361a0b5f82e6b7098b649089d19ea85013dc9b0e43cf8f9dc02495f89239",
+    "xerj_bytes": 161287600,
+    "xerj_gzip_bytes": 39260753,
+    "transfer_parts": 5,
+    "guest_bench_sha256": "30475185f68ff8a3fcd233c24bfc3547cbb49c3ca3fbd8658b6324bcd84f5ddf",
+    "bundle_manifest_sha256": "9dc1bf1853cc648dcb50869269327d5b215b263b6ea5101907f46a892d8d131e",
+    "runs": [
+      {
+        "run": 1,
+        "spawn_ms": 5728.181299986318,
+        "verified_cpu_flags": [
+          "apic",
+          "clflush",
+          "cmov",
+          "constant_tsc",
+          "cpuid",
+          "cx16",
+          "cx8",
+          "de",
+          "fpu",
+          "fxsr",
+          "hypervisor",
+          "lahf_lm",
+          "lm",
+          "mca",
+          "mce",
+          "mmx",
+          "msr",
+          "mtrr",
+          "nopl",
+          "nx",
+          "pae",
+          "pat",
+          "pge",
+          "pni",
+          "popcnt",
+          "pse",
+          "pse36",
+          "pti",
+          "rep_good",
+          "sep",
+          "sse",
+          "sse2",
+          "sse4_1",
+          "sse4_2",
+          "ssse3",
+          "syscall",
+          "tsc",
+          "xtopology"
+        ],
+        "copy_in_ms": 5969.217099947855,
+        "unpack_ms": 9537.863199831918,
+        "guest_exec_wall_ms": 181602.25600004196,
+        "cli_exit_code": 0,
+        "exec": {
+          "exit_code": 0,
+          "stderr": "",
+          "stderr_truncated": false,
+          "stdout": "benchmark complete\n",
+          "stdout_truncated": false,
+          "timed_out": false
+        },
+        "completed": true,
+        "destroy_cli_exit_code": 0,
+        "destroy_output": "{\n  \"id\": \"mp-98eb10c2b794cb6b801c8344-1\",\n  \"remaining_artifacts\": [],\n  \"status\": \"AllResourcesCleaned\"\n}\n",
+        "host_monitor_errors": [],
+        "remaining_overlay_count": 0
+      }
+    ]
+  },
+  "method": "known-item file hit@1/hit@5 and MRR@5; nearest-rank latency percentiles",
+  "runs": [
+    {
+      "run": 1,
+      "measurements": {
+        "startup_ms": 6560.401,
+        "index_ms": 77629.754,
+        "initial_data_logical_bytes": 4505388.0,
+        "initial_data_allocated_bytes": 6922240.0,
+        "xerj-data_logical_bytes": 4616549.0,
+        "xerj-data_allocated_bytes": 8286208.0,
+        "autoindex-state_logical_bytes": 9898630.0,
+        "autoindex-state_allocated_bytes": 10096640.0
+      },
+      "quality": {
+        "all_positive": {
+          "n": 28,
+          "hit_at_1": 4,
+          "hit_at_5": 10,
+          "mrr_at_5": 0.22916666666666669
+        },
+        "english": {
+          "n": 8,
+          "hit_at_1": 0,
+          "hit_at_5": 0,
+          "mrr_at_5": 0.0
+        },
+        "negative_exact": {
+          "n": 2,
+          "empty_results": 2
+        },
+        "negative_natural": {
+          "n": 2,
+          "empty_results": 1
+        },
+        "symbol": {
+          "n": 8,
+          "hit_at_1": 1,
+          "hit_at_5": 3,
+          "mrr_at_5": 0.22916666666666666
+        },
+        "synthetic_log": {
+          "n": 4,
+          "hit_at_1": 0,
+          "hit_at_5": 0,
+          "mrr_at_5": 0.0
+        },
+        "vietnamese": {
+          "n": 8,
+          "hit_at_1": 3,
+          "hit_at_5": 7,
+          "mrr_at_5": 0.5729166666666666
+        }
+      },
+      "queries": [
+        {
+          "id": "s01",
+          "category": "symbol",
+          "query": "validate_guest_path",
+          "relevant": [
+            "crates/sandbox-runtime/src/manager.rs"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 65,
+              "name": "path",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "cd59a6380a3977387be73adc8e10c8e1"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 117,
+              "name": "bind_test_docker_compat",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "3ae824738d3c75ef3451f9ad6941110a"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 487,
+              "name": "run_guest_sh",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "808d12dd2aa0c2f2c8c840482b7ed3ee"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 510,
+              "name": "run_guest_echo_ok",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5b80bce3d59fe3b30a8a2aded75af737"
+            }
+          ]
+        },
+        {
+          "id": "s02",
+          "category": "symbol",
+          "query": "is_forbidden_ipv6",
+          "relevant": [
+            "crates/sandbox-runtime/src/egress.rs"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 462,
+              "name": "forbidden_dial_count",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "72c97001993fb5035184866d219e0451"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 390,
+              "name": "is_valid_registry_head",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "d7a9d7b584dd52a98904606a409d0cb5"
+            }
+          ]
+        },
+        {
+          "id": "s03",
+          "category": "symbol",
+          "query": "extract_tar_safely",
+          "relevant": [
+            "crates/sandbox-core/src/safe_tar.rs"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 608,
+              "name": "import_tar_image",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0fb2092043a2c23056b2546cfc422629"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            },
+            {
+              "path": "crates/sandbox-runtime/src/safe_tar.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "1c13a41bb2a288ea8db192574c123b28"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            }
+          ]
+        },
+        {
+          "id": "s04",
+          "category": "symbol",
+          "query": "WindowsJobObject",
+          "relevant": [
+            "crates/sandbox-vmm/src/os/windows_job.rs"
+          ],
+          "rank_at_5": 1,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/src/os/windows_job.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "df76e0a106d01e9b71fa40522fe70f0f"
+            },
+            {
+              "path": "crates/sandbox-vmm/src/os/windows_job.rs",
+              "line": 61,
+              "name": "WindowsJobObject",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "027045ab49528497f34a772582ce73ed"
+            }
+          ]
+        },
+        {
+          "id": "s05",
+          "category": "symbol",
+          "query": "BundleVerifier",
+          "relevant": [
+            "crates/sandbox-image/src/crypto.rs"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f81ad6027ff7cd8aabca6fc7c12191ec"
+            },
+            {
+              "path": "crates/sandbox-image/src/bin/bundle-pack.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "cddce9bbe130a4e67e4d3cd9eafca6ff"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase4_docker_compat_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "e25fa51a5cb884d4a3a738ebd17de037"
+            }
+          ]
+        },
+        {
+          "id": "s06",
+          "category": "symbol",
+          "query": "ClientExecStream",
+          "relevant": [
+            "crates/sandbox-client/src/client.rs"
+          ],
+          "rank_at_5": 3,
+          "empty": false,
+          "hits": [
+            {
+              "path": "README.md",
+              "line": 594,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "62c3f29141584aa66076677b609abc8a"
+            },
+            {
+              "path": "crates/sandbox-client/src/lib.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "21389335ff484d70313c38eeafa2d3ab"
+            },
+            {
+              "path": "crates/sandbox-client/src/client.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "4a4551192ba59fae5080b0a9c4ec3da5"
+            },
+            {
+              "path": "crates/sandbox-client/src/client.rs",
+              "line": 268,
+              "name": "ClientExecStream",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "1f158f14f40c8a64075caedb4ae3e75c"
+            },
+            {
+              "path": "crates/sandbox-client/src/client.rs",
+              "line": 703,
+              "name": "exec_stream",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "fb35d6959015be9198f24210a62be3ec"
+            }
+          ]
+        },
+        {
+          "id": "s07",
+          "category": "symbol",
+          "query": "WarmPoolKey",
+          "relevant": [
+            "crates/sandbox-runtime/src/warm_pool.rs"
+          ],
+          "rank_at_5": 2,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-runtime/src/manager.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "73729b4c9ac436a00769066a2b702286"
+            },
+            {
+              "path": "crates/sandbox-runtime/src/warm_pool.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "7bac951f1fd003242a4f6e03441b92cf"
+            },
+            {
+              "path": "crates/sandbox-runtime/src/warm_pool.rs",
+              "line": 82,
+              "name": "WarmPoolKey",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "e109af74a98654b5002de404f3dffb87"
+            },
+            {
+              "path": "crates/sandbox-runtime/src/warm_pool.rs",
+              "line": 333,
+              "name": "pop_for_checkout",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "b778d83dc726681d603b19af7b5df4b1"
+            },
+            {
+              "path": "crates/sandbox-runtime/src/lib.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "392689000c5e5e66d4b4c0ef8cd661bc"
+            }
+          ]
+        },
+        {
+          "id": "s08",
+          "category": "symbol",
+          "query": "cleanup_artifacts_with_backoff",
+          "relevant": [
+            "crates/sandbox-runtime/src/journal.rs"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            },
+            {
+              "path": "crates/sandbox-runtime/src/tunnel.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "ccb7a9a18793afa893e59e81d7ab6c3a"
+            }
+          ]
+        },
+        {
+          "id": "e01",
+          "category": "english",
+          "query": "kill QEMU when Windows job handle closes",
+          "relevant": [
+            "crates/sandbox-vmm/src/os/windows_job.rs",
+            "docs/release-candidate-v0.1.0.md"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 190,
+              "name": "require_qemu_tests",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "91b9fa96a8609a00f29ca6174e946e94"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 74,
+              "name": "handle_mock_connection",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "949d0db5611cecfa4a445d43dc44d310"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            }
+          ]
+        },
+        {
+          "id": "e02",
+          "category": "english",
+          "query": "reject symbolic links and parent directory traversal when extracting tar",
+          "relevant": [
+            "crates/sandbox-core/src/safe_tar.rs",
+            "docs/release-candidate-v0.1.0.md"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 608,
+              "name": "import_tar_image",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0fb2092043a2c23056b2546cfc422629"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 623,
+              "name": "create_and_start_echo_http",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "eceb9ffea526e708e6ee943f66df4e9f"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 725,
+              "name": "stop_and_remove_container",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "99805025d0c52b1c53c824747c20438e"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 803,
+              "name": "e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "9047d636f86113880683d83dff047185"
+            }
+          ]
+        },
+        {
+          "id": "e03",
+          "category": "english",
+          "query": "resolve DNS reject private IP connect validated address",
+          "relevant": [
+            "crates/sandbox-runtime/src/egress.rs",
+            "docs/release-candidate-v0.1.0.md"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 249,
+              "name": "build_phase6_runtime",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "67fbf0e78f4cb648970165fe46cf305c"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 436,
+              "name": "resolve",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "24d615e9629204d9aca4509a63955478"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 469,
+              "name": "connect",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "35f2d4c472cea0edc2085cff922b5659"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            }
+          ]
+        },
+        {
+          "id": "e04",
+          "category": "english",
+          "query": "retry artifact cleanup exponential backoff",
+          "relevant": [
+            "crates/sandbox-runtime/src/journal.rs"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 241,
+              "name": "artifact_paths",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "be03cd30a307e2ac9ee5491d7d034a5a"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f81ad6027ff7cd8aabca6fc7c12191ec"
+            },
+            {
+              "path": "guest/sandbox-agent/src/supervisor_unix.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "df9f54e4b45bd4cd73c571afc6237b7c"
+            }
+          ]
+        },
+        {
+          "id": "e05",
+          "category": "english",
+          "query": "collect stdout stderr execution deadline",
+          "relevant": [
+            "crates/sandbox-runtime/src/exec_stream.rs",
+            "crates/sandbox-client/src/client.rs"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1034,
+              "name": "collect_exposed_tcp_ports",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "29fab26c7eceb3f571aae0f1193ed5b8"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            }
+          ]
+        },
+        {
+          "id": "e06",
+          "category": "english",
+          "query": "FIFO admission queue timeout",
+          "relevant": [
+            "crates/sandbox-runtime/src/admission.rs"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 249,
+              "name": "build_phase6_runtime",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "67fbf0e78f4cb648970165fe46cf305c"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 89,
+              "name": "wait_timeout",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0c5bcb3ff7b04a9fd1fc1f33bc5ff906"
+            }
+          ]
+        },
+        {
+          "id": "e07",
+          "category": "english",
+          "query": "Ed25519 manifest signature validation",
+          "relevant": [
+            "crates/sandbox-image/src/crypto.rs",
+            "docs/release-candidate-v0.1.0.md"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f81ad6027ff7cd8aabca6fc7c12191ec"
+            },
+            {
+              "path": "docs/npm-release.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "14da1858f682f3836a1c309674bbd149"
+            },
+            {
+              "path": "BRD.md",
+              "line": 57,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "fe4fa75c4775e65cf29f7b79c91db3e8"
+            }
+          ]
+        },
+        {
+          "id": "e08",
+          "category": "english",
+          "query": "warm pool discard used virtual machines",
+          "relevant": [
+            "crates/sandbox-runtime/src/warm_pool.rs",
+            "crates/sandbox-runtime/src/manager.rs",
+            "BRD.md"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 249,
+              "name": "build_phase6_runtime",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "67fbf0e78f4cb648970165fe46cf305c"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 803,
+              "name": "e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "9047d636f86113880683d83dff047185"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1078,
+              "name": "e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "da87340d0075c212bfcb39914b170d97"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            }
+          ]
+        },
+        {
+          "id": "v01",
+          "category": "vietnamese",
+          "query": "chặn địa chỉ IPv6 nội bộ",
+          "relevant": [
+            "BRD.md",
+            "crates/sandbox-runtime/src/egress.rs"
+          ],
+          "rank_at_5": 4,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f81ad6027ff7cd8aabca6fc7c12191ec"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+              "line": 679,
+              "name": "e2e_egress_proxy_blocks_private_ips_ipv6_mapped_dns_rebinding_and_redirects",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f57b6f62f03d74752850fb11089740f0"
+            },
+            {
+              "path": "BRD.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "56d678fe7dd7a509b7728775778d486c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 25,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5d5e50ccc935da6e429dc56dba40fd15"
+            }
+          ]
+        },
+        {
+          "id": "v02",
+          "category": "vietnamese",
+          "query": "từ chối symlink khi giải nén",
+          "relevant": [
+            "BRD.md",
+            "crates/sandbox-core/src/safe_tar.rs"
+          ],
+          "rank_at_5": 3,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-runtime/src/safe_tar.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "1c13a41bb2a288ea8db192574c123b28"
+            },
+            {
+              "path": "guest/sandbox-agent/src/supervisor_unix.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "df9f54e4b45bd4cd73c571afc6237b7c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "56d678fe7dd7a509b7728775778d486c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 25,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5d5e50ccc935da6e429dc56dba40fd15"
+            },
+            {
+              "path": "BRD.md",
+              "line": 152,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "81d9d8f4c4e0ae0a7d213c517c896c1e"
+            }
+          ]
+        },
+        {
+          "id": "v03",
+          "category": "vietnamese",
+          "query": "thu hồi máy ảo khi hết hạn thuê",
+          "relevant": [
+            "BRD.md",
+            "crates/sandbox-runtime/src/manager.rs"
+          ],
+          "rank_at_5": 1,
+          "empty": false,
+          "hits": [
+            {
+              "path": "BRD.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "56d678fe7dd7a509b7728775778d486c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 25,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5d5e50ccc935da6e429dc56dba40fd15"
+            },
+            {
+              "path": "BRD.md",
+              "line": 57,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "fe4fa75c4775e65cf29f7b79c91db3e8"
+            },
+            {
+              "path": "BRD.md",
+              "line": 152,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "81d9d8f4c4e0ae0a7d213c517c896c1e"
+            },
+            {
+              "path": "BRD.md",
+              "line": 172,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "89c9bcc84fff78bfe6deb3943cef2fec"
+            }
+          ]
+        },
+        {
+          "id": "v04",
+          "category": "vietnamese",
+          "query": "không tự chuyển sang kernel dùng chung",
+          "relevant": [
+            "BRD.md"
+          ],
+          "rank_at_5": 2,
+          "empty": false,
+          "hits": [
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            },
+            {
+              "path": "BRD.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "56d678fe7dd7a509b7728775778d486c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 25,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5d5e50ccc935da6e429dc56dba40fd15"
+            },
+            {
+              "path": "BRD.md",
+              "line": 57,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "fe4fa75c4775e65cf29f7b79c91db3e8"
+            },
+            {
+              "path": "BRD.md",
+              "line": 77,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "a357ae62e179a7ec4d29a07371ce3788"
+            }
+          ]
+        },
+        {
+          "id": "v05",
+          "category": "vietnamese",
+          "query": "thư mục và socket chỉ chủ sở hữu được truy cập",
+          "relevant": [
+            "BRD.md"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 8,
+              "name": "DOCKER_SOCKET_PATH",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0b6d16796c4efbd220dbdd73d68e4dc7"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 9,
+              "name": "DOCKER_SOCKET_WIN_PREFIX_PATH",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "6972e8597bcb27b60c3f3413cd31405d"
+            }
+          ]
+        },
+        {
+          "id": "v06",
+          "category": "vietnamese",
+          "query": "kiểm tra chữ ký trước khi cài gói",
+          "relevant": [
+            "BRD.md",
+            "crates/sandbox-image/src/crypto.rs"
+          ],
+          "rank_at_5": 1,
+          "empty": false,
+          "hits": [
+            {
+              "path": "BRD.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "56d678fe7dd7a509b7728775778d486c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 25,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5d5e50ccc935da6e429dc56dba40fd15"
+            },
+            {
+              "path": "BRD.md",
+              "line": 57,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "fe4fa75c4775e65cf29f7b79c91db3e8"
+            },
+            {
+              "path": "BRD.md",
+              "line": 152,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "81d9d8f4c4e0ae0a7d213c517c896c1e"
+            },
+            {
+              "path": "BRD.md",
+              "line": 172,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "89c9bcc84fff78bfe6deb3943cef2fec"
+            }
+          ]
+        },
+        {
+          "id": "v07",
+          "category": "vietnamese",
+          "query": "giới hạn bộ nhớ thực trên máy chủ",
+          "relevant": [
+            "BRD.md"
+          ],
+          "rank_at_5": 1,
+          "empty": false,
+          "hits": [
+            {
+              "path": "BRD.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "56d678fe7dd7a509b7728775778d486c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 25,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5d5e50ccc935da6e429dc56dba40fd15"
+            },
+            {
+              "path": "BRD.md",
+              "line": 57,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "fe4fa75c4775e65cf29f7b79c91db3e8"
+            },
+            {
+              "path": "BRD.md",
+              "line": 77,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "a357ae62e179a7ec4d29a07371ce3788"
+            },
+            {
+              "path": "BRD.md",
+              "line": 152,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "81d9d8f4c4e0ae0a7d213c517c896c1e"
+            }
+          ]
+        },
+        {
+          "id": "v08",
+          "category": "vietnamese",
+          "query": "phục hồi tiến trình mồ côi sau crash",
+          "relevant": [
+            "BRD.md",
+            "crates/sandbox-runtime/src/journal.rs"
+          ],
+          "rank_at_5": 2,
+          "empty": false,
+          "hits": [
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            },
+            {
+              "path": "BRD.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "56d678fe7dd7a509b7728775778d486c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 25,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5d5e50ccc935da6e429dc56dba40fd15"
+            },
+            {
+              "path": "BRD.md",
+              "line": 57,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "fe4fa75c4775e65cf29f7b79c91db3e8"
+            },
+            {
+              "path": "BRD.md",
+              "line": 77,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "a357ae62e179a7ec4d29a07371ce3788"
+            }
+          ]
+        },
+        {
+          "id": "l01",
+          "category": "synthetic_log",
+          "query": "stdout budget exceeded",
+          "relevant": [
+            "diagnostics/events.jsonl"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 324,
+              "name": "small_vm_budget",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "df227e83ade36513264512ebcc8d2eb4"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            }
+          ]
+        },
+        {
+          "id": "l02",
+          "category": "synthetic_log",
+          "query": "guest handshake deadline expired",
+          "relevant": [
+            "diagnostics/events.jsonl"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 487,
+              "name": "run_guest_sh",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "808d12dd2aa0c2f2c8c840482b7ed3ee"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 510,
+              "name": "run_guest_echo_ok",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "5b80bce3d59fe3b30a8a2aded75af737"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 530,
+              "name": "guest_proxy_http_get",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "e6622a613b22d25c5b5a0b5f3c020e47"
+            },
+            {
+              "path": "bins/sandbox-cli/tests/cli_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "2075c381f5a93b2aea362ce8aa93da11"
+            }
+          ]
+        },
+        {
+          "id": "l03",
+          "category": "synthetic_log",
+          "query": "overlay cleanup access denied",
+          "relevant": [
+            "diagnostics/events.jsonl"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "0bee950b898874c39adc46bcf820d54e"
+            },
+            {
+              "path": "crates/sandbox-docker-compat/src/policy.rs",
+              "line": 2096,
+              "name": "reaper_socket_denied_by_default_and_mapped_when_enabled",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "19ec7079cead083315ac757dcef61a9b"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "604710de2dc84689b6f3f8a5a0f122ca"
+            },
+            {
+              "path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+              "line": 195,
+              "name": "prepare_overlay",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "9ab101355d88fd463cd83becd7187849"
+            }
+          ]
+        },
+        {
+          "id": "l04",
+          "category": "synthetic_log",
+          "query": "host RSS admission rejected",
+          "relevant": [
+            "diagnostics/events.jsonl"
+          ],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "f0db40df18ed5fec673a7c79d752f443"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 249,
+              "name": "build_phase6_runtime",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "67fbf0e78f4cb648970165fe46cf305c"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 436,
+              "name": "resolve",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "24d615e9629204d9aca4509a63955478"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 530,
+              "name": "guest_proxy_http_get",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "e6622a613b22d25c5b5a0b5f3c020e47"
+            },
+            {
+              "path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+              "line": 576,
+              "name": "assert_rss_within_cap",
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "8182665814357e840d73b8245b054d95"
+            }
+          ]
+        },
+        {
+          "id": "n01",
+          "category": "negative_exact",
+          "query": "absentmarkerf6cb739d48814df8ba66771268fabafe",
+          "relevant": [],
+          "rank_at_5": null,
+          "empty": true,
+          "hits": []
+        },
+        {
+          "id": "n02",
+          "category": "negative_exact",
+          "query": "absentmarker752de35d1f494afc94e40f5f61f5eb7e",
+          "relevant": [],
+          "rank_at_5": null,
+          "empty": true,
+          "hits": []
+        },
+        {
+          "id": "n03",
+          "category": "negative_natural",
+          "query": "photosynthesis chloroplast chlorophyll",
+          "relevant": [],
+          "rank_at_5": null,
+          "empty": true,
+          "hits": []
+        },
+        {
+          "id": "n04",
+          "category": "negative_natural",
+          "query": "diệp lục quang hợp lá cây",
+          "relevant": [],
+          "rank_at_5": null,
+          "empty": false,
+          "hits": [
+            {
+              "path": "BRD.md",
+              "line": 1,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "56d678fe7dd7a509b7728775778d486c"
+            },
+            {
+              "path": "BRD.md",
+              "line": 57,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "fe4fa75c4775e65cf29f7b79c91db3e8"
+            },
+            {
+              "path": "BRD.md",
+              "line": 152,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "81d9d8f4c4e0ae0a7d213c517c896c1e"
+            },
+            {
+              "path": "BRD.md",
+              "line": 179,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "be17725ed3e6bbbd8084b3b396d695eb"
+            },
+            {
+              "path": "BRD.md",
+              "line": 191,
+              "name": null,
+              "score": 1.0,
+              "index": "spike-docs",
+              "id": "3032e133bc3af76b1b5d34cd1ed4243d"
+            }
+          ]
+        }
+      ],
+      "verified_cpu_flags": [
+        "apic",
+        "clflush",
+        "cmov",
+        "constant_tsc",
+        "cpuid",
+        "cx16",
+        "cx8",
+        "de",
+        "fpu",
+        "fxsr",
+        "hypervisor",
+        "lahf_lm",
+        "lm",
+        "mca",
+        "mce",
+        "mmx",
+        "msr",
+        "mtrr",
+        "nopl",
+        "nx",
+        "pae",
+        "pat",
+        "pge",
+        "pni",
+        "popcnt",
+        "pse",
+        "pse36",
+        "pti",
+        "rep_good",
+        "sep",
+        "sse",
+        "sse2",
+        "sse4_1",
+        "sse4_2",
+        "ssse3",
+        "syscall",
+        "tsc",
+        "xtopology"
+      ],
+      "invalid_opcode_traps": [],
+      "log_record_checks": [
+        {
+          "id": "l01",
+          "query": "stdout budget exceeded",
+          "message_prefix": "stdout budget exceeded",
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "l02",
+          "query": "guest handshake deadline expired",
+          "message_prefix": "guest handshake deadline expired",
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "l03",
+          "query": "overlay cleanup access denied",
+          "message_prefix": "overlay cleanup access denied",
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "l04",
+          "query": "host RSS admission rejected",
+          "message_prefix": "host RSS admission rejected",
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "c01",
+          "query": "terminated process stdout",
+          "message_prefix": "stdout budget exceeded",
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "c02",
+          "query": "expired TCG handshake",
+          "message_prefix": "guest handshake deadline expired",
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "c03",
+          "query": "retry journal overlay",
+          "message_prefix": "overlay cleanup access denied",
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "c04",
+          "query": "reserved configured admission",
+          "message_prefix": "host RSS admission rejected",
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "c05",
+          "query": "stdout absentlogtoken293a",
+          "message_prefix": null,
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "c06",
+          "query": "handshake absentlogtoken293a",
+          "message_prefix": null,
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "c07",
+          "query": "overlay absentlogtoken293a",
+          "message_prefix": null,
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "c08",
+          "query": "admission absentlogtoken293a",
+          "message_prefix": null,
+          "correct_record_rank": null,
+          "log_hits": 0,
+          "messages": [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      ],
+      "log_changes_across_warm_rounds": 0,
+      "indexed_records": 3719,
+      "indices": [
+        {
+          "health": "green",
+          "status": "open",
+          "index": "spike-docs",
+          "uuid": "188d6113-0794-bdcf-94ce-9baad7faee0a",
+          "pri": "1",
+          "rep": "0",
+          "docs.count": "3715",
+          "docs.deleted": "0",
+          "store.size": "4mb",
+          "pri.store.size": "4mb"
+        },
+        {
+          "health": "green",
+          "status": "open",
+          "index": "spike-diagnostics",
+          "uuid": "eae32a75-01bd-5686-116f-a1aa8836dd45",
+          "pri": "1",
+          "rep": "0",
+          "docs.count": "4",
+          "docs.deleted": "0",
+          "store.size": "13.1kb",
+          "pri.store.size": "13.1kb"
+        },
+        {
+          "health": "green",
+          "status": "open",
+          "index": "autoindex-catalog",
+          "uuid": "e1fe6145-1ddb-1bf1-6693-2fc9a0eb64bf",
+          "pri": "1",
+          "rep": "0",
+          "docs.count": "95",
+          "docs.deleted": "0",
+          "store.size": "83.8kb",
+          "pri.store.size": "83.8kb"
+        }
+      ],
+      "first_pass_ms": {
+        "n": 32,
+        "p50": 792.012,
+        "p95": 1183.116,
+        "max": 1827.743
+      },
+      "warm_ms": {
+        "n": 160,
+        "p50": 12.927,
+        "p95": 18.808,
+        "max": 224.708
+      },
+      "warm_category_ms": {
+        "english": {
+          "n": 40,
+          "p50": 12.976,
+          "p95": 16.527,
+          "max": 19.615
+        },
+        "negative_exact": {
+          "n": 10,
+          "p50": 11.84,
+          "p95": 14.982,
+          "max": 14.982
+        },
+        "negative_natural": {
+          "n": 10,
+          "p50": 11.84,
+          "p95": 21.364,
+          "max": 21.364
+        },
+        "symbol": {
+          "n": 40,
+          "p50": 12.548,
+          "p95": 23.988,
+          "max": 32.064
+        },
+        "synthetic_log": {
+          "n": 20,
+          "p50": 12.765,
+          "p95": 17.232,
+          "max": 18.808
+        },
+        "vietnamese": {
+          "n": 40,
+          "p50": 13.403,
+          "p95": 18.59,
+          "max": 224.708
+        }
+      },
+      "rank_changes_across_warm_rounds": 0,
+      "server_peak_hwm_kib": 269420,
+      "server_query_peak_rss_kib": 193648,
+      "indexer_observed_peak_hwm_kib": 135716,
+      "combined_sampled_peak_rss_kib": 397684,
+      "guest_min_available_kib": 557724,
+      "host_qemu_peak_rss_bytes": 720396288,
+      "host_sandbox_peak_allocated_bytes": 234946560,
+      "freshness_added_hit_at_5": true,
+      "incremental_probes": [
+        {
+          "probe": "unchanged-index",
+          "elapsed_ms": "10818.273",
+          "error": ""
+        },
+        {
+          "probe": "changed-index",
+          "elapsed_ms": "39354.450",
+          "error": ""
+        }
+      ],
+      "integration_checks_passed": true,
+      "bm25_only_mapping_verified": true
+    }
+  ]
+}

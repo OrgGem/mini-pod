@@ -1,11 +1,41 @@
 """Contract checks for measurement parsing and scoring; no VM required."""
 import unittest
-from analyze import normalized_path, percentiles, quality, score, vector_mapping
-from run import selected, verify_cpu_command, verify_cpu_flags
+from analyze import normalized_path, percentiles, quality, score, score_log, vector_mapping
+from run import selected, verify_cpu_command, verify_cpu_flags, search_request
 from cpu_spike import patch_launch
 
 
 class HarnessTests(unittest.TestCase):
+    def test_message_boost_preserves_the_baseline_query_except_one_field_weight(self):
+        baseline = search_request("arbitrary user text", "baseline")
+        candidate = search_request("arbitrary user text", "message-boost")
+        self.assertEqual(candidate["query"]["multi_match"]["fields"][-1], "message^8")
+        candidate["query"]["multi_match"]["fields"][-1] = "message"
+        self.assertEqual(candidate, baseline)
+
+    def test_log_scoring_requires_the_correct_record_not_just_the_file(self):
+        case = {"id": "log", "query": "stdout budget exceeded", "message_prefix": "stdout budget exceeded"}
+        response = {"hits": {"hits": [
+            {"_source": {"path": "diagnostics.jsonl", "message": "overlay cleanup access denied"}},
+            {"_source": {"path": "diagnostics.jsonl", "message": "stdout budget exceeded; execution process group terminated"}}]}}
+        self.assertEqual(score_log(case, response)["correct_record_rank"], 2)
+        response["hits"]["hits"].pop()
+        self.assertIsNone(score_log(case, response)["correct_record_rank"])
+        negative = score_log({**case, "message_prefix": None}, response)
+        self.assertIsNone(negative["correct_record_rank"])
+        self.assertEqual(negative["log_hits"], 1)
+        with self.assertRaises(ValueError):
+            score_log(case, {"timed_out": True})
+
+    def test_failed_compound_profile_is_reproducible_without_relevance_labels(self):
+        body = search_request("expired TCG handshake", "message-and")
+        branches = body["query"]["dis_max"]["queries"]
+        self.assertNotIn("message", branches[0]["multi_match"]["fields"])
+        self.assertEqual(branches[1]["match"]["message"], {"query": "expired TCG handshake", "operator": "and", "boost": 8})
+        self.assertEqual(search_request("x", "baseline")["query"]["multi_match"]["fields"][-1], "message")
+        with self.assertRaises(ValueError):
+            search_request("x", "unknown")
+
     def test_rank_scoring_does_not_turn_errors_into_misses(self):
         query = {"id": "q", "query": "x", "category": "symbol", "relevant": ["a.rs"]}
         result = score(query, {"hits": {"hits": [

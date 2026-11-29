@@ -67,6 +67,14 @@ def quality(items):
     return result
 
 
+def score_log(case, response):
+    score({"id": case["id"], "category": "validation", "query": case["query"], "relevant": []}, response)
+    messages = [hit.get("_source", {}).get("message") or "" for hit in response["hits"]["hits"][:5]]
+    prefix = case["message_prefix"]
+    rank = next((i + 1 for i, message in enumerate(messages) if prefix and message.startswith(prefix)), None)
+    return {**case, "correct_record_rank": rank, "log_hits": sum(bool(m) for m in messages), "messages": messages}
+
+
 def vector_mapping(value):
     if isinstance(value, dict):
         return value.get("type") in {"dense_vector", "semantic_text"} or any(vector_mapping(v) for v in value.values())
@@ -95,9 +103,20 @@ def analyze(directory):
             if "error" in response or response.get("_shards", {}).get("failed", 0):
                 raise ValueError(f"Failed {name}: {response}")
         stats = {r["metric"]: float(r["value"]) for r in rows(guest / "measurements.tsv")}
-        timings = rows(guest / "queries.tsv")
-        if len(timings) != len(queries) * 6:
+        all_timings = rows(guest / "queries.tsv")
+        checks = metadata["manifest"].get("validation_queries", [])
+        if len(all_timings) != (len(queries) + len(checks)) * 6:
             raise ValueError("Missing query timing samples")
+        timings = [r for r in all_timings if r["id"] in {q["id"] for q in queries}]
+        log_rows = []
+        log_changes = 0
+        log_cases = [{"id": q["id"], "query": q["query"], "message_prefix": q["query"]} for q in queries if q["category"] == "synthetic_log"] + checks
+        for case in log_cases:
+            first = score_log(case, read_json(guest / f"query-0-{case['id']}.json"))
+            log_rows.append(first)
+            for round_number in range(1, 6):
+                later = score_log(case, read_json(guest / f"query-{round_number}-{case['id']}.json"))
+                log_changes += later != first
         scored = [score(q, read_json(guest / f"query-0-{q['id']}.json")) for q in queries]
         rank_changes = 0
         for round_number in range(1, 6):
@@ -122,6 +141,8 @@ def analyze(directory):
         details = {
             "run": run["run"], "measurements": stats, "quality": quality(scored), "queries": scored,
             "verified_cpu_flags": cpu_flags, "invalid_opcode_traps": invalid_opcodes,
+            "log_record_checks": log_rows,
+            "log_changes_across_warm_rounds": log_changes,
             "indexed_records": read_json(guest / "count.json")["count"],
             "indices": read_json(guest / "indices.json"),
             "first_pass_ms": percentiles([float(r["elapsed_ms"]) for r in timings if r["round"] == "0"]),

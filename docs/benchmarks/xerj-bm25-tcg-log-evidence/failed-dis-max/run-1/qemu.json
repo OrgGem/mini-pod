@@ -1,0 +1,4 @@
+{
+  "ProcessId": 55708,
+  "CommandLine": "C:\\Users\\Gem\\AppData\\Local\\Programs\\qemu\\qemu-system-x86_64.exe -nodefaults -display none -monitor none -serial null -machine q35 -cpu Nehalem-v1 -accel tcg,tb-size=32 -smp 1 -m 1024M -nic none -kernel D:\\Git\\mini-pod\\.cache\\bundles-perf\\8c7be5d\\x86_64\\kernel\\vmlinuz-virt -initrd D:\\Git\\mini-pod\\.cache\\bundles-perf\\8c7be5d\\x86_64\\boot\\initramfs.cpio.gz -append \"console=ttyS0 quiet panic=-1 minipod.root=/dev/vda\" -drive file=D:\\Git\\mini-pod\\.cache\\xerj-spike\\s-84390f9c\\sandboxes\\mp-98eb10c2b794cb6b801c8344-1\\overlay.qcow2,if=none,format=qcow2,id=rootfs0 -device virtio-blk-pci,drive=rootfs0 -chardev socket,id=agent0,path=D:\\Git\\mini-pod\\.cache\\xerj-spike\\s-84390f9c\\sandboxes\\mp-98eb10c2b794cb6b801c8344-1\\ipc\\a.sock,server=off -device virtio-serial-pci -device virtserialport,chardev=agent0,name=org.minipod.agent.0"
+}

@@ -50,7 +50,24 @@ def selected(name):
         and name.endswith((".rs", ".md")))
 
 
-def prepare():
+def search_request(text, profile):
+    fields = ["name^5", "defs^3", "title^2", "body", "text", "code", "message"]
+    code = {"multi_match": {"query": text, "type": "best_fields", "fields": fields, "operator": "or"}}
+    query = code
+    if profile == "message-and":
+        code["multi_match"]["fields"] = fields[:-1]
+        query = {"dis_max": {"queries": [code, {"match": {"message": {
+            "query": text, "operator": "and", "boost": 8}}}], "tie_breaker": 0}}
+    elif profile == "message-boost":
+        # shortcut: weight tuned on four synthetic logs; validate on real held-out logs before integration.
+        fields[-1] = "message^8"
+    elif profile != "baseline":
+        raise ValueError(f"Unknown search profile: {profile}")
+    return {"size": 5, "query": query,
+            "_source": ["ax_path", "ax_paths", "path", "line", "start_line", "end_line", "ax_locator", "name", "kind", "code", "title", "message"]}
+
+
+def prepare(search_profile="baseline"):
     CACHE.mkdir(parents=True, exist_ok=True)
     revision = execute(["git", "rev-parse", CORPUS_PIN]).stdout.strip()
     archive = subprocess.run(["git", "archive", revision], cwd=ROOT, check=True, capture_output=True).stdout
@@ -75,6 +92,7 @@ def prepare():
     shutil.copyfile(fixture, corpus / "diagnostics/events.jsonl")
     files["diagnostics/events.jsonl"] = {"bytes": fixture.stat().st_size, "sha256": sha(fixture.read_bytes())}
     queries = json.loads((HERE / "queries.json").read_text(encoding="utf-8"))
+    checks = json.loads((HERE / "log-validation.json").read_text(encoding="utf-8"))
     for query in queries:
         for path in query["relevant"]:
             if path not in files:
@@ -83,19 +101,19 @@ def prepare():
             assert not any(query["query"] in p.read_text(encoding="utf-8") for p in corpus.rglob("*") if p.is_file())
     requests = payload / "requests"
     requests.mkdir(exist_ok=True)
-    for query in queries:
-        write_json(requests / f'{query["id"]}.json', {
-            "size": 5,
-            "query": {"multi_match": {"query": query["query"], "type": "best_fields",
-                       "fields": ["name^5", "defs^3", "title^2", "body", "text", "code", "message"], "operator": "or"}},
-            "_source": ["ax_path", "ax_paths", "path", "line", "start_line", "end_line", "ax_locator", "name", "kind", "code", "title", "message"],
-        })
-    (payload / "query-ids.txt").write_text("\n".join(q["id"] for q in queries) + "\n", encoding="utf-8")
+    request_bodies = {}
+    for query in queries + checks:
+        body = search_request(query["query"], search_profile)
+        write_json(requests / f'{query["id"]}.json', body)
+        request_bodies[query["id"]] = body
+    (payload / "query-ids.txt").write_text("\n".join(q["id"] for q in queries + checks) + "\n", encoding="utf-8")
     manifest = {"xerj_revision": PIN, "corpus_revision": revision, "files": files,
                 "file_count": len(files), "source_bytes": sum(f["bytes"] for f in files.values()),
-                "queries_sha256": sha((HERE / "queries.json").read_bytes()), "query_count": len(queries)}
+                "queries_sha256": sha((HERE / "queries.json").read_bytes()), "query_count": len(queries),
+                "search_profile": search_profile, "validation_queries": checks, "requests": request_bodies,
+                "request_hashes": {q["id"]: sha((requests / f'{q["id"]}.json').read_bytes()) for q in queries + checks}}
     write_json(CACHE / "corpus-manifest.json", manifest)
-    print(json.dumps({k: v for k, v in manifest.items() if k != "files"}, indent=2))
+    print(json.dumps({k: v for k, v in manifest.items() if k not in {"files", "requests", "request_hashes", "validation_queries"}}, indent=2))
 
 
 class MemoryCounters(ctypes.Structure):
@@ -186,6 +204,9 @@ def run(runs, ram, profile="default"):
     if manifest["queries_sha256"] != sha((HERE / "queries.json").read_bytes()):
         raise RuntimeError("Query set changed after corpus preparation")
     payload = CACHE / "payload"
+    for id, digest in manifest.get("request_hashes", {}).items():
+        if sha((payload / "requests" / f"{id}.json").read_bytes()) != digest:
+            raise RuntimeError(f"Prepared request changed: {id}")
     xerj_bytes = (CACHE / "bin/xerj").read_bytes()
     build = json.loads((CACHE / "bin/build.json").read_text(encoding="utf-8-sig"))
     if build["source_revision"] != PIN or build["xerj_sha256"] != sha(xerj_bytes):
@@ -351,7 +372,9 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--ram-mib", type=int, default=1024)
     parser.add_argument("--cpu-profile", choices=CPU_MODELS, default="default")
+    parser.add_argument("--search-profile", choices=["baseline", "message-and", "message-boost"], default="baseline",
+                        help="Request profile written by prepare; run uses the prepared manifest")
     args = parser.parse_args()
     if not 1 <= args.runs <= 5 or not 256 <= args.ram_mib <= 1024:
         parser.error("runs must be 1..5 and RAM 256..1024 MiB")
-    prepare() if args.action == "prepare" else run(args.runs, args.ram_mib, args.cpu_profile)
+    prepare(args.search_profile) if args.action == "prepare" else run(args.runs, args.ram_mib, args.cpu_profile)

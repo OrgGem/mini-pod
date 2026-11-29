@@ -1,0 +1,10 @@
+[
+  {"id":"c01","query":"terminated process stdout","message_prefix":"stdout budget exceeded"},
+  {"id":"c02","query":"expired TCG handshake","message_prefix":"guest handshake deadline expired"},
+  {"id":"c03","query":"retry journal overlay","message_prefix":"overlay cleanup access denied"},
+  {"id":"c04","query":"reserved configured admission","message_prefix":"host RSS admission rejected"},
+  {"id":"c05","query":"stdout absentlogtoken293a","message_prefix":null},
+  {"id":"c06","query":"handshake absentlogtoken293a","message_prefix":null},
+  {"id":"c07","query":"overlay absentlogtoken293a","message_prefix":null},
+  {"id":"c08","query":"admission absentlogtoken293a","message_prefix":null}
+]

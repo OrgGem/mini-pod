@@ -6,6 +6,8 @@ trap. Chỉ bật SSSE3 chưa đủ:** một VM `qemu64,+ssse3` vẫn lỗi 2/2 
 chuyển từ lệnh SSSE3 sang lệnh SSE4.1 chưa được CPU đó cung cấp.
 
 Đây là phần tiếp nối [spike CPU mặc định](xerj-bm25-tcg-windows-x86_64.md).
+Phần [đo tiếp chất lượng log](xerj-bm25-tcg-log-search-windows-x86_64.md) giữ
+Nehalem-v1 và binary này, so sánh query cũ với trọng số `message` mới.
 Kết quả cho phép tiếp tục thử adapter tùy chọn với yêu cầu CPU tường minh;
 chưa đủ để bật search mặc định vì chất lượng tìm log và giới hạn RAM nhỏ vẫn
 chưa được giải quyết. Không triển khai adapter hay đổi CPU mặc định của sản phẩm.

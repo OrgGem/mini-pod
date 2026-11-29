@@ -1,0 +1,4934 @@
+{
+  "c01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 692,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 162,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "88aa148190eec10fbb43cfcc4b1cb3ba",
+          "_score": 1.0,
+          "_source": {
+            "title": "kill_orphan_process",
+            "start_line": 343,
+            "end_line": 349,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code:343:kill_orphan_process",
+            "path": "phase7_rc_drill_and_ipc_e2e.rs",
+            "name": "kill_orphan_process",
+            "kind": "function",
+            "line": 343,
+            "code": "async fn kill_orphan_process(\n    &self,\n    _pid: u32,\n    _expected_start_token: u64,\n) -> Result<bool, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0c57bb1c8a6be806b2cab96345f5f0ee",
+          "_score": 1.0,
+          "_source": {
+            "title": "main.rs",
+            "start_line": 1,
+            "end_line": 50,
+            "ax_path": "bins/sandboxd/src/main.rs",
+            "ax_paths": [
+              "bins/sandboxd/src/main.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 132624,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 630,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 52,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "81d9d8f4c4e0ae0a7d213c517c896c1e",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 152,
+            "end_line": 172,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s4"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "89c9bcc84fff78bfe6deb3943cef2fec",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 172,
+            "end_line": 179,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s5"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 67528,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 730,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 111,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "1660eea5393be6d2cddeb11ed0fefaaf",
+          "_score": 1.0,
+          "_source": {
+            "title": "load_journal_pid",
+            "start_line": 557,
+            "end_line": 574,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:557:load_journal_pid",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "load_journal_pid",
+            "kind": "function",
+            "line": 557,
+            "code": "fn load_journal_pid(state_dir: &Path, id: &SandboxId) -> (u32, u64)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9ab101355d88fd463cd83becd7187849",
+          "_score": 1.0,
+          "_source": {
+            "title": "prepare_overlay",
+            "start_line": 195,
+            "end_line": 214,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code:195:prepare_overlay",
+            "path": "phase7_rc_drill_and_ipc_e2e.rs",
+            "name": "prepare_overlay",
+            "kind": "function",
+            "line": 195,
+            "code": "async fn prepare_overlay(\n    &self,\n    _sandbox_id: &SandboxId,\n    spec: &SandboxSpec,\n    work_dir: &Path,\n) -> Result<PreparedOverlay, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0f154ba4b8f848f29a01209cf0e13236",
+          "_score": 1.0,
+          "_source": {
+            "title": "remove_overlay",
+            "start_line": 216,
+            "end_line": 221,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code:216:remove_overlay",
+            "path": "phase7_rc_drill_and_ipc_e2e.rs",
+            "name": "remove_overlay",
+            "kind": "function",
+            "line": 216,
+            "code": "async fn remove_overlay(&self, overlay_path: &Path) -> Result<(), SandboxError>"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 112143,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1140,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 59,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "67fbf0e78f4cb648970165fe46cf305c",
+          "_score": 1.0,
+          "_source": {
+            "title": "build_phase6_runtime",
+            "start_line": 249,
+            "end_line": 322,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:249:build_phase6_runtime",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "build_phase6_runtime",
+            "kind": "function",
+            "line": 249,
+            "code": "fn build_phase6_runtime(\n    fixtures: &Phase6Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    warm_pool: WarmPoolConfig,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase6Harness"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 258098,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1087,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 77,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "6cbf731d94be4f7ab47008e33794a409",
+          "_score": 1.0,
+          "_source": {
+            "title": "main.rs",
+            "start_line": 1,
+            "end_line": 58,
+            "ax_path": "bins/sandbox-cli/src/main.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/src/main.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f81ad6027ff7cd8aabca6fc7c12191ec",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase5_egress_and_resources_e2e.rs",
+            "start_line": 1,
+            "end_line": 1330,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 187234,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1119,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 21,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "9df9a40ca85c695c48f8eda54a5b4440",
+          "_score": 1.0,
+          "_source": {
+            "title": "doctor_smoke_e2e.rs",
+            "start_line": 1,
+            "end_line": 588,
+            "ax_path": "bins/sandbox-cli/tests/doctor_smoke_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/doctor_smoke_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a9eb7f76da7f6dd88324fe4ae052db7c",
+          "_score": 1.0,
+          "_source": {
+            "title": "driver.rs",
+            "start_line": 1,
+            "end_line": 5424,
+            "ax_path": "crates/sandbox-vmm/src/driver.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/driver.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ed7b11edd03fc277f57040320631fdfd",
+          "_score": 1.0,
+          "_source": {
+            "title": "egress.rs",
+            "start_line": 1,
+            "end_line": 2748,
+            "ax_path": "crates/sandbox-runtime/src/egress.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/egress.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "460f899a3c87ba56cebb6b2c91a21501",
+          "_score": 1.0,
+          "_source": {
+            "title": "DEFAULT_HANDSHAKE_TIMEOUT",
+            "start_line": 21,
+            "end_line": 21,
+            "ax_path": "crates/sandbox-runtime/src/egress.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/egress.rs"
+            ],
+            "ax_locator": "code:21:DEFAULT_HANDSHAKE_TIMEOUT",
+            "path": "egress.rs",
+            "name": "DEFAULT_HANDSHAKE_TIMEOUT",
+            "kind": "const",
+            "line": 21,
+            "code": "const DEFAULT_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f07bf254322d45fe346343a144e24cf4",
+          "_score": 1.0,
+          "_source": {
+            "title": "wait_until_expired",
+            "start_line": 172,
+            "end_line": 190,
+            "ax_path": "crates/sandbox-runtime/src/egress.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/egress.rs"
+            ],
+            "ax_locator": "code:172:wait_until_expired",
+            "path": "egress.rs",
+            "name": "wait_until_expired",
+            "kind": "function",
+            "line": 172,
+            "code": "async fn wait_until_expired(&self, handshake_timeout: Duration, idle_timeout: Duration)"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 397277,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1051,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 66,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9ab101355d88fd463cd83becd7187849",
+          "_score": 1.0,
+          "_source": {
+            "title": "prepare_overlay",
+            "start_line": 195,
+            "end_line": 214,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code:195:prepare_overlay",
+            "path": "phase7_rc_drill_and_ipc_e2e.rs",
+            "name": "prepare_overlay",
+            "kind": "function",
+            "line": 195,
+            "code": "async fn prepare_overlay(\n    &self,\n    _sandbox_id: &SandboxId,\n    spec: &SandboxSpec,\n    work_dir: &Path,\n) -> Result<PreparedOverlay, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0f154ba4b8f848f29a01209cf0e13236",
+          "_score": 1.0,
+          "_source": {
+            "title": "remove_overlay",
+            "start_line": 216,
+            "end_line": 221,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code:216:remove_overlay",
+            "path": "phase7_rc_drill_and_ipc_e2e.rs",
+            "name": "remove_overlay",
+            "kind": "function",
+            "line": 216,
+            "code": "async fn remove_overlay(&self, overlay_path: &Path) -> Result<(), SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f81ad6027ff7cd8aabca6fc7c12191ec",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase5_egress_and_resources_e2e.rs",
+            "start_line": 1,
+            "end_line": 1330,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 165527,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 935,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 32,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "67fbf0e78f4cb648970165fe46cf305c",
+          "_score": 1.0,
+          "_source": {
+            "title": "build_phase6_runtime",
+            "start_line": 249,
+            "end_line": 322,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:249:build_phase6_runtime",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "build_phase6_runtime",
+            "kind": "function",
+            "line": 249,
+            "code": "fn build_phase6_runtime(\n    fixtures: &Phase6Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    warm_pool: WarmPoolConfig,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase6Harness"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f81ad6027ff7cd8aabca6fc7c12191ec",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase5_egress_and_resources_e2e.rs",
+            "start_line": 1,
+            "end_line": 1330,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "b3a9a87ace0b44fd608f1bc4621e6f3e",
+          "_score": 1.0,
+          "_source": {
+            "title": "build_phase5_runtime",
+            "start_line": 243,
+            "end_line": 314,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code:243:build_phase5_runtime",
+            "path": "phase5_egress_and_resources_e2e.rs",
+            "name": "build_phase5_runtime",
+            "kind": "function",
+            "line": 243,
+            "code": "fn build_phase5_runtime(\n    fixtures: &Phase5Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase5Harness"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 169903,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1060,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 369,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "91b9fa96a8609a00f29ca6174e946e94",
+          "_score": 1.0,
+          "_source": {
+            "title": "require_qemu_tests",
+            "start_line": 190,
+            "end_line": 195,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:190:require_qemu_tests",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "require_qemu_tests",
+            "kind": "function",
+            "line": 190,
+            "code": "fn require_qemu_tests() -> bool"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "949d0db5611cecfa4a445d43dc44d310",
+          "_score": 1.0,
+          "_source": {
+            "title": "handle_mock_connection",
+            "start_line": 74,
+            "end_line": 206,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code:74:handle_mock_connection",
+            "path": "cli_e2e.rs",
+            "name": "handle_mock_connection",
+            "kind": "function",
+            "line": 74,
+            "code": "async fn handle_mock_connection<S>(mut stream: S, state: Arc<Mutex<MockDaemonState>>)\nwhere\n    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 210082,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1062,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 577,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0fb2092043a2c23056b2546cfc422629",
+          "_score": 1.0,
+          "_source": {
+            "title": "import_tar_image",
+            "start_line": 608,
+            "end_line": 621,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:608:import_tar_image",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "import_tar_image",
+            "kind": "function",
+            "line": 608,
+            "code": "async fn import_tar_image(docker: &Docker, tar_path: &Path)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "eceb9ffea526e708e6ee943f66df4e9f",
+          "_score": 1.0,
+          "_source": {
+            "title": "create_and_start_echo_http",
+            "start_line": 623,
+            "end_line": 674,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:623:create_and_start_echo_http",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "create_and_start_echo_http",
+            "kind": "function",
+            "line": 623,
+            "code": "async fn create_and_start_echo_http(docker: &Docker) -> (String, u16)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "99805025d0c52b1c53c824747c20438e",
+          "_score": 1.0,
+          "_source": {
+            "title": "stop_and_remove_container",
+            "start_line": 725,
+            "end_line": 742,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:725:stop_and_remove_container",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "stop_and_remove_container",
+            "kind": "function",
+            "line": 725,
+            "code": "async fn stop_and_remove_container(docker: &Docker, cid: &str, host_port: u16)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9047d636f86113880683d83dff047185",
+          "_score": 1.0,
+          "_source": {
+            "title": "e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap",
+            "start_line": 803,
+            "end_line": 1075,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:803:e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap",
+            "kind": "function",
+            "line": 803,
+            "code": "#[tokio::test(flavor = \"multi_thread\", worker_threads = 2)]\nasync fn e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap()"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 73292,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 706,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 170,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "67fbf0e78f4cb648970165fe46cf305c",
+          "_score": 1.0,
+          "_source": {
+            "title": "build_phase6_runtime",
+            "start_line": 249,
+            "end_line": 322,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:249:build_phase6_runtime",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "build_phase6_runtime",
+            "kind": "function",
+            "line": 249,
+            "code": "fn build_phase6_runtime(\n    fixtures: &Phase6Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    warm_pool: WarmPoolConfig,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase6Harness"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "24d615e9629204d9aca4509a63955478",
+          "_score": 1.0,
+          "_source": {
+            "title": "resolve",
+            "start_line": 436,
+            "end_line": 446,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:436:resolve",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "resolve",
+            "kind": "function",
+            "line": 436,
+            "code": "async fn resolve(&self, host: &str, port: u16) -> io::Result<Vec<SocketAddr>>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "35f2d4c472cea0edc2085cff922b5659",
+          "_score": 1.0,
+          "_source": {
+            "title": "connect",
+            "start_line": 469,
+            "end_line": 484,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:469:connect",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "connect",
+            "kind": "function",
+            "line": 469,
+            "code": "async fn connect(&self, addr: SocketAddr) -> io::Result<BoxedUpstreamStream>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 83536,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 685,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 97,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "be03cd30a307e2ac9ee5491d7d034a5a",
+          "_score": 1.0,
+          "_source": {
+            "title": "artifact_paths",
+            "start_line": 241,
+            "end_line": 243,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code:241:artifact_paths",
+            "path": "phase7_rc_drill_and_ipc_e2e.rs",
+            "name": "artifact_paths",
+            "kind": "function",
+            "line": 241,
+            "code": "fn artifact_paths(&self) -> &[PathBuf]"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f81ad6027ff7cd8aabca6fc7c12191ec",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase5_egress_and_resources_e2e.rs",
+            "start_line": 1,
+            "end_line": 1330,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df9f54e4b45bd4cd73c571afc6237b7c",
+          "_score": 1.0,
+          "_source": {
+            "title": "supervisor_unix.rs",
+            "start_line": 1,
+            "end_line": 1006,
+            "ax_path": "guest/sandbox-agent/src/supervisor_unix.rs",
+            "ax_paths": [
+              "guest/sandbox-agent/src/supervisor_unix.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 207305,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 732,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 142,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "29fab26c7eceb3f571aae0f1193ed5b8",
+          "_score": 1.0,
+          "_source": {
+            "title": "collect_exposed_tcp_ports",
+            "start_line": 1034,
+            "end_line": 1051,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code:1034:collect_exposed_tcp_ports",
+            "path": "policy.rs",
+            "name": "collect_exposed_tcp_ports",
+            "kind": "function",
+            "line": 1034,
+            "code": "fn collect_exposed_tcp_ports(exposed: &Value) -> Result<Vec<(u16, String)>, PolicyRejection>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 255993,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 728,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 161,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "67fbf0e78f4cb648970165fe46cf305c",
+          "_score": 1.0,
+          "_source": {
+            "title": "build_phase6_runtime",
+            "start_line": 249,
+            "end_line": 322,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:249:build_phase6_runtime",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "build_phase6_runtime",
+            "kind": "function",
+            "line": 249,
+            "code": "fn build_phase6_runtime(\n    fixtures: &Phase6Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    warm_pool: WarmPoolConfig,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase6Harness"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0c5bcb3ff7b04a9fd1fc1f33bc5ff906",
+          "_score": 1.0,
+          "_source": {
+            "title": "wait_timeout",
+            "start_line": 89,
+            "end_line": 100,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code:89:wait_timeout",
+            "path": "phase7_rc_drill_and_ipc_e2e.rs",
+            "name": "wait_timeout",
+            "kind": "function",
+            "line": 89,
+            "code": "fn wait_timeout(&mut self, timeout: Duration) -> io::Result<Option<ExitStatus>>"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 134013,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 756,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 58,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f81ad6027ff7cd8aabca6fc7c12191ec",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase5_egress_and_resources_e2e.rs",
+            "start_line": 1,
+            "end_line": 1330,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "14da1858f682f3836a1c309674bbd149",
+          "_score": 1.0,
+          "_source": {
+            "title": "# npm release procedure",
+            "start_line": 1,
+            "end_line": 39,
+            "ax_path": "docs/npm-release.md",
+            "ax_paths": [
+              "docs/npm-release.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 170567,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 770,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 127,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "67fbf0e78f4cb648970165fe46cf305c",
+          "_score": 1.0,
+          "_source": {
+            "title": "build_phase6_runtime",
+            "start_line": 249,
+            "end_line": 322,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:249:build_phase6_runtime",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "build_phase6_runtime",
+            "kind": "function",
+            "line": 249,
+            "code": "fn build_phase6_runtime(\n    fixtures: &Phase6Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    warm_pool: WarmPoolConfig,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase6Harness"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9047d636f86113880683d83dff047185",
+          "_score": 1.0,
+          "_source": {
+            "title": "e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap",
+            "start_line": 803,
+            "end_line": 1075,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:803:e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap",
+            "kind": "function",
+            "line": 803,
+            "code": "#[tokio::test(flavor = \"multi_thread\", worker_threads = 2)]\nasync fn e2e_warm_pool_overload_backpressure_dirty_disposal_and_rss_cap()"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "da87340d0075c212bfcb39914b170d97",
+          "_score": 1.0,
+          "_source": {
+            "title": "e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready",
+            "start_line": 1078,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:1078:e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready",
+            "kind": "function",
+            "line": 1078,
+            "code": "#[tokio::test(flavor = \"multi_thread\", worker_threads = 2)]\nasync fn e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready()"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 104575,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "l01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 835,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 116,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df227e83ade36513264512ebcc8d2eb4",
+          "_score": 1.0,
+          "_source": {
+            "title": "small_vm_budget",
+            "start_line": 324,
+            "end_line": 333,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:324:small_vm_budget",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "small_vm_budget",
+            "kind": "function",
+            "line": 324,
+            "code": "fn small_vm_budget() -> ResourceBudget"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 255664,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "l02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 890,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 251,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "808d12dd2aa0c2f2c8c840482b7ed3ee",
+          "_score": 1.0,
+          "_source": {
+            "title": "run_guest_sh",
+            "start_line": 487,
+            "end_line": 508,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:487:run_guest_sh",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "run_guest_sh",
+            "kind": "function",
+            "line": 487,
+            "code": "async fn run_guest_sh(\n    mgr: &LocalRuntimeManager,\n    id: &SandboxId,\n    script: &str,\n) -> Result<CollectedExecOutput, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5b80bce3d59fe3b30a8a2aded75af737",
+          "_score": 1.0,
+          "_source": {
+            "title": "run_guest_echo_ok",
+            "start_line": 510,
+            "end_line": 528,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:510:run_guest_echo_ok",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "run_guest_echo_ok",
+            "kind": "function",
+            "line": 510,
+            "code": "async fn run_guest_echo_ok(mgr: &LocalRuntimeManager, id: &SandboxId) -> CollectedExecOutput"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e6622a613b22d25c5b5a0b5f3c020e47",
+          "_score": 1.0,
+          "_source": {
+            "title": "guest_proxy_http_get",
+            "start_line": 530,
+            "end_line": 548,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:530:guest_proxy_http_get",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "guest_proxy_http_get",
+            "kind": "function",
+            "line": 530,
+            "code": "async fn guest_proxy_http_get(\n    mgr: &LocalRuntimeManager,\n    id: &SandboxId,\n    url: &str,\n    host_header: &str,\n) -> String"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 81668,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "l03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 785,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 131,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "19ec7079cead083315ac757dcef61a9b",
+          "_score": 1.0,
+          "_source": {
+            "title": "reaper_socket_denied_by_default_and_mapped_when_enabled",
+            "start_line": 2096,
+            "end_line": 2154,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code:2096:reaper_socket_denied_by_default_and_mapped_when_enabled",
+            "path": "policy.rs",
+            "name": "reaper_socket_denied_by_default_and_mapped_when_enabled",
+            "kind": "function",
+            "line": 2096,
+            "code": "#[test]\nfn reaper_socket_denied_by_default_and_mapped_when_enabled()"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9ab101355d88fd463cd83becd7187849",
+          "_score": 1.0,
+          "_source": {
+            "title": "prepare_overlay",
+            "start_line": 195,
+            "end_line": 214,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code:195:prepare_overlay",
+            "path": "phase7_rc_drill_and_ipc_e2e.rs",
+            "name": "prepare_overlay",
+            "kind": "function",
+            "line": 195,
+            "code": "async fn prepare_overlay(\n    &self,\n    _sandbox_id: &SandboxId,\n    spec: &SandboxSpec,\n    work_dir: &Path,\n) -> Result<PreparedOverlay, SandboxError>"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 238318,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "l04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 781,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 277,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "67fbf0e78f4cb648970165fe46cf305c",
+          "_score": 1.0,
+          "_source": {
+            "title": "build_phase6_runtime",
+            "start_line": 249,
+            "end_line": 322,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:249:build_phase6_runtime",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "build_phase6_runtime",
+            "kind": "function",
+            "line": 249,
+            "code": "fn build_phase6_runtime(\n    fixtures: &Phase6Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    warm_pool: WarmPoolConfig,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase6Harness"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "24d615e9629204d9aca4509a63955478",
+          "_score": 1.0,
+          "_source": {
+            "title": "resolve",
+            "start_line": 436,
+            "end_line": 446,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:436:resolve",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "resolve",
+            "kind": "function",
+            "line": 436,
+            "code": "async fn resolve(&self, host: &str, port: u16) -> io::Result<Vec<SocketAddr>>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e6622a613b22d25c5b5a0b5f3c020e47",
+          "_score": 1.0,
+          "_source": {
+            "title": "guest_proxy_http_get",
+            "start_line": 530,
+            "end_line": 548,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:530:guest_proxy_http_get",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "guest_proxy_http_get",
+            "kind": "function",
+            "line": 530,
+            "code": "async fn guest_proxy_http_get(\n    mgr: &LocalRuntimeManager,\n    id: &SandboxId,\n    url: &str,\n    host_header: &str,\n) -> String"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "8182665814357e840d73b8245b054d95",
+          "_score": 1.0,
+          "_source": {
+            "title": "assert_rss_within_cap",
+            "start_line": 576,
+            "end_line": 595,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:576:assert_rss_within_cap",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "assert_rss_within_cap",
+            "kind": "function",
+            "line": 576,
+            "code": "fn assert_rss_within_cap(mgr: &LocalRuntimeManager, active_ids: &[&SandboxId], cap_mb: u64)"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 63905,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "n01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 699,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 0,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": []
+    }
+  },
+  "n02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 644,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 0,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": []
+    }
+  },
+  "n03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 707,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 0,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": []
+    }
+  },
+  "n04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 914,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 13,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "81d9d8f4c4e0ae0a7d213c517c896c1e",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 152,
+            "end_line": 172,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s4"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "be17725ed3e6bbbd8084b3b396d695eb",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 179,
+            "end_line": 191,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s6"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "3032e133bc3af76b1b5d34cd1ed4243d",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 191,
+            "end_line": 200,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s7"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 11206,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1655,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 590,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "cd59a6380a3977387be73adc8e10c8e1",
+          "_score": 1.0,
+          "_source": {
+            "title": "path",
+            "start_line": 65,
+            "end_line": 67,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:65:path",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "path",
+            "kind": "function",
+            "line": 65,
+            "code": "fn path(&self) -> &Path"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "3ae824738d3c75ef3451f9ad6941110a",
+          "_score": 1.0,
+          "_source": {
+            "title": "bind_test_docker_compat",
+            "start_line": 117,
+            "end_line": 163,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:117:bind_test_docker_compat",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "bind_test_docker_compat",
+            "kind": "function",
+            "line": 117,
+            "code": "async fn bind_test_docker_compat(\n    compat: &Arc<DockerCompatServer>,\n    base_dir: &Path,\n) -> (TestDockerCompatHandle, Docker)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "808d12dd2aa0c2f2c8c840482b7ed3ee",
+          "_score": 1.0,
+          "_source": {
+            "title": "run_guest_sh",
+            "start_line": 487,
+            "end_line": 508,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:487:run_guest_sh",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "run_guest_sh",
+            "kind": "function",
+            "line": 487,
+            "code": "async fn run_guest_sh(\n    mgr: &LocalRuntimeManager,\n    id: &SandboxId,\n    script: &str,\n) -> Result<CollectedExecOutput, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5b80bce3d59fe3b30a8a2aded75af737",
+          "_score": 1.0,
+          "_source": {
+            "title": "run_guest_echo_ok",
+            "start_line": 510,
+            "end_line": 528,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:510:run_guest_echo_ok",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "run_guest_echo_ok",
+            "kind": "function",
+            "line": 510,
+            "code": "async fn run_guest_echo_ok(mgr: &LocalRuntimeManager, id: &SandboxId) -> CollectedExecOutput"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 62507,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1073,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 215,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "72c97001993fb5035184866d219e0451",
+          "_score": 1.0,
+          "_source": {
+            "title": "forbidden_dial_count",
+            "start_line": 462,
+            "end_line": 464,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:462:forbidden_dial_count",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "forbidden_dial_count",
+            "kind": "function",
+            "line": 462,
+            "code": "fn forbidden_dial_count(&self) -> usize"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "d7a9d7b584dd52a98904606a409d0cb5",
+          "_score": 1.0,
+          "_source": {
+            "title": "is_valid_registry_head",
+            "start_line": 390,
+            "end_line": 416,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code:390:is_valid_registry_head",
+            "path": "policy.rs",
+            "name": "is_valid_registry_head",
+            "kind": "function",
+            "line": 390,
+            "code": "fn is_valid_registry_head(head: &str) -> bool"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 205145,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 1168,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 140,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0fb2092043a2c23056b2546cfc422629",
+          "_score": 1.0,
+          "_source": {
+            "title": "import_tar_image",
+            "start_line": 608,
+            "end_line": 621,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:608:import_tar_image",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "import_tar_image",
+            "kind": "function",
+            "line": 608,
+            "code": "async fn import_tar_image(docker: &Docker, tar_path: &Path)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "1c13a41bb2a288ea8db192574c123b28",
+          "_score": 1.0,
+          "_source": {
+            "title": "safe_tar.rs",
+            "start_line": 1,
+            "end_line": 8,
+            "ax_path": "crates/sandbox-runtime/src/safe_tar.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/safe_tar.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 204956,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 751,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 2,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "df76e0a106d01e9b71fa40522fe70f0f",
+          "_score": 1.0,
+          "_source": {
+            "title": "windows_job.rs",
+            "start_line": 1,
+            "end_line": 1713,
+            "ax_path": "crates/sandbox-vmm/src/os/windows_job.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/windows_job.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "027045ab49528497f34a772582ce73ed",
+          "_score": 1.0,
+          "_source": {
+            "title": "WindowsJobObject",
+            "start_line": 61,
+            "end_line": 64,
+            "ax_path": "crates/sandbox-vmm/src/os/windows_job.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/windows_job.rs"
+            ],
+            "ax_locator": "code:61:WindowsJobObject",
+            "path": "windows_job.rs",
+            "name": "WindowsJobObject",
+            "kind": "struct",
+            "line": 61,
+            "code": "pub struct WindowsJobObject"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 82586,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 925,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 29,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f81ad6027ff7cd8aabca6fc7c12191ec",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase5_egress_and_resources_e2e.rs",
+            "start_line": 1,
+            "end_line": 1330,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "cddce9bbe130a4e67e4d3cd9eafca6ff",
+          "_score": 1.0,
+          "_source": {
+            "title": "bundle-pack.rs",
+            "start_line": 1,
+            "end_line": 927,
+            "ax_path": "crates/sandbox-image/src/bin/bundle-pack.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/bin/bundle-pack.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e25fa51a5cb884d4a3a738ebd17de037",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase4_docker_compat_e2e.rs",
+            "start_line": 1,
+            "end_line": 1243,
+            "ax_path": "crates/sandbox-vmm/tests/phase4_docker_compat_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase4_docker_compat_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 257049,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 808,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 5,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "62c3f29141584aa66076677b609abc8a",
+          "_score": 1.0,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 594,
+            "end_line": 662,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s18"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "21389335ff484d70313c38eeafa2d3ab",
+          "_score": 1.0,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 19,
+            "ax_path": "crates/sandbox-client/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4a4551192ba59fae5080b0a9c4ec3da5",
+          "_score": 1.0,
+          "_source": {
+            "title": "client.rs",
+            "start_line": 1,
+            "end_line": 1729,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "1f158f14f40c8a64075caedb4ae3e75c",
+          "_score": 1.0,
+          "_source": {
+            "title": "ClientExecStream",
+            "start_line": 268,
+            "end_line": 278,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code:268:ClientExecStream",
+            "path": "client.rs",
+            "name": "ClientExecStream",
+            "kind": "struct",
+            "line": 268,
+            "code": "#[derive(Debug)]\npub struct ClientExecStream"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fb35d6959015be9198f24210a62be3ec",
+          "_score": 1.0,
+          "_source": {
+            "title": "exec_stream",
+            "start_line": 703,
+            "end_line": 722,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code:703:exec_stream",
+            "path": "client.rs",
+            "name": "exec_stream",
+            "kind": "function",
+            "line": 703,
+            "code": "pub async fn exec_stream(\n    &self,\n    id: &SandboxId,\n    req: ExecRequest,\n) -> Result<ClientExecStream, SandboxError>"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 87597,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 667,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 5,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 1.0,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "7bac951f1fd003242a4f6e03441b92cf",
+          "_score": 1.0,
+          "_source": {
+            "title": "warm_pool.rs",
+            "start_line": 1,
+            "end_line": 634,
+            "ax_path": "crates/sandbox-runtime/src/warm_pool.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/warm_pool.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e109af74a98654b5002de404f3dffb87",
+          "_score": 1.0,
+          "_source": {
+            "title": "WarmPoolKey",
+            "start_line": 82,
+            "end_line": 86,
+            "ax_path": "crates/sandbox-runtime/src/warm_pool.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/warm_pool.rs"
+            ],
+            "ax_locator": "code:82:WarmPoolKey",
+            "path": "warm_pool.rs",
+            "name": "WarmPoolKey",
+            "kind": "struct",
+            "line": 82,
+            "code": "#[derive(Clone, Debug, PartialEq, Eq)]\npub struct WarmPoolKey"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "b778d83dc726681d603b19af7b5df4b1",
+          "_score": 1.0,
+          "_source": {
+            "title": "pop_for_checkout",
+            "start_line": 333,
+            "end_line": 351,
+            "ax_path": "crates/sandbox-runtime/src/warm_pool.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/warm_pool.rs"
+            ],
+            "ax_locator": "code:333:pop_for_checkout",
+            "path": "warm_pool.rs",
+            "name": "pop_for_checkout",
+            "kind": "function",
+            "line": 333,
+            "code": "pub(crate) fn pop_for_checkout(&self, key: &WarmPoolKey, max_idle_age: Duration) -> CheckoutPop"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 1.0,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 390676,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 680,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 201,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ccb7a9a18793afa893e59e81d7ab6c3a",
+          "_score": 1.0,
+          "_source": {
+            "title": "tunnel.rs",
+            "start_line": 1,
+            "end_line": 166,
+            "ax_path": "crates/sandbox-runtime/src/tunnel.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/tunnel.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 262826,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 896,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 27,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f81ad6027ff7cd8aabca6fc7c12191ec",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase5_egress_and_resources_e2e.rs",
+            "start_line": 1,
+            "end_line": 1330,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f57b6f62f03d74752850fb11089740f0",
+          "_score": 1.0,
+          "_source": {
+            "title": "e2e_egress_proxy_blocks_private_ips_ipv6_mapped_dns_rebinding_and_redirects",
+            "start_line": 679,
+            "end_line": 1125,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code:679:e2e_egress_proxy_blocks_private_ips_ipv6_mapped_dns_rebinding_and_redirects",
+            "path": "phase5_egress_and_resources_e2e.rs",
+            "name": "e2e_egress_proxy_blocks_private_ips_ipv6_mapped_dns_rebinding_and_redirects",
+            "kind": "function",
+            "line": 679,
+            "code": "#[tokio::test(flavor = \"multi_thread\", worker_threads = 2)]\nasync fn e2e_egress_proxy_blocks_private_ips_ipv6_mapped_dns_rebinding_and_redirects()"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 199874,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 833,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 65,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "1c13a41bb2a288ea8db192574c123b28",
+          "_score": 1.0,
+          "_source": {
+            "title": "safe_tar.rs",
+            "start_line": 1,
+            "end_line": 8,
+            "ax_path": "crates/sandbox-runtime/src/safe_tar.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/safe_tar.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df9f54e4b45bd4cd73c571afc6237b7c",
+          "_score": 1.0,
+          "_source": {
+            "title": "supervisor_unix.rs",
+            "start_line": 1,
+            "end_line": 1006,
+            "ax_path": "guest/sandbox-agent/src/supervisor_unix.rs",
+            "ax_paths": [
+              "guest/sandbox-agent/src/supervisor_unix.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "81d9d8f4c4e0ae0a7d213c517c896c1e",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 152,
+            "end_line": 172,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s4"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 50155,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 755,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 18,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "81d9d8f4c4e0ae0a7d213c517c896c1e",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 152,
+            "end_line": 172,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s4"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "89c9bcc84fff78bfe6deb3943cef2fec",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 172,
+            "end_line": 179,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s5"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 11242,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 823,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 68,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a357ae62e179a7ec4d29a07371ce3788",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 77,
+            "end_line": 152,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s3"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 60607,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 878,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 117,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2075c381f5a93b2aea362ce8aa93da11",
+          "_score": 1.0,
+          "_source": {
+            "title": "cli_e2e.rs",
+            "start_line": 1,
+            "end_line": 513,
+            "ax_path": "bins/sandbox-cli/tests/cli_e2e.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/tests/cli_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0bee950b898874c39adc46bcf820d54e",
+          "_score": 1.0,
+          "_source": {
+            "title": "policy.rs",
+            "start_line": 1,
+            "end_line": 2639,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "0b6d16796c4efbd220dbdd73d68e4dc7",
+          "_score": 1.0,
+          "_source": {
+            "title": "DOCKER_SOCKET_PATH",
+            "start_line": 8,
+            "end_line": 8,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code:8:DOCKER_SOCKET_PATH",
+            "path": "policy.rs",
+            "name": "DOCKER_SOCKET_PATH",
+            "kind": "const",
+            "line": 8,
+            "code": "const DOCKER_SOCKET_PATH: &str = \"/var/run/docker.sock\";"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "6972e8597bcb27b60c3f3413cd31405d",
+          "_score": 1.0,
+          "_source": {
+            "title": "DOCKER_SOCKET_WIN_PREFIX_PATH",
+            "start_line": 9,
+            "end_line": 9,
+            "ax_path": "crates/sandbox-docker-compat/src/policy.rs",
+            "ax_paths": [
+              "crates/sandbox-docker-compat/src/policy.rs"
+            ],
+            "ax_locator": "code:9:DOCKER_SOCKET_WIN_PREFIX_PATH",
+            "path": "policy.rs",
+            "name": "DOCKER_SOCKET_WIN_PREFIX_PATH",
+            "kind": "const",
+            "line": 9,
+            "code": "const DOCKER_SOCKET_WIN_PREFIX_PATH: &str = \"//var/run/docker.sock\";"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 204059,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 908,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 18,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "81d9d8f4c4e0ae0a7d213c517c896c1e",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 152,
+            "end_line": 172,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s4"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "89c9bcc84fff78bfe6deb3943cef2fec",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 172,
+            "end_line": 179,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s5"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 11242,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 747,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 19,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a357ae62e179a7ec4d29a07371ce3788",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 77,
+            "end_line": 152,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s3"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "81d9d8f4c4e0ae0a7d213c517c896c1e",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 152,
+            "end_line": 172,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s4"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 11378,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: body, code, defs, impl, kind, language, name, path, title, fixture_kind, level, message, sandbox_id.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 777,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 37,
+        "relation": "eq"
+      },
+      "max_score": 1.0,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 1.0,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a357ae62e179a7ec4d29a07371ce3788",
+          "_score": 1.0,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 77,
+            "end_line": 152,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s3"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 60607,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  }
+}

@@ -143,6 +143,41 @@ the actual QEMU arguments and guest CPU flags. The analyzer also preserves
 invalid-opcode traps and refuses to mark integration checks passed if any exist.
 `--cpu-profile default` retains the original daemon and CPU behavior.
 
+## Log retrieval follow-up
+
+The [log retrieval report](../../../docs/benchmarks/xerj-bm25-tcg-log-search-windows-x86_64.md)
+compares the baseline with `message-boost` on Nehalem-v1. This profile changes
+only `message` to `message^8` in the original `multi_match`; the code fields,
+OR operator, five-hit limit, corpus, binary and 32 known-item labels stay fixed.
+The request builder accepts only query text and a profile, never relevance
+labels or query categories. The weight is tuned on the four known synthetic
+logs, not validated as a general production default.
+
+```powershell
+python scripts/benchmarks/xerj/run.py prepare --search-profile message-boost
+python scripts/benchmarks/xerj/run.py run --runs 3 --ram-mib 1024 --cpu-profile nehalem
+python scripts/benchmarks/xerj/analyze.py .cache/xerj-spike/runs/<run-directory>
+# Control: prepare --search-profile baseline, then run on the same CPU.
+```
+
+`prepare` also adds eight supplemental requests from `log-validation.json`:
+four reordered/subset log queries and four queries containing an absent term.
+These are synthetic sanity checks derived from the fixture, not blind held-out
+data. Each VM executes 40 requests in six rounds. Headline quality and latency
+still use only the original 32; supplemental checks are reported separately.
+The analyzer checks the correct log message, so finding another record from the
+same JSONL file cannot count as success. It validates every round's response and
+reports changes in log results across warm rounds. OR queries can return a log
+that matches only part of a request; the absent-term probes expose this limit.
+
+Run metadata captures the exact request bodies and their hashes. The harness
+checks prepared request hashes before execution. `run` consumes that prepared
+manifest; `--search-profile` selects requests only when used with `prepare`.
+`message-and` is retained solely to reproduce the failed compound-query pilot:
+its `dis_max` shape degraded code ranking in the pinned engine. Do not use it as
+the chosen log profile. The report retains this failure and the diagnostic
+query matrix separately from the final performance measurements.
+
 This spike does not establish production capacity, multi-tenant authorization,
 host filesystem indexing safety, neural retrieval quality, or cross-platform
 performance. Compare its resource cost and misses before deciding on integration.
