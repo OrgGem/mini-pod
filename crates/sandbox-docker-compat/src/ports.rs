@@ -23,6 +23,8 @@ const HOST_LOOPBACK_IP: &str = "127.0.0.1";
 const MIN_SHORT_ID_PREFIX_LEN: usize = 12;
 pub const MAX_CONCURRENT_PORT_FORWARD_CONNS: usize = 64;
 const PORT_FORWARD_OPEN_TIMEOUT: Duration = Duration::from_secs(10);
+// shortcut: fixed 120 s idle cutoff drops silent long-lived connections (DB pools, websockets without
+// keepalive), make it configurable or rely on TCP keepalive once a client reports dropped idle sessions
 const PORT_FORWARD_IDLE_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Public snapshot of an active Host loopback -> Guest loopback port forward.

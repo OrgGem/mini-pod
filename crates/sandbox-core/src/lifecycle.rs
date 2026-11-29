@@ -30,16 +30,6 @@ impl fmt::Display for SandboxId {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SandboxState {
-    Creating,
-    Ready,
-    Active,
-    Destroying,
-    ProcessExited,
-    Cleaned,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CapabilityReport {
     pub cpu_quota: EnforcementLevel,
     pub host_rss: EnforcementLevel,

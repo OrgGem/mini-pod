@@ -13,8 +13,7 @@ pub use arch::GuestArch;
 pub use error::SandboxError;
 pub use exec::{ExecExitStatus, ExecRequest, ExecTarget};
 pub use lifecycle::{
-    CapabilityReport, DestroyStatus, SandboxId, SandboxLease, SandboxSpec, SandboxState,
-    MAX_LEASE_TTL,
+    CapabilityReport, DestroyStatus, SandboxId, SandboxLease, SandboxSpec, MAX_LEASE_TTL,
 };
 pub use policy::{
     domain_matches_rule, normalize_egress_domain, AccelerationPolicy, EgressRule, EnforcementLevel,
