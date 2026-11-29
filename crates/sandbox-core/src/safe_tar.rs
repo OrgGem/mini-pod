@@ -1,6 +1,7 @@
 //! Safe host-side tar packing and extraction enforcing strict path, entry-type, symlink,
 //! Windows reparse point, entry-count, and cumulative byte-budget invariants.
 
+use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Cursor, ErrorKind, Read, Write};
 use std::path::{Component, Path, PathBuf, Prefix};
@@ -414,6 +415,9 @@ pub fn extract_tar_safely(
     max_entries: usize,
 ) -> Result<u64, SandboxError> {
     ensure_safe_dir_path(dst_host, true)?;
+    // Validate the whole archive first so a rejected entry never leaves the destination
+    // half-extracted; only host I/O failures can still interrupt extraction midway.
+    validate_archive(tar_bytes, max_bytes, max_entries, true)?;
 
     let mut archive = tar::Archive::new(Cursor::new(tar_bytes));
     let entries = archive
@@ -517,6 +521,18 @@ pub fn validate_tar_bytes(
     max_bytes: u64,
     max_entries: usize,
 ) -> Result<u64, SandboxError> {
+    validate_archive(tar_bytes, max_bytes, max_entries, false)
+}
+
+/// Shared validator. With `reject_host_collisions`, also rejects entries that would land on the
+/// same host path (duplicate files, file-vs-directory, or case-only differences on case-insensitive
+/// hosts), which would otherwise silently overwrite data or fail after a partial extraction.
+fn validate_archive(
+    tar_bytes: &[u8],
+    max_bytes: u64,
+    max_entries: usize,
+    reject_host_collisions: bool,
+) -> Result<u64, SandboxError> {
     let mut archive = tar::Archive::new(Cursor::new(tar_bytes));
     let entries = archive
         .entries()
@@ -524,6 +540,7 @@ pub fn validate_tar_bytes(
 
     let mut total_validated: u64 = 0;
     let mut drain_buf = vec![0u8; COPY_IO_BUFFER_BYTES];
+    let mut host_paths: HashMap<String, bool> = HashMap::new();
 
     for (entry_count, entry_res) in entries.enumerate() {
         if entry_count >= max_entries {
@@ -538,6 +555,11 @@ pub fn validate_tar_bytes(
         let raw_path_bytes = entry.path_bytes().into_owned();
         let (is_dir, rel_segments) = validate_entry_type_and_path(entry_type, &raw_path_bytes)?;
 
+        if reject_host_collisions {
+            if let Some(segments) = &rel_segments {
+                claim_host_path(&mut host_paths, segments, is_dir)?;
+            }
+        }
         if is_dir {
             continue;
         }
@@ -594,6 +616,39 @@ pub fn validate_tar_bytes(
     }
 
     Ok(total_validated)
+}
+
+/// Records `segments` (and its implicit parent directories) as host paths; directories may repeat,
+/// but any path claimed twice where either claim is a file is a collision.
+fn claim_host_path(
+    host_paths: &mut HashMap<String, bool>,
+    segments: &[String],
+    is_dir: bool,
+) -> Result<(), SandboxError> {
+    for depth in 1..=segments.len() {
+        let claim_is_dir = is_dir || depth < segments.len();
+        let key = host_path_key(&segments[..depth]);
+        if let Some(prev_is_dir) = host_paths.insert(key, claim_is_dir) {
+            if !(prev_is_dir && claim_is_dir) {
+                return Err(SandboxError::PolicyViolation(format!(
+                    "tar entry '{}' collides with an earlier entry on the host filesystem",
+                    segments[..depth].join("/")
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+// shortcut: Unicode lowercasing approximates NTFS/APFS case folding and ignores APFS NFC/NFD
+// normalization, upgrade trigger: a missed collision reported for a non-ASCII archive.
+fn host_path_key(segments: &[String]) -> String {
+    let path = segments.join("/");
+    if cfg!(any(windows, target_os = "macos")) {
+        path.to_lowercase()
+    } else {
+        path
+    }
 }
 
 fn validate_entry_type_and_path(
@@ -1895,6 +1950,86 @@ mod tests {
             validate_tar_bytes(&trunc_tar, 1024, 16),
             Err(SandboxError::InvalidSpec(_))
         ));
+    }
+
+    #[test]
+    fn rejected_archive_leaves_destination_untouched() {
+        let tmp = TestTempDir::new("reject-all-or-nothing");
+        let dst = tmp.path().join("out");
+        fs::create_dir_all(&dst).unwrap();
+
+        let bad_tail = make_raw_tar(&[
+            (b"first.txt", tar::EntryType::Regular, b"ok", None),
+            (b"sub/second.txt", tar::EntryType::Regular, b"ok", None),
+            (b"../escape.txt", tar::EntryType::Regular, b"pwn", None),
+        ]);
+        assert!(matches!(
+            extract_tar_safely(&bad_tail, &dst, 64 * 1024, 16),
+            Err(SandboxError::PolicyViolation(_))
+        ));
+        assert_eq!(
+            fs::read_dir(&dst).unwrap().count(),
+            0,
+            "entries before the rejected one must not be extracted"
+        );
+    }
+
+    #[test]
+    fn extract_rejects_entries_that_collide_on_the_host_filesystem() {
+        let tmp = TestTempDir::new("host-collisions");
+        let file_then_child = make_raw_tar(&[
+            (b"a", tar::EntryType::Regular, b"file", None),
+            (b"a/b", tar::EntryType::Regular, b"child", None),
+        ]);
+        let duplicate = make_raw_tar(&[
+            (b"dup.txt", tar::EntryType::Regular, b"one", None),
+            (b"dup.txt", tar::EntryType::Regular, b"two", None),
+        ]);
+        let case_only = make_raw_tar(&[
+            (b"Readme.md", tar::EntryType::Regular, b"upper", None),
+            (b"README.md", tar::EntryType::Regular, b"lower", None),
+        ]);
+        let repeated_dir = make_raw_tar(&[
+            (b"d/", tar::EntryType::Directory, b"", None),
+            (b"d/x.txt", tar::EntryType::Regular, b"x", None),
+            (b"d/", tar::EntryType::Directory, b"", None),
+        ]);
+
+        let rejected = [
+            ("file-then-child", &file_then_child),
+            ("duplicate", &duplicate),
+        ];
+        for (label, tar) in rejected {
+            let dst = tmp.path().join(label);
+            fs::create_dir_all(&dst).unwrap();
+            assert!(
+                matches!(
+                    extract_tar_safely(tar, &dst, 64 * 1024, 16),
+                    Err(SandboxError::PolicyViolation(_))
+                ),
+                "{label} must be rejected"
+            );
+            let written = fs::read_dir(&dst).unwrap().count();
+            assert_eq!(written, 0, "{label} wrote files");
+        }
+
+        let dst = tmp.path().join("case-only");
+        fs::create_dir_all(&dst).unwrap();
+        let res = extract_tar_safely(&case_only, &dst, 64 * 1024, 16);
+        if cfg!(any(windows, target_os = "macos")) {
+            assert!(matches!(res, Err(SandboxError::PolicyViolation(_))));
+            assert_eq!(fs::read_dir(&dst).unwrap().count(), 0);
+        } else {
+            assert_eq!(res.unwrap(), 10);
+        }
+
+        let dst = tmp.path().join("repeated-dir");
+        fs::create_dir_all(&dst).unwrap();
+        let extracted = extract_tar_safely(&repeated_dir, &dst, 64 * 1024, 16).unwrap();
+        assert_eq!(extracted, 1);
+
+        // Guest-bound archives target a case-sensitive Linux filesystem, so case pairs stay valid.
+        assert_eq!(validate_tar_bytes(&case_only, 64 * 1024, 16).unwrap(), 10);
     }
 
     #[test]
