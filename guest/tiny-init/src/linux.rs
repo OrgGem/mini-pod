@@ -3,7 +3,7 @@
 
 use std::ffi::CString;
 use std::fs::{self, Permissions};
-use std::io;
+use std::io::{self, Read, Seek, SeekFrom};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -18,6 +18,10 @@ const DEVICE_WAIT_TIMEOUT: Duration = Duration::from_secs(5);
 const DEVICE_POLL_INTERVAL: Duration = Duration::from_millis(50);
 const SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_secs(3);
 const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(20);
+const EXT4_SUPERBLOCK_OFFSET: u64 = 1024;
+const EXT4_SUPERBLOCK_LEN: usize = 1024;
+/// Device slack below this is not worth a full `e2fsck -f` + `resize2fs` pass at boot.
+const ROOT_GROW_THRESHOLD_BYTES: u64 = 1024 * 1024;
 
 const RW_SUBDIRS: &[(&str, u32)] = &[
     ("/mnt/disk/rw/etc-upper", 0o755),
@@ -324,7 +328,7 @@ fn switch_to_ro_root_with_overlay(root_dev: &str) -> io::Result<()> {
 }
 
 fn maybe_grow_root_ext4(root_dev: &str) {
-    if !Path::new("/sbin/resize2fs").exists() {
+    if !Path::new("/sbin/resize2fs").exists() || !root_ext4_needs_grow(root_dev) {
         return;
     }
 
@@ -363,6 +367,43 @@ fn maybe_grow_root_ext4(root_dev: &str) {
             eprintln!("[tiny-init] warning: failed to run resize2fs on {root_dev}: {err}");
         }
     }
+}
+
+/// False only when the ext4 filesystem on `root_dev` provably already fills the device, so the
+/// common boot (overlay as large as the base image) skips the full-filesystem check.
+fn root_ext4_needs_grow(root_dev: &str) -> bool {
+    let probe = || -> io::Result<Option<bool>> {
+        let mut dev = fs::File::open(root_dev)?;
+        let dev_bytes = dev.seek(SeekFrom::End(0))?;
+        let mut superblock = [0u8; EXT4_SUPERBLOCK_LEN];
+        dev.seek(SeekFrom::Start(EXT4_SUPERBLOCK_OFFSET))?;
+        dev.read_exact(&mut superblock)?;
+        Ok(ext4_fs_bytes(&superblock)
+            .map(|fs_bytes| dev_bytes.saturating_sub(fs_bytes) >= ROOT_GROW_THRESHOLD_BYTES))
+    };
+    // Unreadable device or unknown layout: fall back to always checking and growing.
+    probe().ok().flatten().unwrap_or(true)
+}
+
+/// Filesystem size in bytes from a raw ext4 superblock, or `None` if it is not a valid one.
+fn ext4_fs_bytes(superblock: &[u8]) -> Option<u64> {
+    const EXT4_MAGIC: u16 = 0xEF53;
+    const INCOMPAT_64BIT: u32 = 0x80;
+    let le32 = |off: usize| -> Option<u32> {
+        Some(u32::from_le_bytes(
+            superblock.get(off..off + 4)?.try_into().ok()?,
+        ))
+    };
+    let magic = u16::from_le_bytes(superblock.get(0x38..0x3A)?.try_into().ok()?);
+    let log_block_size = le32(0x18)?;
+    if magic != EXT4_MAGIC || log_block_size > 6 {
+        return None;
+    }
+    let mut blocks = u64::from(le32(0x04)?);
+    if le32(0x60)? & INCOMPAT_64BIT != 0 {
+        blocks |= u64::from(le32(0x150)?) << 32;
+    }
+    blocks.checked_mul(1024u64 << log_block_size)
 }
 
 fn bring_up_loopback() {
@@ -781,6 +822,66 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn ext4_superblock(blocks_lo: u32, log_block_size: u32, blocks_hi: Option<u32>) -> Vec<u8> {
+        let mut sb = vec![0u8; EXT4_SUPERBLOCK_LEN];
+        sb[0x04..0x08].copy_from_slice(&blocks_lo.to_le_bytes());
+        sb[0x18..0x1C].copy_from_slice(&log_block_size.to_le_bytes());
+        sb[0x38..0x3A].copy_from_slice(&0xEF53u16.to_le_bytes());
+        if let Some(hi) = blocks_hi {
+            sb[0x60..0x64].copy_from_slice(&0x80u32.to_le_bytes());
+            sb[0x150..0x154].copy_from_slice(&hi.to_le_bytes());
+        }
+        sb
+    }
+
+    #[test]
+    fn ext4_superblock_size_parsing() {
+        // 4 KiB blocks (log 2): 1000 blocks.
+        assert_eq!(
+            ext4_fs_bytes(&ext4_superblock(1000, 2, None)),
+            Some(4_096_000)
+        );
+        // 64-bit feature adds the high word.
+        assert_eq!(
+            ext4_fs_bytes(&ext4_superblock(0, 2, Some(1))),
+            Some((1u64 << 32) * 4096)
+        );
+        let mut bad_magic = ext4_superblock(1000, 2, None);
+        bad_magic[0x38] = 0;
+        assert_eq!(ext4_fs_bytes(&bad_magic), None);
+        assert_eq!(ext4_fs_bytes(&ext4_superblock(1000, 40, None)), None);
+        assert_eq!(ext4_fs_bytes(&[0u8; 16]), None);
+    }
+
+    #[test]
+    fn root_grow_is_skipped_only_when_the_filesystem_fills_the_device() {
+        let dir = std::env::temp_dir().join(format!("tiny-init-grow-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let image = |name: &str, fs_blocks: u32, dev_bytes: u64| {
+            let path = dir.join(name);
+            let mut data = vec![0u8; EXT4_SUPERBLOCK_OFFSET as usize];
+            data.extend(ext4_superblock(fs_blocks, 2, None));
+            fs::write(&path, data).unwrap();
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&path)
+                .unwrap()
+                .set_len(dev_bytes)
+                .unwrap();
+            path.to_string_lossy().into_owned()
+        };
+        // 8 MiB filesystem on an 8 MiB device: nothing to grow.
+        assert!(!root_ext4_needs_grow(&image("full", 2048, 8 << 20)));
+        // Same filesystem on a 16 MiB device: grow.
+        assert!(root_ext4_needs_grow(&image("bigger", 2048, 16 << 20)));
+        // Not ext4 or unreadable: keep the old always-grow behaviour.
+        let garbage = dir.join("garbage");
+        fs::write(&garbage, vec![0u8; 8 << 20]).unwrap();
+        assert!(root_ext4_needs_grow(garbage.to_str().unwrap()));
+        assert!(root_ext4_needs_grow(dir.join("missing").to_str().unwrap()));
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
