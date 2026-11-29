@@ -1,6 +1,6 @@
 # mini-pod user and operations guide
 
-Updated **2026-11-29** for the `0.1.3` workspace and current CLI surface.
+Updated **2026-11-30** for the `0.1.3` workspace and current CLI surface.
 Run commands from the repository root unless a step says otherwise. Source
 builds use `target/release/`; installed binaries can be invoked by name after
 adding their directory to `PATH`.
@@ -55,10 +55,10 @@ the host archive for your platform and verify its checksum before extracting.
 The guest-binary archive alone is not a bootable signed runtime bundle: the
 kernel, rootfs, initramfs and signed manifest must also be supplied.
 
-As checked on **2026-11-29**, npm `latest` is **0.1.0**, while the GitHub
-release is **0.1.3**. The v0.1.3 workflow published GitHub assets but its npm
-publish job failed. Use GitHub assets or a source build for v0.1.3; do not
-assume `npm install -g @orggem/mini-pod` installs the same version. See
+As checked on **2026-11-30**, npm `latest` and the GitHub release are both
+**0.1.3**. Install with `npm install -g @orggem/mini-pod@0.1.3` to pin this
+version. The npm publishing failure was resolved by configuring the six
+package trusted publishers and rerunning the original publish job. See
 [release status](status.md) and the [npm release procedure](npm-release.md).
 QEMU and a signed guest runtime bundle are supplied separately for all
 installation methods. Linux npm/host packages require glibc, not Alpine/musl.

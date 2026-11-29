@@ -1,6 +1,6 @@
 # Project status and evidence
 
-Checked **2026-11-29**. This is an evidence index, not a new release or
+Distribution rechecked **2026-11-30**; other evidence checked **2026-11-29**. This is an evidence index, not a new release or
 phase sign-off. [BRD v2.1](../BRD.md) remains the contract. The documentation/profiling work did not change production Rust crates or
 core APIs. Subsequent IPC/QEMU source changes are listed below.
 
@@ -14,7 +14,8 @@ core APIs. Subsequent IPC/QEMU source changes are listed below.
 | Workspace | `0.1.3`, edition 2021, declared Rust 1.89 MSRV |
 | GitHub release | [v0.1.3](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.3), published 2026-11-29; tag source `2b174769fd9525bf949167e2c4972a8906007af2` |
 | GitHub assets | Five host targets: Windows x64, Linux glibc x64/arm64, macOS x64/arm64; two static-musl guest-binary archives and checksums |
-| npm | All six packages remain at latest `0.1.0`; none contains `0.1.3` as checked during recovery |
+| npm | All six packages expose version/latest `0.1.3`; downloaded tarball integrity matches original release artifacts |
+| v0.1.3 release workflow | [Attempt 2 succeeded](https://github.com/OrgGem/mini-pod/actions/runs/46235715661/attempts/2); all six npm packages published via trusted publishers with provenance |
 | v0.1.2 CI | [Passed host and guest jobs](https://github.com/OrgGem/mini-pod/actions/runs/45556597879) |
 | v0.1.2 release workflow | [Overall failed](https://github.com/OrgGem/mini-pod/actions/runs/45556597934): builds and GitHub publication succeeded; [npm publish job failed](https://github.com/OrgGem/mini-pod/actions/runs/45556597934/job/139010870633). Failure cause has not been diagnosed in this task |
 | Latest checked main CI | [Passed at 7026cc6](https://github.com/OrgGem/mini-pod/actions/runs/46281192951); not a live-QEMU certificate |
@@ -39,14 +40,20 @@ Xerj experiment/documentation and these production changes:
 Rust workspace and npm package versions are aligned at 0.1.3. The
 [release workflow](https://github.com/OrgGem/mini-pod/actions/runs/46235715661)
 built all five host targets, both guest targets and six npm artifacts, and
-published the GitHub release. Only npm publication failed: `E404` on the
-first package, `@orggem/mini-pod-win32-x64@0.1.3`.
+published the GitHub release. The original npm job failed with `E404` on
+its first package, `@orggem/mini-pod-win32-x64@0.1.3`. Authenticated inspection
+found no trusted publisher connection on any of the six packages. After
+all six connections were configured for `OrgGem/mini-pod`, `release.yml`
+and direct `npm publish`, rerunning only the failed job succeeded.
 
-Recovery verified all six artifact ZIP digests and tarball metadata, plus
-an isolated Windows offline install and both command help entrypoints.
-Inspection of npm trusted publisher settings is blocked at account 2FA;
-the exact configuration error is not yet confirmed. See the
+Recovery verified the original six artifact ZIP digests and tarball metadata.
+After registry propagation, all six npm `latest` tags were `0.1.3` and every
+registry tarball matched the original SHA-512 integrity and SHA-1 shasum.
+Each registry record includes a provenance attestation. A clean Windows
+registry installation passed both command help entrypoints; installed
+files match the original main and Windows tarballs. See the
 [npm recovery checkpoint](npm-release.md#v013-recovery-checkpoint-2026-11-29).
+This did not rebuild v0.1.3 or include subsequent main-branch fixes.
 
 All remote branch heads checked during consolidation were ancestors of
 `main` at merge `7026cc6`; its tree matched the release tag and its CI passed.

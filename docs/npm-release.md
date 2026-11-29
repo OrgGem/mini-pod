@@ -1,11 +1,10 @@
 # npm release procedure
 
-As checked on **2026-11-29**, GitHub v0.1.3 assets are published but npm
-`latest` remains 0.1.0 for all six packages. The v0.1.3 npm publish job failed
-on its first package; recovery is awaiting npm account authentication to
-inspect trusted publisher settings. See [status and workflow links](status.md). Bootstrap
-steps below apply only to package names that do not yet exist; do not
-republish an immutable version or assume GitHub publication updates npm.
+As checked on **2026-11-30**, GitHub v0.1.3 and all six npm packages are
+published; every npm `latest` tag is 0.1.3. Trusted publisher configuration
+resolved the original publish failure. See [status and workflow links](status.md).
+Bootstrap steps below apply only to package names that do not yet exist;
+do not republish an immutable version or assume GitHub publication updates npm.
 
 The npm distribution contains `sandbox-cli` and `sandboxd`. QEMU and the signed guest runtime bundle are installed separately. The build produces a main package and five optional platform packages:
 
@@ -47,38 +46,53 @@ To verify an already published version, install it in a clean environment for ea
 
 ## v0.1.3 recovery checkpoint (2026-11-29)
 
-- Preserve tag `v0.1.3` at `2b174769fd9525bf949167e2c4972a8906007af2` and reuse
-  the six npm artifacts from [release run 46235715661](https://github.com/OrgGem/mini-pod/actions/runs/46235715661).
-  Do not rebuild from the moving main branch or replace the tag.
-- The [failed job](https://github.com/OrgGem/mini-pod/actions/runs/46235715661/job/141261882333)
-  returned `E404` on `@orggem/mini-pod-win32-x64@0.1.3`. All six registry
-  records were checked: none contained 0.1.3, so no partial publication was
-  observed. Node 24.22.3, npm 11.19.1, a GitHub-hosted runner and
-  `id-token: write` were already present.
-- All six downloaded artifact ZIP SHA-256 digests matched GitHub's records.
-  Tarballs passed member-path, version, repository URL, platform-selector
-  and exact optional-dependency checks. Windows tarball SHA-1 was
-  `5dd686407e5e76162829943adacfb8583b3243bc`, matching the failed job.
-  An isolated offline installation of the main and Windows tarballs passed
-  both `sandbox-cli --help` and `sandboxd --help`. Linux/macOS execution and
-  registry installation of 0.1.3 have not been tested in this recovery.
-- Local npm authentication returned `E401`; browser login reached security
-  key/2FA verification. The actual trusted publisher configuration has not
-  been inspected, so a missing, mismatched or expired connection remains a
-  hypothesis, not a confirmed root cause.
+The original [publish job](https://github.com/OrgGem/mini-pod/actions/runs/46235715661/job/141261882333)
+failed with `E404` on its first package, `@orggem/mini-pod-win32-x64@0.1.3`.
+Node 24.22.3, npm 11.19.1, a GitHub-hosted runner and `id-token: write` were
+already present. Authenticated inspection found no trusted publisher
+connection on any of the six npm packages. After the owner configured all
+six connections, [attempt 2](https://github.com/OrgGem/mini-pod/actions/runs/46235715661/attempts/2)
+published every platform package, followed by the main package, successfully.
+Each package received a signed GitHub Actions provenance statement.
 
-After the package owner completes authentication, inspect all six packages'
-GitHub trusted publishers: owner `OrgGem`, repository `mini-pod`, workflow
-filename `release.yml`, direct `npm publish` enabled, and no environment
-restriction (the current job specifies no environment). Check connection
-expiry too. Follow [npm's current trusted publisher rules](https://docs.npmjs.com/trusted-publishers/).
-The CLI tries OIDC before token fallback, so the placeholder `NODE_AUTH_TOKEN`
-created by `setup-node` alone does not establish the cause of this failure.
+The connections use owner `OrgGem`, repository `mini-pod`, workflow filename
+`release.yml`, direct `npm publish` permission and no environment restriction
+(the job specifies no environment). No long-lived npm token was introduced.
+Follow [npm's trusted publisher rules](https://docs.npmjs.com/trusted-publishers/)
+when setting up another package. The CLI attempts OIDC before token fallback;
+the placeholder `NODE_AUTH_TOKEN` from `setup-node` was not the cause.
 
-Recheck registry versions immediately before retrying. If none exists and
-the trust configuration is repaired, rerun only the failed job in the
-original release run. If any version now exists, compare its `dist.integrity`
-against the original tarball and publish only missing packages; the current
-job is not resumable after partial publication. Publish the main package
-last. Verify all six versions, integrity values and `latest` tags, then
-install from the registry in a clean directory and smoke-test both commands.
+Recovery reran only the failed job and preserved tag `v0.1.3` at
+`2b174769fd9525bf949167e2c4972a8906007af2`. All six original artifact ZIP digests
+and tarball metadata were verified before retrying. Windows tarball SHA-1
+was `5dd686407e5e76162829943adacfb8583b3243bc`, matching both publish attempts.
+The existing artifacts were reused without rebuilding from the moving main
+branch or replacing the tag.
+
+For future recovery, recheck registry versions immediately before retrying.
+If none exists and the trust configuration is repaired, rerun only the failed
+job in the original release run. If any version exists, compare its
+`dist.integrity` against the original tarball and publish only missing
+packages; the current job is not resumable after partial publication. Publish
+the main package last. Registry metadata may lag successful publication;
+wait and recheck rather than attempting to republish an immutable version.
+
+### Verification after recovery (2026-11-30)
+
+- All six registry records expose version/latest `0.1.3` and provenance
+  attestations. Both `dist.integrity` (SHA-512) and `dist.shasum` (SHA-1)
+  match the original workflow tarballs; downloading all six tarballs and
+  hashing their bytes independently confirmed the SHA-512 values.
+- The main package's five optional dependencies are exactly `0.1.3`, and
+  each package's repository metadata matches `OrgGem/mini-pod`.
+- Installing `@orggem/mini-pod@0.1.3` from the public registry into a fresh
+  Windows directory and npm cache passed `sandbox-cli --help` and
+  `sandboxd --help`. Installed main/Windows package files match the original
+  tarballs byte for byte. Installation used `--ignore-scripts`; these packages
+  do not require install hooks.
+- The artifact README retains its historical distribution status text from
+  build time. The current repository documentation records the completed
+  publication; immutable v0.1.3 tarballs were not repacked to edit prose.
+- No new Linux/macOS execution test, live QEMU test or full Rust workspace
+  test was run for this publication recovery. The existing release binaries
+  were reused, and source changes made after the release tag are not in v0.1.3.

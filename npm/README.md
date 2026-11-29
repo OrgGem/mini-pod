@@ -1,9 +1,9 @@
 # mini-pod on npm
 
-Install the CLI and daemon with Node.js 18 or later. As checked on 2026-11-29,
-npm `latest` is **0.1.0**, while GitHub provides **v0.1.3**. See
+Install the CLI and daemon with Node.js 18 or later. As checked on 2026-11-30,
+npm `latest` and GitHub both provide **v0.1.3**. See
 [release status](https://github.com/OrgGem/mini-pod/blob/main/docs/status.md)
-before choosing a distribution; the v0.1.3 npm publish job failed.
+for verification scope and runtime bundle requirements.
 
 ```sh
 npm install -g @orggem/mini-pod
