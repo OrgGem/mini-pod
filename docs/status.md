@@ -1,8 +1,8 @@
 # Project status and evidence
 
 Checked **2026-11-29**. This is an evidence index, not a new release or
-phase sign-off. [BRD v2.1](../BRD.md) remains the contract. The current
-documentation/profiling work changes no production Rust crate or core API.
+phase sign-off. [BRD v2.1](../BRD.md) remains the contract. The documentation/profiling work did not change production Rust crates or
+core APIs. Subsequent IPC/QEMU source changes are listed below.
 
 [Overview](../README.md) · [Guide](guide.md) · [Architecture](architecture.md) ·
 [Development](development.md)
@@ -11,7 +11,7 @@ documentation/profiling work changes no production Rust crate or core API.
 
 | Item | Verified state |
 | --- | --- |
-| Workspace | `0.1.2`, edition 2021, declared Rust 1.89 MSRV |
+| Workspace | `0.1.3` (release preparation), edition 2021, declared Rust 1.89 MSRV |
 | GitHub release | [v0.1.2](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.2), published 2026-11-25; tag source `6a12ec173b3d4e850b957a5784ca6a7c0534e4bf` |
 | GitHub assets | Five host targets: Windows x64, Linux glibc x64/arm64, macOS x64/arm64; two static-musl guest-binary archives and checksums |
 | npm | `npm view @orggem/mini-pod version dist-tags --json` returned version/latest `0.1.0`; do not claim npm v0.1.2 is available |
@@ -25,6 +25,22 @@ The [npm package](https://www.npmjs.com/package/@orggem/mini-pod) supplies
 host CLI/daemon binaries, not QEMU or a complete signed guest bundle.
 Guest-binary archives also need kernel, rootfs, initramfs and a signed
 manifest before they form a bootable bundle.
+
+## v0.1.3 release preparation
+
+The next tag includes all current branch changes, including the standalone
+Xerj experiment/documentation and these production changes:
+
+- `0c87665`: refuse to join squatted Named Pipe instances.
+- `1b447e3`: verify that the control endpoint is served by the current user.
+- `27f8cda`: prefer QEMU from a verified signed bundle when present and warn
+  about unsigned tool sources.
+
+Rust workspace and npm package versions are aligned at 0.1.3. Pushing
+`v0.1.3` triggers the existing Release Binaries workflow; build completion
+and published artifacts must be checked in GitHub Actions. Earlier release
+and benchmark observations above remain historical evidence, not a new
+full cross-platform gate. Xerj is still not integrated into the product.
 
 ## Implemented scope
 
