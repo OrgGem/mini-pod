@@ -1,11 +1,40 @@
 """Contract checks for measurement parsing and scoring; no VM required."""
 import unittest
-from analyze import normalized_path, percentiles, quality, score, score_log, log_quality, vector_mapping
+import json
+import tempfile
+from pathlib import Path
+from analyze import normalized_path, percentiles, quality, score, score_log, log_quality, vector_mapping, latency_tail
 from run import selected, verify_cpu_command, verify_cpu_flags, search_request
 from cpu_spike import patch_launch
 
 
 class HarnessTests(unittest.TestCase):
+    def test_latency_tail_preserves_engine_and_end_to_end_measurements_separately(self):
+        with tempfile.TemporaryDirectory() as directory:
+            guest = Path(directory)
+            (guest / "query-2-q1.json").write_text(json.dumps({"took": 124}))
+            (guest / "query-3-q2.json").write_text(json.dumps({"took": 20}))
+            tail = latency_tail(guest, [{"round": "3", "id": "q2", "elapsed_ms": "19.5"},
+                                        {"round": "2", "id": "q1", "elapsed_ms": "423.668"}])
+            self.assertEqual(tail[0]["id"], "q1")
+            self.assertAlmostEqual(tail[0]["elapsed_minus_took_ms"], 299.668)
+            self.assertEqual(tail[1]["elapsed_minus_took_ms"], -0.5)
+        self.assertEqual(percentiles(list(range(1, 101)))["p99"], 99)
+
+    def test_latency_candidates_keep_the_strict_log_branch(self):
+        control = search_request("stdout absentlogtoken293a", "message-filter")
+        topk = search_request("stdout absentlogtoken293a", "message-filter-topk")
+        self.assertFalse(topk.pop("track_total_hits"))
+        self.assertEqual(topk, control)
+        mapped = search_request("stdout absentlogtoken293a", "message-mapped-topk")
+        self.assertEqual(mapped["post_filter"], control["post_filter"])
+        self.assertEqual(mapped["query"]["multi_match"]["fields"],
+                         [f for f in control["query"]["multi_match"]["fields"] if f != "text"])
+        for profile in ["message-index-topk", "message-mapped-topk"]:
+            candidate = search_request("stdout absentlogtoken293a", profile)
+            self.assertEqual(candidate["post_filter"]["bool"]["should"][1], control["post_filter"]["bool"]["should"][1])
+            self.assertEqual(candidate["size"], 5)
+
     def test_log_post_filter_does_not_replace_the_scoring_query(self):
         request = search_request("stdout absentlogtoken293a", "message-filter")
         gate = request.pop("post_filter")["bool"]

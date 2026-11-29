@@ -25,7 +25,19 @@ def percentiles(values):
     if not values:
         raise ValueError("No measurement samples")
     return {"n": len(values), "p50": values[math.ceil(len(values) * 0.50) - 1],
-            "p95": values[math.ceil(len(values) * 0.95) - 1], "max": values[-1]}
+            "p95": values[math.ceil(len(values) * 0.95) - 1],
+            "p99": values[math.ceil(len(values) * 0.99) - 1], "max": values[-1]}
+
+
+def latency_tail(guest, timings):
+    tail = []
+    for row in sorted(timings, key=lambda r: float(r["elapsed_ms"]), reverse=True)[:5]:
+        took = read_json(guest / f"query-{row['round']}-{row['id']}.json").get("took")
+        elapsed = float(row["elapsed_ms"])
+        tail.append({"round": int(row["round"]), "id": row["id"], "elapsed_ms": elapsed,
+                     "engine_took_ms": took,
+                     "elapsed_minus_took_ms": elapsed - took if isinstance(took, (float, int)) else None})
+    return tail
 
 
 def normalized_path(source):
@@ -158,6 +170,11 @@ def analyze(directory):
             "indices": read_json(guest / "indices.json"),
             "first_pass_ms": percentiles([float(r["elapsed_ms"]) for r in timings if r["round"] == "0"]),
             "warm_ms": percentiles([float(r["elapsed_ms"]) for r in timings if r["round"] != "0"]),
+            "all_warm_ms": percentiles([float(r["elapsed_ms"]) for r in all_timings if r["round"] != "0"]),
+            "warm_over_100ms": sum(float(r["elapsed_ms"]) > 100 for r in timings if r["round"] != "0"),
+            "all_warm_over_100ms": sum(float(r["elapsed_ms"]) > 100 for r in all_timings if r["round"] != "0"),
+            "slowest_first_pass": latency_tail(guest, [r for r in all_timings if r["round"] == "0"]),
+            "slowest_warm": latency_tail(guest, [r for r in all_timings if r["round"] != "0"]),
             "warm_category_ms": {category: percentiles([float(r["elapsed_ms"]) for r in timings if r["round"] != "0" and any(q["id"] == r["id"] and q["category"] == category for q in queries)]) for category in sorted({q["category"] for q in queries})},
             "rank_changes_across_warm_rounds": rank_changes,
             "server_peak_hwm_kib": max(int(r["server_hwm_kib"]) for r in memory),

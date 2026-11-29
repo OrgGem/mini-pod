@@ -1,0 +1,248 @@
+[
+  {
+    "label": "control-1",
+    "profile": "message-filter",
+    "raw_directory": ".cache/xerj-spike/runs/20261129T045359Z-1024m-nehalem",
+    "guest_bench_sha256": "423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637",
+    "acceptance": {
+      "baseline_reference": "docs\\benchmarks\\xerj-bm25-tcg-strict-log-evidence\\diagnostic\\diagnostic-comparison.json",
+      "nonlog_queries_compared": 28,
+      "nonlog_top5_rank_order_score_changes": [],
+      "strict_log_quality": {
+        "positive_n": 12,
+        "correct_record_at_1": 12,
+        "negative_n": 8,
+        "negative_without_log_hits": 8,
+        "passed": true
+      },
+      "passed": true
+    },
+    "first_pass_ms": {
+      "n": 32,
+      "p50": 99.749,
+      "p95": 263.106,
+      "p99": 601.814,
+      "max": 601.814
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 11.913,
+      "p95": 18.102,
+      "p99": 102.72,
+      "max": 217.316
+    },
+    "all_warm_ms": {
+      "n": 240,
+      "p50": 12.058,
+      "p95": 18.102,
+      "p99": 37.639,
+      "max": 217.316
+    },
+    "all_warm_over_100ms": 2
+  },
+  {
+    "label": "optimized-1",
+    "profile": "message-mapped-topk",
+    "raw_directory": ".cache/xerj-spike/runs/20261129T045738Z-1024m-nehalem",
+    "guest_bench_sha256": "423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637",
+    "acceptance": {
+      "baseline_reference": "docs\\benchmarks\\xerj-bm25-tcg-strict-log-evidence\\diagnostic\\diagnostic-comparison.json",
+      "nonlog_queries_compared": 28,
+      "nonlog_top5_rank_order_score_changes": [],
+      "strict_log_quality": {
+        "positive_n": 12,
+        "correct_record_at_1": 12,
+        "negative_n": 8,
+        "negative_without_log_hits": 8,
+        "passed": true
+      },
+      "passed": true
+    },
+    "first_pass_ms": {
+      "n": 32,
+      "p50": 166.615,
+      "p95": 415.964,
+      "p99": 777.959,
+      "max": 777.959
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 15.482,
+      "p95": 24.084,
+      "p99": 31.336,
+      "max": 41.581
+    },
+    "all_warm_ms": {
+      "n": 240,
+      "p50": 15.631,
+      "p95": 24.361,
+      "p99": 33.031,
+      "max": 41.581
+    },
+    "all_warm_over_100ms": 0
+  },
+  {
+    "label": "optimized-2",
+    "profile": "message-mapped-topk",
+    "raw_directory": ".cache/xerj-spike/runs/20261129T050125Z-1024m-nehalem",
+    "guest_bench_sha256": "423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637",
+    "acceptance": {
+      "baseline_reference": "docs\\benchmarks\\xerj-bm25-tcg-strict-log-evidence\\diagnostic\\diagnostic-comparison.json",
+      "nonlog_queries_compared": 28,
+      "nonlog_top5_rank_order_score_changes": [],
+      "strict_log_quality": {
+        "positive_n": 12,
+        "correct_record_at_1": 12,
+        "negative_n": 8,
+        "negative_without_log_hits": 8,
+        "passed": true
+      },
+      "passed": true
+    },
+    "first_pass_ms": {
+      "n": 32,
+      "p50": 91.055,
+      "p95": 201.34,
+      "p99": 530.882,
+      "max": 530.882
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 13.667,
+      "p95": 23.862,
+      "p99": 29.957,
+      "max": 37.196
+    },
+    "all_warm_ms": {
+      "n": 240,
+      "p50": 14.337,
+      "p95": 26.642,
+      "p99": 61.028,
+      "max": 109.222
+    },
+    "all_warm_over_100ms": 1
+  },
+  {
+    "label": "control-2",
+    "profile": "message-filter",
+    "raw_directory": ".cache/xerj-spike/runs/20261129T050449Z-1024m-nehalem",
+    "guest_bench_sha256": "423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637",
+    "acceptance": {
+      "baseline_reference": "docs\\benchmarks\\xerj-bm25-tcg-strict-log-evidence\\diagnostic\\diagnostic-comparison.json",
+      "nonlog_queries_compared": 28,
+      "nonlog_top5_rank_order_score_changes": [],
+      "strict_log_quality": {
+        "positive_n": 12,
+        "correct_record_at_1": 12,
+        "negative_n": 8,
+        "negative_without_log_hits": 8,
+        "passed": true
+      },
+      "passed": true
+    },
+    "first_pass_ms": {
+      "n": 32,
+      "p50": 106.994,
+      "p95": 279.631,
+      "p99": 652.262,
+      "max": 652.262
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 12.289,
+      "p95": 21.531,
+      "p99": 26.603,
+      "max": 27.045
+    },
+    "all_warm_ms": {
+      "n": 240,
+      "p50": 13.25,
+      "p95": 24.729,
+      "p99": 27.741,
+      "max": 33.505
+    },
+    "all_warm_over_100ms": 0
+  },
+  {
+    "label": "control-3",
+    "profile": "message-filter",
+    "raw_directory": ".cache/xerj-spike/runs/20261129T050844Z-1024m-nehalem",
+    "guest_bench_sha256": "423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637",
+    "acceptance": {
+      "baseline_reference": "docs\\benchmarks\\xerj-bm25-tcg-strict-log-evidence\\diagnostic\\diagnostic-comparison.json",
+      "nonlog_queries_compared": 28,
+      "nonlog_top5_rank_order_score_changes": [],
+      "strict_log_quality": {
+        "positive_n": 12,
+        "correct_record_at_1": 12,
+        "negative_n": 8,
+        "negative_without_log_hits": 8,
+        "passed": true
+      },
+      "passed": true
+    },
+    "first_pass_ms": {
+      "n": 32,
+      "p50": 122.252,
+      "p95": 304.321,
+      "p99": 673.314,
+      "max": 673.314
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 13.05,
+      "p95": 20.818,
+      "p99": 30.767,
+      "max": 36.724
+    },
+    "all_warm_ms": {
+      "n": 240,
+      "p50": 12.695,
+      "p95": 20.638,
+      "p99": 26.161,
+      "max": 36.724
+    },
+    "all_warm_over_100ms": 0
+  },
+  {
+    "label": "optimized-3",
+    "profile": "message-mapped-topk",
+    "raw_directory": ".cache/xerj-spike/runs/20261129T051212Z-1024m-nehalem",
+    "guest_bench_sha256": "423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637",
+    "acceptance": {
+      "baseline_reference": "docs\\benchmarks\\xerj-bm25-tcg-strict-log-evidence\\diagnostic\\diagnostic-comparison.json",
+      "nonlog_queries_compared": 28,
+      "nonlog_top5_rank_order_score_changes": [],
+      "strict_log_quality": {
+        "positive_n": 12,
+        "correct_record_at_1": 12,
+        "negative_n": 8,
+        "negative_without_log_hits": 8,
+        "passed": true
+      },
+      "passed": true
+    },
+    "first_pass_ms": {
+      "n": 32,
+      "p50": 155.408,
+      "p95": 420.609,
+      "p99": 1058.533,
+      "max": 1058.533
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 14.409,
+      "p95": 28.634,
+      "p99": 153.414,
+      "max": 224.841
+    },
+    "all_warm_ms": {
+      "n": 240,
+      "p50": 14.449,
+      "p95": 26.692,
+      "p99": 42.563,
+      "max": 224.841
+    },
+    "all_warm_over_100ms": 2
+  }
+]

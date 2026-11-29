@@ -58,7 +58,7 @@ def search_request(text, profile):
         code["multi_match"]["fields"] = fields[:-1]
         query = {"dis_max": {"queries": [code, {"match": {"message": {
             "query": text, "operator": "and", "boost": 8}}}], "tie_breaker": 0}}
-    elif profile in {"message-boost", "message-filter"}:
+    elif profile in {"message-boost", "message-filter", "message-filter-topk", "message-index-topk", "message-mapped-topk"}:
         # shortcut: weight tuned on four synthetic logs; validate on real held-out logs before integration.
         fields[-1] = "message^8"
     elif profile == "message-rrf":
@@ -72,11 +72,20 @@ def search_request(text, profile):
         raise ValueError(f"Unknown search profile: {profile}")
     request = {"size": 5, "query": query,
             "_source": ["ax_path", "ax_paths", "path", "line", "start_line", "end_line", "ax_locator", "name", "kind", "code", "title", "message"]}
-    if profile == "message-filter":
+    if profile in {"message-filter", "message-filter-topk", "message-index-topk", "message-mapped-topk"}:
         # shortcut: message identifies logs in this corpus; revisit the gate for other log schemas.
         request["post_filter"] = {"bool": {"should": [
             {"bool": {"must_not": [{"exists": {"field": "message"}}]}},
             {"match": {"message": {"query": text, "operator": "and"}}}], "minimum_should_match": 1}}
+    if profile in {"message-filter-topk", "message-index-topk", "message-mapped-topk"}:
+        request["track_total_hits"] = False
+    if profile == "message-index-topk":
+        # shortcut: this frozen corpus has one log dataset; discover log indices before adapter integration.
+        request["post_filter"]["bool"]["should"][0] = {"bool": {"must_not": [
+            {"term": {"_index": "spike-diagnostics"}}]}}
+    if profile == "message-mapped-topk":
+        # shortcut: text is unmapped in the frozen corpus; derive fields from mappings in an adapter.
+        request["query"]["multi_match"]["fields"].remove("text")
     return request
 
 
@@ -386,7 +395,7 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--ram-mib", type=int, default=1024)
     parser.add_argument("--cpu-profile", choices=CPU_MODELS, default="default")
-    parser.add_argument("--search-profile", choices=["baseline", "message-and", "message-boost", "message-filter", "message-rrf"], default="baseline",
+    parser.add_argument("--search-profile", choices=["baseline", "message-and", "message-boost", "message-filter", "message-rrf", "message-filter-topk", "message-index-topk", "message-mapped-topk"], default="baseline",
                         help="Request profile written by prepare; run uses the prepared manifest")
     args = parser.parse_args()
     if not 1 <= args.runs <= 5 or not 256 <= args.ram_mib <= 1024:

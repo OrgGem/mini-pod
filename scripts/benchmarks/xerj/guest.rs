@@ -71,13 +71,20 @@ fn response_body(raw: &[u8]) -> io::Result<&[u8]> {
     Ok(body)
 }
 
+fn request_bytes(method: &str, path: &str, body: &[u8]) -> Vec<u8> {
+    let mut bytes = format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:9200\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n", body.len()).into_bytes();
+    bytes.extend_from_slice(body);
+    bytes
+}
+
 fn request(method: &str, path: &str, body: &[u8]) -> io::Result<Vec<u8>> {
     let address: SocketAddr = "127.0.0.1:9200".parse().unwrap();
     let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(5))?;
+    // Avoid Nagle/delayed-ACK interaction when sending short local requests.
+    stream.set_nodelay(true)?;
     stream.set_read_timeout(Some(Duration::from_secs(60)))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
-    write!(stream, "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:9200\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n", body.len())?;
-    stream.write_all(body)?;
+    stream.write_all(&request_bytes(method, path, body))?;
     let mut raw = Vec::new();
     stream.take(RESPONSE_CAP + 1).read_to_end(&mut raw)?;
     if raw.len() as u64 > RESPONSE_CAP {
@@ -390,6 +397,16 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn request_framing_preserves_binary_body_and_counts_bytes() {
+        let body = "é\r\n\r\n\0".as_bytes();
+        let request = request_bytes("POST", "/spike-*/_search", body);
+        let header = b"POST /spike-*/_search HTTP/1.1\r\nHost: 127.0.0.1:9200\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: 7\r\n\r\n";
+        assert!(request.starts_with(header));
+        assert_eq!(&request[header.len()..], body);
+        assert!(request_bytes("GET", "/", b"").ends_with(b"Content-Length: 0\r\n\r\n"));
+    }
+
     #[test]
     fn http_refuses_truncated_ambiguous_and_error_responses() {
         assert_eq!(

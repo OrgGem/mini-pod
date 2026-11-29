@@ -1,0 +1,28 @@
+{
+  "vm_count": 7,
+  "raw_files_verified": 3131,
+  "raw_hashes_verified": true,
+  "xerj_worktree_clean": true,
+  "verified_hashes": {
+    ".cache/xerj-spike/bin/xerj": "6850361a0b5f82e6b7098b649089d19ea85013dc9b0e43cf8f9dc02495f89239",
+    ".cache/xerj-spike/bin/guest-bench": "423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637",
+    ".cache/xerj-spike/payload/guest-bench": "423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637",
+    ".cache/xerj-spike/bin/guest-bench-split-write": "30475185f68ff8a3fcd233c24bfc3547cbb49c3ca3fbd8658b6324bcd84f5ddf",
+    ".cache/xerj-spike/bin/sandboxd-nehalem.exe": "cf38638c5744f7b63fc9f36454f8bc9ac353c5308f637c190cce9cd58d40aa3a",
+    "target/release/sandboxd.exe": "22b93f56de57d1f08ee217d6f848133da1e566cc61699bbd8981206b50650661",
+    "scripts/benchmarks/xerj/queries.json": "a099f4013774a516617aa6d1b402e20ead47b1b8e4983159258ee3f9aabf2f1e",
+    ".cache/bundles-perf/8c7be5d/x86_64/manifest.v1": "9dc1bf1853cc648dcb50869269327d5b215b263b6ea5101907f46a892d8d131e"
+  },
+  "harness_sha256": {
+    "analyze.py": "895c580cf5ed886811625ad2bfab724f8c6074fd4d33413d75a309564aab1da8",
+    "build-guest.sh": "5ca8370420f2940bc956951ae4f996fef494f331a7f366ed3aa641c06bc33c3a",
+    "build.sh": "777cad72ee0e416c282489b0d49643ac40081bc7c32ad17881b924a4f5bd3c42",
+    "cpu_spike.py": "631fe762eba199abab17a0ff9ee2e7c419305552b18095d06e493bac7bd36062",
+    "guest.rs": "fa9d5b8bca1e77245ecf8c09c0f5bda0ea14401b78b1baf37e2d36d3cda07edc",
+    "log-validation.json": "ecc85d78bd8520845771df38bca2a859e5c31baa36cfca553158981cc20885e2",
+    "queries.json": "a099f4013774a516617aa6d1b402e20ead47b1b8e4983159258ee3f9aabf2f1e",
+    "run.py": "768d4caee160b5e8593f63f3d2b515f7cf998cd30dec9d08a23156ff48c7609a",
+    "strict-log-validation.json": "2692372a06dde36de9346c43b02b813d33181fad86be9f7a05dd6252e1b74439",
+    "test_harness.py": "d5a34032418c54c5871c4d87565908b920f5ce53926b4c61d5b557fe22fd95e4"
+  }
+}

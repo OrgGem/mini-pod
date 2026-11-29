@@ -1,5 +1,8 @@
 # Xerj BM25 / Nehalem-v1: log phải khớp đủ từ — 2026-11-29
 
+Phần [đo tiếp độ trễ lượt đầu và warm outlier](xerj-bm25-tcg-latency-windows-x86_64.md)
+giữ chất lượng làm điều kiện bắt buộc và so sánh query trên cùng client đo mới.
+
 **Đã chặn log khớp thiếu từ trong bộ thử mà giữ chất lượng code:** trên cả ba VM
 mới, 12/12 trường hợp log trả đúng record ở hạng 1; 8/8 trường hợp âm tính không
 có log trong top 5. Với 24 câu code/tài liệu và bốn negative gốc, thứ hạng file,

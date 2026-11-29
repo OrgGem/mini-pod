@@ -1,0 +1,269 @@
+{
+  "message-filter": {
+    "quality": {
+      "all_positive": {
+        "n": 28,
+        "hit_at_1": 22,
+        "hit_at_5": 27,
+        "mrr_at_5": 0.875
+      },
+      "english": {
+        "n": 8,
+        "hit_at_1": 2,
+        "hit_at_5": 7,
+        "mrr_at_5": 0.5625
+      },
+      "negative_exact": {
+        "n": 2,
+        "empty_results": 2
+      },
+      "negative_natural": {
+        "n": 2,
+        "empty_results": 1
+      },
+      "symbol": {
+        "n": 8,
+        "hit_at_1": 8,
+        "hit_at_5": 8,
+        "mrr_at_5": 1.0
+      },
+      "synthetic_log": {
+        "n": 4,
+        "hit_at_1": 4,
+        "hit_at_5": 4,
+        "mrr_at_5": 1.0
+      },
+      "vietnamese": {
+        "n": 8,
+        "hit_at_1": 8,
+        "hit_at_5": 8,
+        "mrr_at_5": 1.0
+      }
+    },
+    "strict_log_quality": {
+      "positive_n": 12,
+      "correct_record_at_1": 12,
+      "negative_n": 8,
+      "negative_without_log_hits": 8,
+      "passed": true
+    },
+    "top5_id_order_score_changes": [],
+    "first_ms": {
+      "n": 32,
+      "p50": 119.377,
+      "p95": 252.035,
+      "p99": 663.568,
+      "max": 663.568
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 13.534,
+      "p95": 27.843,
+      "p99": 39.573,
+      "max": 54.912
+    }
+  },
+  "message-filter-topk": {
+    "quality": {
+      "all_positive": {
+        "n": 28,
+        "hit_at_1": 22,
+        "hit_at_5": 27,
+        "mrr_at_5": 0.875
+      },
+      "english": {
+        "n": 8,
+        "hit_at_1": 2,
+        "hit_at_5": 7,
+        "mrr_at_5": 0.5625
+      },
+      "negative_exact": {
+        "n": 2,
+        "empty_results": 2
+      },
+      "negative_natural": {
+        "n": 2,
+        "empty_results": 1
+      },
+      "symbol": {
+        "n": 8,
+        "hit_at_1": 8,
+        "hit_at_5": 8,
+        "mrr_at_5": 1.0
+      },
+      "synthetic_log": {
+        "n": 4,
+        "hit_at_1": 4,
+        "hit_at_5": 4,
+        "mrr_at_5": 1.0
+      },
+      "vietnamese": {
+        "n": 8,
+        "hit_at_1": 8,
+        "hit_at_5": 8,
+        "mrr_at_5": 1.0
+      }
+    },
+    "strict_log_quality": {
+      "positive_n": 12,
+      "correct_record_at_1": 12,
+      "negative_n": 8,
+      "negative_without_log_hits": 8,
+      "passed": true
+    },
+    "top5_id_order_score_changes": [],
+    "first_ms": {
+      "n": 32,
+      "p50": 86.709,
+      "p95": 245.084,
+      "p99": 254.98,
+      "max": 254.98
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 13.997,
+      "p95": 26.484,
+      "p99": 35.18,
+      "max": 39.111
+    }
+  },
+  "message-index-topk": {
+    "quality": {
+      "all_positive": {
+        "n": 28,
+        "hit_at_1": 22,
+        "hit_at_5": 27,
+        "mrr_at_5": 0.869047619047619
+      },
+      "english": {
+        "n": 8,
+        "hit_at_1": 2,
+        "hit_at_5": 7,
+        "mrr_at_5": 0.5416666666666666
+      },
+      "negative_exact": {
+        "n": 2,
+        "empty_results": 2
+      },
+      "negative_natural": {
+        "n": 2,
+        "empty_results": 1
+      },
+      "symbol": {
+        "n": 8,
+        "hit_at_1": 8,
+        "hit_at_5": 8,
+        "mrr_at_5": 1.0
+      },
+      "synthetic_log": {
+        "n": 4,
+        "hit_at_1": 4,
+        "hit_at_5": 4,
+        "mrr_at_5": 1.0
+      },
+      "vietnamese": {
+        "n": 8,
+        "hit_at_1": 8,
+        "hit_at_5": 8,
+        "mrr_at_5": 1.0
+      }
+    },
+    "strict_log_quality": {
+      "positive_n": 12,
+      "correct_record_at_1": 12,
+      "negative_n": 8,
+      "negative_without_log_hits": 0,
+      "passed": false
+    },
+    "top5_id_order_score_changes": [
+      "e04",
+      "e05",
+      "c05",
+      "c06",
+      "c07",
+      "c08",
+      "t05",
+      "t06",
+      "t07",
+      "t08"
+    ],
+    "first_ms": {
+      "n": 32,
+      "p50": 45.872,
+      "p95": 230.849,
+      "p99": 525.97,
+      "max": 525.97
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 14.496,
+      "p95": 25.939,
+      "p99": 49.519,
+      "max": 321.079
+    }
+  },
+  "message-mapped-topk": {
+    "quality": {
+      "all_positive": {
+        "n": 28,
+        "hit_at_1": 22,
+        "hit_at_5": 27,
+        "mrr_at_5": 0.875
+      },
+      "english": {
+        "n": 8,
+        "hit_at_1": 2,
+        "hit_at_5": 7,
+        "mrr_at_5": 0.5625
+      },
+      "negative_exact": {
+        "n": 2,
+        "empty_results": 2
+      },
+      "negative_natural": {
+        "n": 2,
+        "empty_results": 1
+      },
+      "symbol": {
+        "n": 8,
+        "hit_at_1": 8,
+        "hit_at_5": 8,
+        "mrr_at_5": 1.0
+      },
+      "synthetic_log": {
+        "n": 4,
+        "hit_at_1": 4,
+        "hit_at_5": 4,
+        "mrr_at_5": 1.0
+      },
+      "vietnamese": {
+        "n": 8,
+        "hit_at_1": 8,
+        "hit_at_5": 8,
+        "mrr_at_5": 1.0
+      }
+    },
+    "strict_log_quality": {
+      "positive_n": 12,
+      "correct_record_at_1": 12,
+      "negative_n": 8,
+      "negative_without_log_hits": 8,
+      "passed": true
+    },
+    "top5_id_order_score_changes": [],
+    "first_ms": {
+      "n": 32,
+      "p50": 57.283,
+      "p95": 283.644,
+      "p99": 308.997,
+      "max": 308.997
+    },
+    "warm_ms": {
+      "n": 160,
+      "p50": 13.605,
+      "p95": 23.028,
+      "p99": 25.621,
+      "max": 27.991
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "baseline_reference": "docs\\benchmarks\\xerj-bm25-tcg-strict-log-evidence\\diagnostic\\diagnostic-comparison.json",
+  "nonlog_queries_compared": 28,
+  "nonlog_top5_rank_order_score_changes": [],
+  "strict_log_quality": {
+    "positive_n": 12,
+    "correct_record_at_1": 12,
+    "negative_n": 8,
+    "negative_without_log_hits": 8,
+    "passed": true
+  },
+  "passed": true
+}

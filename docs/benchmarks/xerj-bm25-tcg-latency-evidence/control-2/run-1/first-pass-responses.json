@@ -1,0 +1,5907 @@
+{
+  "c01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 280,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 88,
+        "relation": "eq"
+      },
+      "max_score": 31.143688,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "ec7077052f20933ee126887ab8c5fd5c",
+          "_score": 31.143688,
+          "_source": {
+            "message": "stdout budget exceeded; execution process group terminated",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ce9fef6243a2ff5a605d4f2baa917765",
+          "_score": 18.250496,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 35,
+            "ax_path": "crates/sandbox-vmm/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "16f91ee84e8e45404544afa964ff7c45",
+          "_score": 7.9426513,
+          "_source": {
+            "title": "process",
+            "start_line": 9,
+            "end_line": 9,
+            "ax_path": "crates/sandbox-vmm/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/lib.rs"
+            ],
+            "ax_locator": "code:9:process",
+            "path": "lib.rs",
+            "name": "process",
+            "kind": "module",
+            "line": 9,
+            "code": "pub mod process;"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9a0ac145fb3cdd9c1126b901ad0346fc",
+          "_score": 7.2990794,
+          "_source": {
+            "title": "ProcessExitStatus",
+            "start_line": 29,
+            "end_line": 34,
+            "ax_path": "crates/sandbox-vmm/src/process.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/process.rs"
+            ],
+            "ax_locator": "code:29:ProcessExitStatus",
+            "path": "process.rs",
+            "name": "ProcessExitStatus",
+            "kind": "enum",
+            "line": 29,
+            "code": "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ProcessExitStatus {\n    /// Process terminated normally or via Win32 `TerminateProcess` with the given raw exit code.\n    Exited"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "084fb2b4a52d26b9dff803a360822a69",
+          "_score": 6.247135,
+          "_source": {
+            "title": "parse_accel_help",
+            "start_line": 202,
+            "end_line": 225,
+            "ax_path": "crates/sandbox-vmm/src/accel.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/accel.rs"
+            ],
+            "ax_locator": "code:202:parse_accel_help",
+            "path": "accel.rs",
+            "name": "parse_accel_help",
+            "kind": "function",
+            "line": 202,
+            "code": "pub fn parse_accel_help(stdout: &str) -> Vec<Accelerator>"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 4224,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 120,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 34,
+        "relation": "eq"
+      },
+      "max_score": 31.143688,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "ed2886a1291ae6315215b52288e0b27e",
+          "_score": 31.143688,
+          "_source": {
+            "message": "guest handshake deadline expired during TCG boot",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b176"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "c5aafc0afd2d8827f9385826d01b0dff",
+          "_score": 8.0021,
+          "_source": {
+            "title": "spike.rs",
+            "start_line": 1,
+            "end_line": 837,
+            "ax_path": "crates/sandbox-vmm/src/spike.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/spike.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a3991a7178b56ee171d77ccea4d83391",
+          "_score": 7.5069895,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 66,
+            "end_line": 75,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s3"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 4.9512806,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "b5d1d5edbfd35a9fb64387aa7bbffc5f",
+          "_score": 4.927265,
+          "_source": {
+            "title": "ports.rs",
+            "start_line": 1,
+            "end_line": 196,
+            "ax_path": "crates/sandbox-runtime/src/ports.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/ports.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 405175,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 151,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 48,
+        "relation": "eq"
+      },
+      "max_score": 28.216347,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "b843f9275856ec0cb7d1e1116fa9161d",
+          "_score": 28.216347,
+          "_source": {
+            "message": "overlay cleanup access denied; retaining journal for reconciliation retry",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b342"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 15.730255,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ad38709362ae7c631a181186f0a471b4",
+          "_score": 9.108927,
+          "_source": {
+            "title": "journal",
+            "start_line": 9,
+            "end_line": 9,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code:9:journal",
+            "path": "lib.rs",
+            "name": "journal",
+            "kind": "module",
+            "line": 9,
+            "code": "pub mod journal;"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a45e81d01663e47ca066c81eadb1fba1",
+          "_score": 8.477874,
+          "_source": {
+            "title": "JOURNAL_EXT",
+            "start_line": 17,
+            "end_line": 17,
+            "ax_path": "crates/sandbox-runtime/src/journal.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/journal.rs"
+            ],
+            "ax_locator": "code:17:JOURNAL_EXT",
+            "path": "journal.rs",
+            "name": "JOURNAL_EXT",
+            "kind": "const",
+            "line": 17,
+            "code": "const JOURNAL_EXT: &str = \".journal\";"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "be65f2106b6a3e87dacd2489db45c848",
+          "_score": 7.6447754,
+          "_source": {
+            "title": "rollback_spawn_with_deps",
+            "start_line": 3197,
+            "end_line": 3236,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code:3197:rollback_spawn_with_deps",
+            "path": "manager.rs",
+            "name": "rollback_spawn_with_deps",
+            "kind": "function",
+            "line": 3197,
+            "code": "async fn rollback_spawn_with_deps(\n    journal: &JournalStore,\n    overlay: &Arc<dyn DiskOverlayPort>,\n    config: &RuntimeManagerConfig,\n    sandbox_id: &SandboxId,\n    overlay_path: Option<&Path>,\n    artifacts: Vec<PathBuf>,\n    expires_at_unix_ms: u64,\n)"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 7412,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 189,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 45,
+        "relation": "eq"
+      },
+      "max_score": 25.792027,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "d87d74b71eb72bb1510093042d5d6e83",
+          "_score": 25.792027,
+          "_source": {
+            "message": "host RSS admission rejected because total reserved memory exceeds configured limit",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b532"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 15.730255,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ce7e37413e0e178405f10ca7b03a27e5",
+          "_score": 12.194067,
+          "_source": {
+            "title": "admission.rs",
+            "start_line": 1,
+            "end_line": 850,
+            "ax_path": "crates/sandbox-runtime/src/admission.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/admission.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2cbe05367a032af7ccbe60dec400be2d",
+          "_score": 9.108927,
+          "_source": {
+            "title": "admission",
+            "start_line": 5,
+            "end_line": 5,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code:5:admission",
+            "path": "lib.rs",
+            "name": "admission",
+            "kind": "module",
+            "line": 5,
+            "code": "pub mod admission;"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 5.399631,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 399603,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 217,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 58,
+        "relation": "eq"
+      },
+      "max_score": 6.247135,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "084fb2b4a52d26b9dff803a360822a69",
+          "_score": 6.247135,
+          "_source": {
+            "title": "parse_accel_help",
+            "start_line": 202,
+            "end_line": 225,
+            "ax_path": "crates/sandbox-vmm/src/accel.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/accel.rs"
+            ],
+            "ax_locator": "code:202:parse_accel_help",
+            "path": "accel.rs",
+            "name": "parse_accel_help",
+            "kind": "function",
+            "line": 202,
+            "code": "pub fn parse_accel_help(stdout: &str) -> Vec<Accelerator>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "de8e2e1e6cfa8cb17f1b20f87b101a53",
+          "_score": 5.6042433,
+          "_source": {
+            "title": "ExecWireEvent",
+            "start_line": 571,
+            "end_line": 576,
+            "ax_path": "crates/sandbox-client/src/wire.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/wire.rs"
+            ],
+            "ax_locator": "code:571:ExecWireEvent",
+            "path": "wire.rs",
+            "name": "ExecWireEvent",
+            "kind": "enum",
+            "line": 571,
+            "code": "#[derive(Clone, Debug, PartialEq, Eq)]\npub enum ExecWireEvent {\n    Stdout"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5b58496b1e3091a439b792af0f372867",
+          "_score": 5.0813246,
+          "_source": {
+            "title": "OutputStreamKind",
+            "start_line": 18,
+            "end_line": 21,
+            "ax_path": "crates/sandbox-runtime/src/exec_stream.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/exec_stream.rs"
+            ],
+            "ax_locator": "code:18:OutputStreamKind",
+            "path": "exec_stream.rs",
+            "name": "OutputStreamKind",
+            "kind": "enum",
+            "line": 18,
+            "code": "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum OutputStreamKind {\n    Stdout,\n    Stderr,\n}"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5fe8b481e55e7677ad1f3e21de0341f8",
+          "_score": 5.0813246,
+          "_source": {
+            "title": "ClientOutputKind",
+            "start_line": 246,
+            "end_line": 249,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code:246:ClientOutputKind",
+            "path": "client.rs",
+            "name": "ClientOutputKind",
+            "kind": "enum",
+            "line": 246,
+            "code": "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ClientOutputKind {\n    Stdout,\n    Stderr,\n}"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ef08a92640483f28ba038b33d50e0d6b",
+          "_score": 4.457453,
+          "_source": {
+            "title": "service_command",
+            "start_line": 218,
+            "end_line": 232,
+            "ax_path": "guest/sandbox-agent/src/podman.rs",
+            "ax_paths": [
+              "guest/sandbox-agent/src/podman.rs"
+            ],
+            "ax_locator": "code:218:service_command",
+            "path": "podman.rs",
+            "name": "service_command",
+            "kind": "function",
+            "line": 218,
+            "code": "#[cfg(unix)]\nfn service_command(&self, stdout: std::fs::File, stderr: std::fs::File) -> Command"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 2560,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 74,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 7,
+        "relation": "eq"
+      },
+      "max_score": 4.927265,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "b5d1d5edbfd35a9fb64387aa7bbffc5f",
+          "_score": 4.927265,
+          "_source": {
+            "title": "ports.rs",
+            "start_line": 1,
+            "end_line": 196,
+            "ax_path": "crates/sandbox-runtime/src/ports.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/ports.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a3991a7178b56ee171d77ccea4d83391",
+          "_score": 4.5366616,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 66,
+            "end_line": 75,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s3"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "c5aafc0afd2d8827f9385826d01b0dff",
+          "_score": 4.4144115,
+          "_source": {
+            "title": "spike.rs",
+            "start_line": 1,
+            "end_line": 837,
+            "ax_path": "crates/sandbox-vmm/src/spike.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/spike.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "958ab6a54a17c826bed2d7c3d27b2a45",
+          "_score": 4.0765414,
+          "_source": {
+            "title": "spike_e2e.rs",
+            "start_line": 1,
+            "end_line": 207,
+            "ax_path": "crates/sandbox-vmm/tests/spike_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/spike_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 2.4665902,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 413848,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 82,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 29,
+        "relation": "eq"
+      },
+      "max_score": 6.068384,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "511cd5dc15910152eb1da4ef7004ae2e",
+          "_score": 6.068384,
+          "_source": {
+            "title": "remove_overlay_artifacts_with",
+            "start_line": 3189,
+            "end_line": 3195,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code:3189:remove_overlay_artifacts_with",
+            "path": "manager.rs",
+            "name": "remove_overlay_artifacts_with",
+            "kind": "function",
+            "line": 3189,
+            "code": "async fn remove_overlay_artifacts_with(overlay: &Arc<dyn DiskOverlayPort>, paths: &[PathBuf])"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4e161bdfef3e698f601ecd97e4942524",
+          "_score": 4.461441,
+          "_source": {
+            "title": "new",
+            "start_line": 340,
+            "end_line": 352,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code:340:new",
+            "path": "manager.rs",
+            "name": "new",
+            "kind": "function",
+            "line": 340,
+            "code": "pub fn new(\n    config: RuntimeManagerConfig,\n    overlay: Arc<dyn DiskOverlayPort>,\n    vm_runtime: Arc<dyn VmRuntimePort>,\n) -> Result<Self, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "be65f2106b6a3e87dacd2489db45c848",
+          "_score": 3.7517998,
+          "_source": {
+            "title": "rollback_spawn_with_deps",
+            "start_line": 3197,
+            "end_line": 3236,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code:3197:rollback_spawn_with_deps",
+            "path": "manager.rs",
+            "name": "rollback_spawn_with_deps",
+            "kind": "function",
+            "line": 3197,
+            "code": "async fn rollback_spawn_with_deps(\n    journal: &JournalStore,\n    overlay: &Arc<dyn DiskOverlayPort>,\n    config: &RuntimeManagerConfig,\n    sandbox_id: &SandboxId,\n    overlay_path: Option<&Path>,\n    artifacts: Vec<PathBuf>,\n    expires_at_unix_ms: u64,\n)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "738cbb047bad42683f2ed4637b20d4c2",
+          "_score": 3.4249356,
+          "_source": {
+            "title": "with_egress_hooks",
+            "start_line": 355,
+            "end_line": 459,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code:355:with_egress_hooks",
+            "path": "manager.rs",
+            "name": "with_egress_hooks",
+            "kind": "function",
+            "line": 355,
+            "code": "pub fn with_egress_hooks(\n    config: RuntimeManagerConfig,\n    overlay: Arc<dyn DiskOverlayPort>,\n    vm_runtime: Arc<dyn VmRuntimePort>,\n    dns_resolver: Arc<dyn HostDnsResolver>,\n    dialer: Arc<dyn UpstreamDialer>,\n) -> Result<Self, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f166fbb4f4c0818bd00f0dc502ae2ab0",
+          "_score": 3.0872893,
+          "_source": {
+            "title": "adapter.rs",
+            "start_line": 1,
+            "end_line": 432,
+            "ax_path": "crates/sandbox-image/src/adapter.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/adapter.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 28425,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "c08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 80,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 27,
+        "relation": "eq"
+      },
+      "max_score": 15.730255,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 15.730255,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2cbe05367a032af7ccbe60dec400be2d",
+          "_score": 9.108927,
+          "_source": {
+            "title": "admission",
+            "start_line": 5,
+            "end_line": 5,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code:5:admission",
+            "path": "lib.rs",
+            "name": "admission",
+            "kind": "module",
+            "line": 5,
+            "code": "pub mod admission;"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "b3a9a87ace0b44fd608f1bc4621e6f3e",
+          "_score": 4.157494,
+          "_source": {
+            "title": "build_phase5_runtime",
+            "start_line": 243,
+            "end_line": 314,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code:243:build_phase5_runtime",
+            "path": "phase5_egress_and_resources_e2e.rs",
+            "name": "build_phase5_runtime",
+            "kind": "function",
+            "line": 243,
+            "code": "fn build_phase5_runtime(\n    fixtures: &Phase5Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase5Harness"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "67fbf0e78f4cb648970165fe46cf305c",
+          "_score": 3.8929758,
+          "_source": {
+            "title": "build_phase6_runtime",
+            "start_line": 249,
+            "end_line": 322,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code:249:build_phase6_runtime",
+            "path": "phase6_warm_pool_and_bench_e2e.rs",
+            "name": "build_phase6_runtime",
+            "kind": "function",
+            "line": 249,
+            "code": "fn build_phase6_runtime(\n    fixtures: &Phase6Fixtures,\n    prefix: &str,\n    admission: AdmissionLimits,\n    warm_pool: WarmPoolConfig,\n    dns_resolver: Option<Arc<dyn HostDnsResolver>>,\n    dialer: Option<Arc<dyn UpstreamDialer>>,\n) -> Phase6Harness"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ce7e37413e0e178405f10ca7b03a27e5",
+          "_score": 3.383845,
+          "_source": {
+            "title": "admission.rs",
+            "start_line": 1,
+            "end_line": 850,
+            "ax_path": "crates/sandbox-runtime/src/admission.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/admission.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 50157,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 255,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 177,
+        "relation": "eq"
+      },
+      "max_score": 19.500195,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "1c28d0b78ec25d3453d3797beff45171",
+          "_score": 19.500195,
+          "_source": {
+            "title": "mod.rs",
+            "start_line": 1,
+            "end_line": 9,
+            "ax_path": "crates/sandbox-vmm/src/os/mod.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/mod.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df76e0a106d01e9b71fa40522fe70f0f",
+          "_score": 15.550494,
+          "_source": {
+            "title": "windows_job.rs",
+            "start_line": 1,
+            "end_line": 1713,
+            "ax_path": "crates/sandbox-vmm/src/os/windows_job.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/windows_job.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e01d680a9e5c062994e89f03f9e2ed0f",
+          "_score": 12.6666975,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 75,
+            "end_line": 86,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s4"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9fdf95ae0de6f47a2b87c1c60609b85a",
+          "_score": 12.426819,
+          "_source": {
+            "title": "process.rs",
+            "start_line": 1,
+            "end_line": 863,
+            "ax_path": "crates/sandbox-vmm/src/process.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/process.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5611c94b57029e093107339c297d7ea3",
+          "_score": 9.853205,
+          "_source": {
+            "title": "tunnel.rs",
+            "start_line": 1,
+            "end_line": 838,
+            "ax_path": "guest/sandbox-agent/src/tunnel.rs",
+            "ax_paths": [
+              "guest/sandbox-agent/src/tunnel.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 162881,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 263,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 128,
+        "relation": "eq"
+      },
+      "max_score": 17.504097,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "c74f56eba05ee24f36944a177026c09d",
+          "_score": 17.504097,
+          "_source": {
+            "title": "copy_tar.rs",
+            "start_line": 1,
+            "end_line": 1467,
+            "ax_path": "guest/sandbox-agent/src/copy_tar.rs",
+            "ax_paths": [
+              "guest/sandbox-agent/src/copy_tar.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "d42a837fdc108b6f701164e64d1ee553",
+          "_score": 14.715469,
+          "_source": {
+            "title": "safe_tar.rs",
+            "start_line": 1,
+            "end_line": 2177,
+            "ax_path": "crates/sandbox-core/src/safe_tar.rs",
+            "ax_paths": [
+              "crates/sandbox-core/src/safe_tar.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "b0f500bb7f3916e4152220ff7e459f63",
+          "_score": 11.565267,
+          "_source": {
+            "title": "# mini-pod v0.1.0 — Verification & Security Guide",
+            "start_line": 46,
+            "end_line": 54,
+            "ax_path": "docs/release-candidate-v0.1.0.md",
+            "ax_paths": [
+              "docs/release-candidate-v0.1.0.md"
+            ],
+            "ax_locator": "s4"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f85a25311a9f1755ad8df7c8dcc446b4",
+          "_score": 10.646903,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 275,
+            "end_line": 293,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s10"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "3bd34e661ed94b8c12e86a5713c40435",
+          "_score": 10.481231,
+          "_source": {
+            "title": "image_build.rs",
+            "start_line": 1,
+            "end_line": 718,
+            "ax_path": "bins/sandbox-cli/src/image_build.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/src/image_build.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 191651,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 250,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 90,
+        "relation": "eq"
+      },
+      "max_score": 21.367285,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "dccfa3947b2a3150811a950e8710f80d",
+          "_score": 21.367285,
+          "_source": {
+            "title": "# mini-pod v0.1.0 — Verification & Security Guide",
+            "start_line": 35,
+            "end_line": 46,
+            "ax_path": "docs/release-candidate-v0.1.0.md",
+            "ax_paths": [
+              "docs/release-candidate-v0.1.0.md"
+            ],
+            "ax_locator": "s3"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ed7b11edd03fc277f57040320631fdfd",
+          "_score": 20.390547,
+          "_source": {
+            "title": "egress.rs",
+            "start_line": 1,
+            "end_line": 2748,
+            "ax_path": "crates/sandbox-runtime/src/egress.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/egress.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f81ad6027ff7cd8aabca6fc7c12191ec",
+          "_score": 16.95842,
+          "_source": {
+            "title": "phase5_egress_and_resources_e2e.rs",
+            "start_line": 1,
+            "end_line": 1330,
+            "ax_path": "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase5_egress_and_resources_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 15.565753,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "42ddd61089d61578e276bf27230a9d60",
+          "_score": 14.936654,
+          "_source": {
+            "title": "# mini-pod v0.1.0 — Verification & Security Guide",
+            "start_line": 78,
+            "end_line": 82,
+            "ax_path": "docs/release-candidate-v0.1.0.md",
+            "ax_paths": [
+              "docs/release-candidate-v0.1.0.md"
+            ],
+            "ax_locator": "s7"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 241019,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 150,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 38,
+        "relation": "eq"
+      },
+      "max_score": 19.002039,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "4e51ebe3dabebc08208afdf94d49336c",
+          "_score": 19.002039,
+          "_source": {
+            "title": "journal.rs",
+            "start_line": 1,
+            "end_line": 1070,
+            "ax_path": "crates/sandbox-runtime/src/journal.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/journal.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "c5aafc0afd2d8827f9385826d01b0dff",
+          "_score": 9.89072,
+          "_source": {
+            "title": "spike.rs",
+            "start_line": 1,
+            "end_line": 837,
+            "ax_path": "crates/sandbox-vmm/src/spike.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/spike.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "cc69753cc46c05624c024cbc8ef08802",
+          "_score": 6.7359076,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 411,
+            "end_line": 439,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s14"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "94cd9535914f42815f5a0b3115a5c630",
+          "_score": 6.637302,
+          "_source": {
+            "title": "installer.rs",
+            "start_line": 1,
+            "end_line": 2049,
+            "ax_path": "crates/sandbox-image/src/installer.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/installer.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "48ded8a28b8f58b9844490786f045323",
+          "_score": 6.421246,
+          "_source": {
+            "title": "# mini-pod v0.1.0 — Verification & Security Guide",
+            "start_line": 82,
+            "end_line": 91,
+            "ax_path": "docs/release-candidate-v0.1.0.md",
+            "ax_paths": [
+              "docs/release-candidate-v0.1.0.md"
+            ],
+            "ax_locator": "s8"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 186472,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 226,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 102,
+        "relation": "eq"
+      },
+      "max_score": 15.159928,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "2c0ab19918e3f14eb77c1806ce47a622",
+          "_score": 15.159928,
+          "_source": {
+            "title": "doctor.rs",
+            "start_line": 1,
+            "end_line": 107,
+            "ax_path": "bins/sandboxd/src/doctor.rs",
+            "ax_paths": [
+              "bins/sandboxd/src/doctor.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5b58496b1e3091a439b792af0f372867",
+          "_score": 10.418163,
+          "_source": {
+            "title": "OutputStreamKind",
+            "start_line": 18,
+            "end_line": 21,
+            "ax_path": "crates/sandbox-runtime/src/exec_stream.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/exec_stream.rs"
+            ],
+            "ax_locator": "code:18:OutputStreamKind",
+            "path": "exec_stream.rs",
+            "name": "OutputStreamKind",
+            "kind": "enum",
+            "line": 18,
+            "code": "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum OutputStreamKind {\n    Stdout,\n    Stderr,\n}"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5fe8b481e55e7677ad1f3e21de0341f8",
+          "_score": 10.418163,
+          "_source": {
+            "title": "ClientOutputKind",
+            "start_line": 246,
+            "end_line": 249,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code:246:ClientOutputKind",
+            "path": "client.rs",
+            "name": "ClientOutputKind",
+            "kind": "enum",
+            "line": 246,
+            "code": "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ClientOutputKind {\n    Stdout,\n    Stderr,\n}"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "83586400b3deb39e6b38b869b1944893",
+          "_score": 10.033989,
+          "_source": {
+            "title": "exec_stream.rs",
+            "start_line": 1,
+            "end_line": 735,
+            "ax_path": "crates/sandbox-runtime/src/exec_stream.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/exec_stream.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "87d06fec86acb4c222ba19b869ff0c09",
+          "_score": 9.30718,
+          "_source": {
+            "title": "run.rs",
+            "start_line": 1,
+            "end_line": 837,
+            "ax_path": "bins/sandbox-cli/src/run.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/src/run.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 75489,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 149,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 92,
+        "relation": "eq"
+      },
+      "max_score": 15.730255,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 15.730255,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ce7e37413e0e178405f10ca7b03a27e5",
+          "_score": 12.625036,
+          "_source": {
+            "title": "admission.rs",
+            "start_line": 1,
+            "end_line": 850,
+            "ax_path": "crates/sandbox-runtime/src/admission.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/admission.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f85a25311a9f1755ad8df7c8dcc446b4",
+          "_score": 11.587902,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 275,
+            "end_line": 293,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s10"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "c89369d4f411f367525863206d7ae524",
+          "_score": 11.458124,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 702,
+            "ax_path": "crates/sandbox-protocol/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-protocol/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f0db40df18ed5fec673a7c79d752f443",
+          "_score": 11.311155,
+          "_source": {
+            "title": "phase6_warm_pool_and_bench_e2e.rs",
+            "start_line": 1,
+            "end_line": 1332,
+            "ax_path": "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 138082,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 234,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 41,
+        "relation": "eq"
+      },
+      "max_score": 16.47587,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "50ce17b0de72cd0dd97b7542e721dc4a",
+          "_score": 16.47587,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 24,
+            "ax_path": "crates/sandbox-image/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "861e788af186f83489d9e18f19495a67",
+          "_score": 16.422195,
+          "_source": {
+            "title": "crypto.rs",
+            "start_line": 1,
+            "end_line": 331,
+            "ax_path": "crates/sandbox-image/src/crypto.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/crypto.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a3991a7178b56ee171d77ccea4d83391",
+          "_score": 12.721809,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 66,
+            "end_line": 75,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s3"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "647a64dc0f478f6f99ed8e07f583f3ad",
+          "_score": 11.849428,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 157,
+            "end_line": 194,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s7"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "289607b116abb59721059e7b7ace4abb",
+          "_score": 11.26656,
+          "_source": {
+            "title": "manifest.rs",
+            "start_line": 1,
+            "end_line": 746,
+            "ax_path": "crates/sandbox-image/src/manifest.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/manifest.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 58043,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "e08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 258,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 77,
+        "relation": "eq"
+      },
+      "max_score": 9.607528,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "62c3f29141584aa66076677b609abc8a",
+          "_score": 9.607528,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 594,
+            "end_line": 662,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s18"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5a1777eb6750dc8e49e8346540ffa43e",
+          "_score": 9.297956,
+          "_source": {
+            "title": "accel.rs",
+            "start_line": 1,
+            "end_line": 709,
+            "ax_path": "crates/sandbox-vmm/src/accel.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/accel.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "31c6ca56e27b1856bae9f2166c67d770",
+          "_score": 9.289403,
+          "_source": {
+            "title": "# mini-pod v0.1.0 — Verification & Security Guide",
+            "start_line": 54,
+            "end_line": 72,
+            "ax_path": "docs/release-candidate-v0.1.0.md",
+            "ax_paths": [
+              "docs/release-candidate-v0.1.0.md"
+            ],
+            "ax_locator": "s5"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "48ded8a28b8f58b9844490786f045323",
+          "_score": 8.981519,
+          "_source": {
+            "title": "# mini-pod v0.1.0 — Verification & Security Guide",
+            "start_line": 82,
+            "end_line": 91,
+            "ax_path": "docs/release-candidate-v0.1.0.md",
+            "ax_paths": [
+              "docs/release-candidate-v0.1.0.md"
+            ],
+            "ax_locator": "s8"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "136ee3ad771cedccae165a4fe2889123",
+          "_score": 6.792992,
+          "_source": {
+            "title": "Accelerator",
+            "start_line": 39,
+            "end_line": 48,
+            "ax_path": "crates/sandbox-vmm/src/accel.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/accel.rs"
+            ],
+            "ax_locator": "code:39:Accelerator",
+            "path": "accel.rs",
+            "name": "Accelerator",
+            "kind": "enum",
+            "line": 39,
+            "code": "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Accelerator {\n    /// Linux Kernel-based Virtual Machine.\n    Kvm,\n    /// macOS Hypervisor.framework.\n    Hvf,\n    /// Windows Hypervisor Platform.\n    Whpx,\n    /// QEMU Tiny Code Generator (software CPU emulation).\n    Tcg,\n}"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 41608,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "l01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 268,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 75,
+        "relation": "eq"
+      },
+      "max_score": 26.739105,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "ec7077052f20933ee126887ab8c5fd5c",
+          "_score": 26.739105,
+          "_source": {
+            "message": "stdout budget exceeded; execution process group terminated",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e1d5ad0c1c0562a692c50c99ef1ffe96",
+          "_score": 8.897972,
+          "_source": {
+            "title": "encode_resource_budget",
+            "start_line": 985,
+            "end_line": 994,
+            "ax_path": "crates/sandbox-client/src/wire.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/wire.rs"
+            ],
+            "ax_locator": "code:985:encode_resource_budget",
+            "path": "wire.rs",
+            "name": "encode_resource_budget",
+            "kind": "function",
+            "line": 985,
+            "code": "fn encode_resource_budget(budget: &ResourceBudget) -> Value"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "084fb2b4a52d26b9dff803a360822a69",
+          "_score": 6.247135,
+          "_source": {
+            "title": "parse_accel_help",
+            "start_line": 202,
+            "end_line": 225,
+            "ax_path": "crates/sandbox-vmm/src/accel.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/accel.rs"
+            ],
+            "ax_locator": "code:202:parse_accel_help",
+            "path": "accel.rs",
+            "name": "parse_accel_help",
+            "kind": "function",
+            "line": 202,
+            "code": "pub fn parse_accel_help(stdout: &str) -> Vec<Accelerator>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "83586400b3deb39e6b38b869b1944893",
+          "_score": 5.9797144,
+          "_source": {
+            "title": "exec_stream.rs",
+            "start_line": 1,
+            "end_line": 735,
+            "ax_path": "crates/sandbox-runtime/src/exec_stream.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/exec_stream.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "de8e2e1e6cfa8cb17f1b20f87b101a53",
+          "_score": 5.6042433,
+          "_source": {
+            "title": "ExecWireEvent",
+            "start_line": 571,
+            "end_line": 576,
+            "ax_path": "crates/sandbox-client/src/wire.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/wire.rs"
+            ],
+            "ax_locator": "code:571:ExecWireEvent",
+            "path": "wire.rs",
+            "name": "ExecWireEvent",
+            "kind": "enum",
+            "line": 571,
+            "code": "#[derive(Clone, Debug, PartialEq, Eq)]\npub enum ExecWireEvent {\n    Stdout"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 36533,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "l02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 172,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 104,
+        "relation": "eq"
+      },
+      "max_score": 41.524918,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "ed2886a1291ae6315215b52288e0b27e",
+          "_score": 41.524918,
+          "_source": {
+            "message": "guest handshake deadline expired during TCG boot",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b176"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e41e55fa6833e29bcbac6357a71f5dbe",
+          "_score": 8.778598,
+          "_source": {
+            "title": "PreparedCommand",
+            "start_line": 328,
+            "end_line": 336,
+            "ax_path": "guest/sandbox-agent/src/supervisor.rs",
+            "ax_paths": [
+              "guest/sandbox-agent/src/supervisor.rs"
+            ],
+            "ax_locator": "code:328:PreparedCommand",
+            "path": "supervisor.rs",
+            "name": "PreparedCommand",
+            "kind": "enum",
+            "line": 328,
+            "code": "enum PreparedCommand {\n    Guest"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 6.920901,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f3985803f0c8135960e9a497d9292213",
+          "_score": 6.426877,
+          "_source": {
+            "title": "phase3_runtime_e2e.rs",
+            "start_line": 1,
+            "end_line": 1116,
+            "ax_path": "crates/sandbox-vmm/tests/phase3_runtime_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase3_runtime_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "550f26f2eb9ba33edab1ba65da985b9b",
+          "_score": 5.7714167,
+          "_source": {
+            "title": "ExecTargetWire",
+            "start_line": 9,
+            "end_line": 12,
+            "ax_path": "crates/sandbox-protocol/src/message.rs",
+            "ax_paths": [
+              "crates/sandbox-protocol/src/message.rs"
+            ],
+            "ax_locator": "code:9:ExecTargetWire",
+            "path": "message.rs",
+            "name": "ExecTargetWire",
+            "kind": "enum",
+            "line": 9,
+            "code": "#[derive(Clone, Debug, PartialEq, Eq)]\npub enum ExecTargetWire {\n    Guest,\n    Container"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 403032,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "l03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 170,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 64,
+        "relation": "eq"
+      },
+      "max_score": 37.621796,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "b843f9275856ec0cb7d1e1116fa9161d",
+          "_score": 37.621796,
+          "_source": {
+            "message": "overlay cleanup access denied; retaining journal for reconciliation retry",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b342"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 6.638678,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e25fa51a5cb884d4a3a738ebd17de037",
+          "_score": 6.3077874,
+          "_source": {
+            "title": "phase4_docker_compat_e2e.rs",
+            "start_line": 1,
+            "end_line": 1243,
+            "ax_path": "crates/sandbox-vmm/tests/phase4_docker_compat_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase4_docker_compat_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df76e0a106d01e9b71fa40522fe70f0f",
+          "_score": 6.106533,
+          "_source": {
+            "title": "windows_job.rs",
+            "start_line": 1,
+            "end_line": 1713,
+            "ax_path": "crates/sandbox-vmm/src/os/windows_job.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/windows_job.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "511cd5dc15910152eb1da4ef7004ae2e",
+          "_score": 6.068384,
+          "_source": {
+            "title": "remove_overlay_artifacts_with",
+            "start_line": 3189,
+            "end_line": 3195,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code:3189:remove_overlay_artifacts_with",
+            "path": "manager.rs",
+            "name": "remove_overlay_artifacts_with",
+            "kind": "function",
+            "line": 3189,
+            "code": "async fn remove_overlay_artifacts_with(overlay: &Arc<dyn DiskOverlayPort>, paths: &[PathBuf])"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 185768,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "l04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 253,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 127,
+        "relation": "eq"
+      },
+      "max_score": 34.38937,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "d87d74b71eb72bb1510093042d5d6e83",
+          "_score": 34.38937,
+          "_source": {
+            "message": "host RSS admission rejected because total reserved memory exceeds configured limit",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b532"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 15.730255,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2cbe05367a032af7ccbe60dec400be2d",
+          "_score": 9.108927,
+          "_source": {
+            "title": "admission",
+            "start_line": 5,
+            "end_line": 5,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code:5:admission",
+            "path": "lib.rs",
+            "name": "admission",
+            "kind": "module",
+            "line": 5,
+            "code": "pub mod admission;"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ce7e37413e0e178405f10ca7b03a27e5",
+          "_score": 8.213571,
+          "_source": {
+            "title": "admission.rs",
+            "start_line": 1,
+            "end_line": 850,
+            "ax_path": "crates/sandbox-runtime/src/admission.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/admission.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "6cadad650fa8424c49c7c09064bcd445",
+          "_score": 7.7189593,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 244,
+            "end_line": 275,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s9"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 47000,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "n01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 8,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 0,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": []
+    }
+  },
+  "n02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 16,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 0,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": []
+    }
+  },
+  "n03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 10,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 0,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": []
+    }
+  },
+  "n04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 12,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 13,
+        "relation": "eq"
+      },
+      "max_score": 9.144461,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f3397f9b02232daae97ec127c522ad17",
+          "_score": 9.144461,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 296,
+            "end_line": 303,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s18"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "81d9d8f4c4e0ae0a7d213c517c896c1e",
+          "_score": 6.184545,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 152,
+            "end_line": 172,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s4"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 4.3541713,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 4.3541713,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "be17725ed3e6bbbd8084b3b396d695eb",
+          "_score": 3.7029362,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 179,
+            "end_line": 191,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s6"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 12717,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 448,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 6,
+        "relation": "eq"
+      },
+      "max_score": 36.33274,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "655f4d05170c1396a5efdd25bc6d4425",
+          "_score": 36.33274,
+          "_source": {
+            "title": "validate_guest_path",
+            "start_line": 2882,
+            "end_line": 2899,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code:2882:validate_guest_path",
+            "path": "manager.rs",
+            "name": "validate_guest_path",
+            "kind": "function",
+            "line": 2882,
+            "code": "pub fn validate_guest_path(path: &str, field: &str) -> Result<(), SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "7e32599401e817161094c00d419ffcb2",
+          "_score": 36.33274,
+          "_source": {
+            "title": "validate_guest_path",
+            "start_line": 892,
+            "end_line": 907,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code:892:validate_guest_path",
+            "path": "client.rs",
+            "name": "validate_guest_path",
+            "kind": "function",
+            "line": 892,
+            "code": "fn validate_guest_path(path: &str, field: &str) -> Result<(), SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4a4551192ba59fae5080b0a9c4ec3da5",
+          "_score": 7.139806,
+          "_source": {
+            "title": "client.rs",
+            "start_line": 1,
+            "end_line": 1729,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 5.2251606,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 3.837088,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 443255,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 112,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 3,
+        "relation": "eq"
+      },
+      "max_score": 38.886868,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "774aa7523674ccaf345cca2c07c6a453",
+          "_score": 38.886868,
+          "_source": {
+            "title": "is_forbidden_ipv6",
+            "start_line": 53,
+            "end_line": 99,
+            "ax_path": "crates/sandbox-runtime/src/egress.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/egress.rs"
+            ],
+            "ax_locator": "code:53:is_forbidden_ipv6",
+            "path": "egress.rs",
+            "name": "is_forbidden_ipv6",
+            "kind": "function",
+            "line": 53,
+            "code": "pub fn is_forbidden_ipv6(ip: Ipv6Addr) -> bool"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ed7b11edd03fc277f57040320631fdfd",
+          "_score": 6.970672,
+          "_source": {
+            "title": "egress.rs",
+            "start_line": 1,
+            "end_line": 2748,
+            "ax_path": "crates/sandbox-runtime/src/egress.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/egress.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 6.1223626,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 131410,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 35,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 6,
+        "relation": "eq"
+      },
+      "max_score": 38.886868,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "a7d9db0963473520aa6330aaebd82dec",
+          "_score": 38.886868,
+          "_source": {
+            "title": "extract_tar_safely",
+            "start_line": 410,
+            "end_line": 511,
+            "ax_path": "crates/sandbox-core/src/safe_tar.rs",
+            "ax_paths": [
+              "crates/sandbox-core/src/safe_tar.rs"
+            ],
+            "ax_locator": "code:410:extract_tar_safely",
+            "path": "safe_tar.rs",
+            "name": "extract_tar_safely",
+            "kind": "function",
+            "line": 410,
+            "code": "pub fn extract_tar_safely(\n    tar_bytes: &[u8],\n    dst_host: &Path,\n    max_bytes: u64,\n    max_entries: usize,\n) -> Result<u64, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "d42a837fdc108b6f701164e64d1ee553",
+          "_score": 9.229921,
+          "_source": {
+            "title": "safe_tar.rs",
+            "start_line": 1,
+            "end_line": 2177,
+            "ax_path": "crates/sandbox-core/src/safe_tar.rs",
+            "ax_paths": [
+              "crates/sandbox-core/src/safe_tar.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "1c13a41bb2a288ea8db192574c123b28",
+          "_score": 5.4007916,
+          "_source": {
+            "title": "safe_tar.rs",
+            "start_line": 1,
+            "end_line": 8,
+            "ax_path": "crates/sandbox-runtime/src/safe_tar.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/safe_tar.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "cbd6a3cc30998640ac4151eb78e699ac",
+          "_score": 4.994177,
+          "_source": {
+            "title": "safe_tar.rs",
+            "start_line": 1,
+            "end_line": 75,
+            "ax_path": "crates/sandbox-client/src/safe_tar.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/safe_tar.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 4.9188557,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 108108,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 15,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 2,
+        "relation": "eq"
+      },
+      "max_score": 38.886868,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "027045ab49528497f34a772582ce73ed",
+          "_score": 38.886868,
+          "_source": {
+            "title": "WindowsJobObject",
+            "start_line": 61,
+            "end_line": 64,
+            "ax_path": "crates/sandbox-vmm/src/os/windows_job.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/windows_job.rs"
+            ],
+            "ax_locator": "code:61:WindowsJobObject",
+            "path": "windows_job.rs",
+            "name": "WindowsJobObject",
+            "kind": "struct",
+            "line": 61,
+            "code": "pub struct WindowsJobObject"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df76e0a106d01e9b71fa40522fe70f0f",
+          "_score": 9.229921,
+          "_source": {
+            "title": "windows_job.rs",
+            "start_line": 1,
+            "end_line": 1713,
+            "ax_path": "crates/sandbox-vmm/src/os/windows_job.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/windows_job.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 82586,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 36,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 29,
+        "relation": "eq"
+      },
+      "max_score": 38.886868,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "e36d706c041e9e9c0326497ab092a56f",
+          "_score": 38.886868,
+          "_source": {
+            "title": "BundleVerifier",
+            "start_line": 24,
+            "end_line": 26,
+            "ax_path": "crates/sandbox-image/src/crypto.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/crypto.rs"
+            ],
+            "ax_locator": "code:24:BundleVerifier",
+            "path": "crypto.rs",
+            "name": "BundleVerifier",
+            "kind": "struct",
+            "line": 24,
+            "code": "#[derive(Clone, Debug, PartialEq, Eq)]\npub struct BundleVerifier"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "861e788af186f83489d9e18f19495a67",
+          "_score": 14.906849,
+          "_source": {
+            "title": "crypto.rs",
+            "start_line": 1,
+            "end_line": 331,
+            "ax_path": "crates/sandbox-image/src/crypto.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/crypto.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "c88291dc00c7555daddca83fb4bd1460",
+          "_score": 5.4485536,
+          "_source": {
+            "title": "load_verifier",
+            "start_line": 63,
+            "end_line": 146,
+            "ax_path": "bins/sandboxd/src/config.rs",
+            "ax_paths": [
+              "bins/sandboxd/src/config.rs"
+            ],
+            "ax_locator": "code:63:load_verifier",
+            "path": "config.rs",
+            "name": "load_verifier",
+            "kind": "function",
+            "line": 63,
+            "code": "pub fn load_verifier(&self) -> Result<BundleVerifier, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "27edcee7de8d8c610700633beb1afa06",
+          "_score": 5.1529903,
+          "_source": {
+            "title": "discover_phase2_artifacts",
+            "start_line": 54,
+            "end_line": 80,
+            "ax_path": "crates/sandbox-vmm/tests/phase2_bundle_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase2_bundle_e2e.rs"
+            ],
+            "ax_locator": "code:54:discover_phase2_artifacts",
+            "path": "phase2_bundle_e2e.rs",
+            "name": "discover_phase2_artifacts",
+            "kind": "function",
+            "line": 54,
+            "code": "fn discover_phase2_artifacts(test_name: &str) -> Option<(PathBuf, PathBuf, BundleVerifier)>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4186b763d0a5cf1b81fde58fa4d0e6ac",
+          "_score": 4.8878436,
+          "_source": {
+            "title": "verify_installed_bundle_once",
+            "start_line": 194,
+            "end_line": 243,
+            "ax_path": "crates/sandbox-image/src/installer.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/installer.rs"
+            ],
+            "ax_locator": "code:194:verify_installed_bundle_once",
+            "path": "installer.rs",
+            "name": "verify_installed_bundle_once",
+            "kind": "function",
+            "line": 194,
+            "code": "fn verify_installed_bundle_once(\n    bundle_dir: &Path,\n    verifier: &BundleVerifier,\n) -> Result<InstalledBundle, SandboxError>"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 25342,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 11,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 5,
+        "relation": "eq"
+      },
+      "max_score": 38.886868,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "1f158f14f40c8a64075caedb4ae3e75c",
+          "_score": 38.886868,
+          "_source": {
+            "title": "ClientExecStream",
+            "start_line": 268,
+            "end_line": 278,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code:268:ClientExecStream",
+            "path": "client.rs",
+            "name": "ClientExecStream",
+            "kind": "struct",
+            "line": 268,
+            "code": "#[derive(Debug)]\npub struct ClientExecStream"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4a4551192ba59fae5080b0a9c4ec3da5",
+          "_score": 8.170652,
+          "_source": {
+            "title": "client.rs",
+            "start_line": 1,
+            "end_line": 1729,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "21389335ff484d70313c38eeafa2d3ab",
+          "_score": 6.091058,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 19,
+            "ax_path": "crates/sandbox-client/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fb35d6959015be9198f24210a62be3ec",
+          "_score": 5.719555,
+          "_source": {
+            "title": "exec_stream",
+            "start_line": 703,
+            "end_line": 722,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code:703:exec_stream",
+            "path": "client.rs",
+            "name": "exec_stream",
+            "kind": "function",
+            "line": 703,
+            "code": "pub async fn exec_stream(\n    &self,\n    id: &SandboxId,\n    req: ExecRequest,\n) -> Result<ClientExecStream, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "62c3f29141584aa66076677b609abc8a",
+          "_score": 5.5529356,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 594,
+            "end_line": 662,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s18"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 87597,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 43,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 5,
+        "relation": "eq"
+      },
+      "max_score": 38.886868,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "e109af74a98654b5002de404f3dffb87",
+          "_score": 38.886868,
+          "_source": {
+            "title": "WarmPoolKey",
+            "start_line": 82,
+            "end_line": 86,
+            "ax_path": "crates/sandbox-runtime/src/warm_pool.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/warm_pool.rs"
+            ],
+            "ax_locator": "code:82:WarmPoolKey",
+            "path": "warm_pool.rs",
+            "name": "WarmPoolKey",
+            "kind": "struct",
+            "line": 82,
+            "code": "#[derive(Clone, Debug, PartialEq, Eq)]\npub struct WarmPoolKey"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "7bac951f1fd003242a4f6e03441b92cf",
+          "_score": 11.014936,
+          "_source": {
+            "title": "warm_pool.rs",
+            "start_line": 1,
+            "end_line": 634,
+            "ax_path": "crates/sandbox-runtime/src/warm_pool.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/warm_pool.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "b778d83dc726681d603b19af7b5df4b1",
+          "_score": 6.2793493,
+          "_source": {
+            "title": "pop_for_checkout",
+            "start_line": 333,
+            "end_line": 351,
+            "ax_path": "crates/sandbox-runtime/src/warm_pool.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/warm_pool.rs"
+            ],
+            "ax_locator": "code:333:pop_for_checkout",
+            "path": "warm_pool.rs",
+            "name": "pop_for_checkout",
+            "kind": "function",
+            "line": 333,
+            "code": "pub(crate) fn pop_for_checkout(&self, key: &WarmPoolKey, max_idle_age: Duration) -> CheckoutPop"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 5.608769,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 1.9269515,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 390676,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "s08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 45,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 4,
+        "relation": "eq"
+      },
+      "max_score": 38.886868,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "e3f8f342192a7e62851da82263e27e10",
+          "_score": 38.886868,
+          "_source": {
+            "title": "cleanup_artifacts_with_backoff",
+            "start_line": 428,
+            "end_line": 473,
+            "ax_path": "crates/sandbox-runtime/src/journal.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/journal.rs"
+            ],
+            "ax_locator": "code:428:cleanup_artifacts_with_backoff",
+            "path": "journal.rs",
+            "name": "cleanup_artifacts_with_backoff",
+            "kind": "function",
+            "line": 428,
+            "code": "pub async fn cleanup_artifacts_with_backoff(\n    paths: &[PathBuf],\n    max_attempts: usize,\n    initial_delay: Duration,\n) -> DestroyStatus"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4e51ebe3dabebc08208afdf94d49336c",
+          "_score": 10.604757,
+          "_source": {
+            "title": "journal.rs",
+            "start_line": 1,
+            "end_line": 1070,
+            "ax_path": "crates/sandbox-runtime/src/journal.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/journal.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 5.608769,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 2.38015,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 410402,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "t01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 282,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 75,
+        "relation": "eq"
+      },
+      "max_score": 26.739105,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "ec7077052f20933ee126887ab8c5fd5c",
+          "_score": 26.739105,
+          "_source": {
+            "message": "stdout budget exceeded; execution process group terminated",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e1d5ad0c1c0562a692c50c99ef1ffe96",
+          "_score": 8.897972,
+          "_source": {
+            "title": "encode_resource_budget",
+            "start_line": 985,
+            "end_line": 994,
+            "ax_path": "crates/sandbox-client/src/wire.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/wire.rs"
+            ],
+            "ax_locator": "code:985:encode_resource_budget",
+            "path": "wire.rs",
+            "name": "encode_resource_budget",
+            "kind": "function",
+            "line": 985,
+            "code": "fn encode_resource_budget(budget: &ResourceBudget) -> Value"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "084fb2b4a52d26b9dff803a360822a69",
+          "_score": 6.247135,
+          "_source": {
+            "title": "parse_accel_help",
+            "start_line": 202,
+            "end_line": 225,
+            "ax_path": "crates/sandbox-vmm/src/accel.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/accel.rs"
+            ],
+            "ax_locator": "code:202:parse_accel_help",
+            "path": "accel.rs",
+            "name": "parse_accel_help",
+            "kind": "function",
+            "line": 202,
+            "code": "pub fn parse_accel_help(stdout: &str) -> Vec<Accelerator>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "83586400b3deb39e6b38b869b1944893",
+          "_score": 5.9797144,
+          "_source": {
+            "title": "exec_stream.rs",
+            "start_line": 1,
+            "end_line": 735,
+            "ax_path": "crates/sandbox-runtime/src/exec_stream.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/exec_stream.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "de8e2e1e6cfa8cb17f1b20f87b101a53",
+          "_score": 5.6042433,
+          "_source": {
+            "title": "ExecWireEvent",
+            "start_line": 571,
+            "end_line": 576,
+            "ax_path": "crates/sandbox-client/src/wire.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/wire.rs"
+            ],
+            "ax_locator": "code:571:ExecWireEvent",
+            "path": "wire.rs",
+            "name": "ExecWireEvent",
+            "kind": "enum",
+            "line": 571,
+            "code": "#[derive(Clone, Debug, PartialEq, Eq)]\npub enum ExecWireEvent {\n    Stdout"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 36533,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "t02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 230,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 68,
+        "relation": "eq"
+      },
+      "max_score": 41.524918,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "ed2886a1291ae6315215b52288e0b27e",
+          "_score": 41.524918,
+          "_source": {
+            "message": "guest handshake deadline expired during TCG boot",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b176"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "c5aafc0afd2d8827f9385826d01b0dff",
+          "_score": 8.0021,
+          "_source": {
+            "title": "spike.rs",
+            "start_line": 1,
+            "end_line": 837,
+            "ax_path": "crates/sandbox-vmm/src/spike.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/spike.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "a3991a7178b56ee171d77ccea4d83391",
+          "_score": 7.5069895,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 66,
+            "end_line": 75,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s3"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "73729b4c9ac436a00769066a2b702286",
+          "_score": 6.421882,
+          "_source": {
+            "title": "manager.rs",
+            "start_line": 1,
+            "end_line": 7293,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f3985803f0c8135960e9a497d9292213",
+          "_score": 5.555175,
+          "_source": {
+            "title": "phase3_runtime_e2e.rs",
+            "start_line": 1,
+            "end_line": 1116,
+            "ax_path": "crates/sandbox-vmm/tests/phase3_runtime_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase3_runtime_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 443045,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "t03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 225,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 33,
+        "relation": "eq"
+      },
+      "max_score": 28.216347,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "b843f9275856ec0cb7d1e1116fa9161d",
+          "_score": 28.216347,
+          "_source": {
+            "message": "overlay cleanup access denied; retaining journal for reconciliation retry",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b342"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df76e0a106d01e9b71fa40522fe70f0f",
+          "_score": 6.106533,
+          "_source": {
+            "title": "windows_job.rs",
+            "start_line": 1,
+            "end_line": 1713,
+            "ax_path": "crates/sandbox-vmm/src/os/windows_job.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/windows_job.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "cddce9bbe130a4e67e4d3cd9eafca6ff",
+          "_score": 5.236724,
+          "_source": {
+            "title": "bundle-pack.rs",
+            "start_line": 1,
+            "end_line": 927,
+            "ax_path": "crates/sandbox-image/src/bin/bundle-pack.rs",
+            "ax_paths": [
+              "crates/sandbox-image/src/bin/bundle-pack.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5a1777eb6750dc8e49e8346540ffa43e",
+          "_score": 5.0521736,
+          "_source": {
+            "title": "accel.rs",
+            "start_line": 1,
+            "end_line": 709,
+            "ax_path": "crates/sandbox-vmm/src/accel.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/accel.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "604710de2dc84689b6f3f8a5a0f122ca",
+          "_score": 4.619419,
+          "_source": {
+            "title": "phase7_rc_drill_and_ipc_e2e.rs",
+            "start_line": 1,
+            "end_line": 1249,
+            "ax_path": "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs",
+            "ax_paths": [
+              "bins/sandboxd/tests/phase7_rc_drill_and_ipc_e2e.rs"
+            ],
+            "ax_locator": "code"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 208921,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "t04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 176,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 40,
+        "relation": "eq"
+      },
+      "max_score": 25.792027,
+      "hits": [
+        {
+          "_index": "spike-diagnostics",
+          "_id": "d87d74b71eb72bb1510093042d5d6e83",
+          "_score": 25.792027,
+          "_source": {
+            "message": "host RSS admission rejected because total reserved memory exceeds configured limit",
+            "ax_path": "diagnostics/events.jsonl",
+            "ax_paths": [
+              "diagnostics/events.jsonl"
+            ],
+            "ax_locator": "b532"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ce7e37413e0e178405f10ca7b03a27e5",
+          "_score": 12.194067,
+          "_source": {
+            "title": "admission.rs",
+            "start_line": 1,
+            "end_line": 850,
+            "ax_path": "crates/sandbox-runtime/src/admission.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/admission.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "31c6ca56e27b1856bae9f2166c67d770",
+          "_score": 6.824174,
+          "_source": {
+            "title": "# mini-pod v0.1.0 — Verification & Security Guide",
+            "start_line": 54,
+            "end_line": 72,
+            "ax_path": "docs/release-candidate-v0.1.0.md",
+            "ax_paths": [
+              "docs/release-candidate-v0.1.0.md"
+            ],
+            "ax_locator": "s5"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df76e0a106d01e9b71fa40522fe70f0f",
+          "_score": 6.221989,
+          "_source": {
+            "title": "windows_job.rs",
+            "start_line": 1,
+            "end_line": 1713,
+            "ax_path": "crates/sandbox-vmm/src/os/windows_job.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/os/windows_job.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "46d3d548533c33c3b759fc849700b843",
+          "_score": 5.3996696,
+          "_source": {
+            "title": "# mini-pod",
+            "start_line": 86,
+            "end_line": 120,
+            "ax_path": "README.md",
+            "ax_paths": [
+              "README.md"
+            ],
+            "ax_locator": "s5"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 126023,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "t05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 200,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 62,
+        "relation": "eq"
+      },
+      "max_score": 6.247135,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "084fb2b4a52d26b9dff803a360822a69",
+          "_score": 6.247135,
+          "_source": {
+            "title": "parse_accel_help",
+            "start_line": 202,
+            "end_line": 225,
+            "ax_path": "crates/sandbox-vmm/src/accel.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/accel.rs"
+            ],
+            "ax_locator": "code:202:parse_accel_help",
+            "path": "accel.rs",
+            "name": "parse_accel_help",
+            "kind": "function",
+            "line": 202,
+            "code": "pub fn parse_accel_help(stdout: &str) -> Vec<Accelerator>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "c5aafc0afd2d8827f9385826d01b0dff",
+          "_score": 6.2313695,
+          "_source": {
+            "title": "spike.rs",
+            "start_line": 1,
+            "end_line": 837,
+            "ax_path": "crates/sandbox-vmm/src/spike.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/spike.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "de8e2e1e6cfa8cb17f1b20f87b101a53",
+          "_score": 5.6042433,
+          "_source": {
+            "title": "ExecWireEvent",
+            "start_line": 571,
+            "end_line": 576,
+            "ax_path": "crates/sandbox-client/src/wire.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/wire.rs"
+            ],
+            "ax_locator": "code:571:ExecWireEvent",
+            "path": "wire.rs",
+            "name": "ExecWireEvent",
+            "kind": "enum",
+            "line": 571,
+            "code": "#[derive(Clone, Debug, PartialEq, Eq)]\npub enum ExecWireEvent {\n    Stdout"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5b58496b1e3091a439b792af0f372867",
+          "_score": 5.0813246,
+          "_source": {
+            "title": "OutputStreamKind",
+            "start_line": 18,
+            "end_line": 21,
+            "ax_path": "crates/sandbox-runtime/src/exec_stream.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/exec_stream.rs"
+            ],
+            "ax_locator": "code:18:OutputStreamKind",
+            "path": "exec_stream.rs",
+            "name": "OutputStreamKind",
+            "kind": "enum",
+            "line": 18,
+            "code": "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum OutputStreamKind {\n    Stdout,\n    Stderr,\n}"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5fe8b481e55e7677ad1f3e21de0341f8",
+          "_score": 5.0813246,
+          "_source": {
+            "title": "ClientOutputKind",
+            "start_line": 246,
+            "end_line": 249,
+            "ax_path": "crates/sandbox-client/src/client.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/client.rs"
+            ],
+            "ax_locator": "code:246:ClientOutputKind",
+            "path": "client.rs",
+            "name": "ClientOutputKind",
+            "kind": "enum",
+            "line": 246,
+            "code": "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum ClientOutputKind {\n    Stdout,\n    Stderr,\n}"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 40083,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "t06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 104,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 46,
+        "relation": "eq"
+      },
+      "max_score": 15.730255,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "392689000c5e5e66d4b4c0ef8cd661bc",
+          "_score": 15.730255,
+          "_source": {
+            "title": "lib.rs",
+            "start_line": 1,
+            "end_line": 91,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "2cbe05367a032af7ccbe60dec400be2d",
+          "_score": 9.108927,
+          "_source": {
+            "title": "admission",
+            "start_line": 5,
+            "end_line": 5,
+            "ax_path": "crates/sandbox-runtime/src/lib.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/lib.rs"
+            ],
+            "ax_locator": "code:5:admission",
+            "path": "lib.rs",
+            "name": "admission",
+            "kind": "module",
+            "line": 5,
+            "code": "pub mod admission;"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "511cd5dc15910152eb1da4ef7004ae2e",
+          "_score": 6.068384,
+          "_source": {
+            "title": "remove_overlay_artifacts_with",
+            "start_line": 3189,
+            "end_line": 3195,
+            "ax_path": "crates/sandbox-runtime/src/manager.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/manager.rs"
+            ],
+            "ax_locator": "code:3189:remove_overlay_artifacts_with",
+            "path": "manager.rs",
+            "name": "remove_overlay_artifacts_with",
+            "kind": "function",
+            "line": 3189,
+            "code": "async fn remove_overlay_artifacts_with(overlay: &Arc<dyn DiskOverlayPort>, paths: &[PathBuf])"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 5.5477643,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "48ded8a28b8f58b9844490786f045323",
+          "_score": 5.5043316,
+          "_source": {
+            "title": "# mini-pod v0.1.0 — Verification & Security Guide",
+            "start_line": 82,
+            "end_line": 91,
+            "ax_path": "docs/release-candidate-v0.1.0.md",
+            "ax_paths": [
+              "docs/release-candidate-v0.1.0.md"
+            ],
+            "ax_locator": "s8"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 10425,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "t07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 243,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 83,
+        "relation": "eq"
+      },
+      "max_score": 8.897972,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "e1d5ad0c1c0562a692c50c99ef1ffe96",
+          "_score": 8.897972,
+          "_source": {
+            "title": "encode_resource_budget",
+            "start_line": 985,
+            "end_line": 994,
+            "ax_path": "crates/sandbox-client/src/wire.rs",
+            "ax_paths": [
+              "crates/sandbox-client/src/wire.rs"
+            ],
+            "ax_locator": "code:985:encode_resource_budget",
+            "path": "wire.rs",
+            "name": "encode_resource_budget",
+            "kind": "function",
+            "line": 985,
+            "code": "fn encode_resource_budget(budget: &ResourceBudget) -> Value"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ca067a61ad886f2ae0fbd391a7724abc",
+          "_score": 6.120365,
+          "_source": {
+            "title": "write_table_row",
+            "start_line": 265,
+            "end_line": 289,
+            "ax_path": "crates/sandbox-runtime/src/benchmark.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/benchmark.rs"
+            ],
+            "ax_locator": "code:265:write_table_row",
+            "path": "benchmark.rs",
+            "name": "write_table_row",
+            "kind": "function",
+            "line": 265,
+            "code": "fn write_table_row(out: &mut String, entry: &MetricEntry<'_>)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "e9e4726096c1774ce456b082c10ff5ad",
+          "_score": 6.120365,
+          "_source": {
+            "title": "write_warm_target_note",
+            "start_line": 291,
+            "end_line": 314,
+            "ax_path": "crates/sandbox-runtime/src/benchmark.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/benchmark.rs"
+            ],
+            "ax_locator": "code:291:write_warm_target_note",
+            "path": "benchmark.rs",
+            "name": "write_warm_target_note",
+            "kind": "function",
+            "line": 291,
+            "code": "fn write_warm_target_note(out: &mut String, report: &PlatformBenchmarkReport)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "226b1e10c8733bdfbbf9f3793fac3e95",
+          "_score": 6.120365,
+          "_source": {
+            "title": "write_detail_line",
+            "start_line": 316,
+            "end_line": 335,
+            "ax_path": "crates/sandbox-runtime/src/benchmark.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/benchmark.rs"
+            ],
+            "ax_locator": "code:316:write_detail_line",
+            "path": "benchmark.rs",
+            "name": "write_detail_line",
+            "kind": "function",
+            "line": 316,
+            "code": "fn write_detail_line(out: &mut String, entry: &MetricEntry<'_>)"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "19279556720a48b970d26bfd3be355ca",
+          "_score": 5.788358,
+          "_source": {
+            "title": "push_windows_arg",
+            "start_line": 392,
+            "end_line": 425,
+            "ax_path": "crates/sandbox-vmm/src/process.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/src/process.rs"
+            ],
+            "ax_locator": "code:392:push_windows_arg",
+            "path": "process.rs",
+            "name": "push_windows_arg",
+            "kind": "function",
+            "line": 392,
+            "code": "fn push_windows_arg(out: &mut Vec<u16>, units: &[u16])"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 4838,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "t08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 181,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 45,
+        "relation": "eq"
+      },
+      "max_score": 5.199215,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "1d381fb360cab4a38635d7cfe603bc85",
+          "_score": 5.199215,
+          "_source": {
+            "title": "shell_request",
+            "start_line": 245,
+            "end_line": 265,
+            "ax_path": "crates/sandbox-vmm/tests/phase3_runtime_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase3_runtime_e2e.rs"
+            ],
+            "ax_locator": "code:245:shell_request",
+            "path": "phase3_runtime_e2e.rs",
+            "name": "shell_request",
+            "kind": "function",
+            "line": 245,
+            "code": "fn shell_request(\n    script: &str,\n    deadline: Duration,\n    stdout_budget_bytes: u64,\n    stderr_budget_bytes: u64,\n) -> ExecRequest"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "3116168609af5cfbde1a140002f5c8cb",
+          "_score": 4.9674644,
+          "_source": {
+            "title": "with_limits",
+            "start_line": 138,
+            "end_line": 153,
+            "ax_path": "crates/sandbox-runtime/src/exec_stream.rs",
+            "ax_paths": [
+              "crates/sandbox-runtime/src/exec_stream.rs"
+            ],
+            "ax_locator": "code:138:with_limits",
+            "path": "exec_stream.rs",
+            "name": "with_limits",
+            "kind": "function",
+            "line": 138,
+            "code": "pub fn with_limits(\n    mut self,\n    deadline: Duration,\n    stdout_budget_bytes: u64,\n    stderr_budget_bytes: u64,\n) -> Self"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "df640f9290d82b2bea728e866833bd99",
+          "_score": 4.560869,
+          "_source": {
+            "title": "run_shell",
+            "start_line": 267,
+            "end_line": 277,
+            "ax_path": "crates/sandbox-vmm/tests/phase3_runtime_e2e.rs",
+            "ax_paths": [
+              "crates/sandbox-vmm/tests/phase3_runtime_e2e.rs"
+            ],
+            "ax_locator": "code:267:run_shell",
+            "path": "phase3_runtime_e2e.rs",
+            "name": "run_shell",
+            "kind": "function",
+            "line": 267,
+            "code": "async fn run_shell(\n    mgr: &LocalRuntimeManager,\n    id: &SandboxId,\n    script: &str,\n    deadline: Duration,\n) -> Result<CollectedExecOutput, SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "6d8e4067eb39a7b135bacdef7c23cda7",
+          "_score": 4.3815513,
+          "_source": {
+            "title": "pull_guest_image",
+            "start_line": 2261,
+            "end_line": 2315,
+            "ax_path": "bins/sandbox-cli/src/compose.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/src/compose.rs"
+            ],
+            "ax_locator": "code:2261:pull_guest_image",
+            "path": "compose.rs",
+            "name": "pull_guest_image",
+            "kind": "function",
+            "line": 2261,
+            "code": "async fn pull_guest_image(\n    client: &SandboxClient,\n    sandbox_id: &SandboxId,\n    image: &str,\n    deadline: Duration,\n    stream_to_stdio: bool,\n) -> Result<(), SandboxError>"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "1646aba9f2044a873fe69018828d1aa7",
+          "_score": 4.2157993,
+          "_source": {
+            "title": "export_image_to_host_tar",
+            "start_line": 368,
+            "end_line": 548,
+            "ax_path": "bins/sandbox-cli/src/image_build.rs",
+            "ax_paths": [
+              "bins/sandbox-cli/src/image_build.rs"
+            ],
+            "ax_locator": "code:368:export_image_to_host_tar",
+            "path": "image_build.rs",
+            "name": "export_image_to_host_tar",
+            "kind": "function",
+            "line": 368,
+            "code": "async fn export_image_to_host_tar(\n    client: &SandboxClient,\n    sandbox_id: &SandboxId,\n    image_tag: &str,\n    output_tar: &Path,\n    deadline: Duration,\n) -> Result<u64, SandboxError>"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 10258,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v01": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 34,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 23,
+        "relation": "eq"
+      },
+      "max_score": 27.714954,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "3032e133bc3af76b1b5d34cd1ed4243d",
+          "_score": 27.714954,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 191,
+            "end_line": 200,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s7"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "102f3bddd716c91d9b8118063b11186b",
+          "_score": 26.482615,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 238,
+            "end_line": 252,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s11"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "71fb1b13555b3e05ad92a228555a0fec",
+          "_score": 21.295849,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 273,
+            "end_line": 278,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s15"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "893ad6b843ef743750a1693e6d8e330e",
+          "_score": 12.765456,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 258,
+            "end_line": 265,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s13"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4cb03492ba2467f6db69d219d9e045a5",
+          "_score": 12.689932,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 252,
+            "end_line": 258,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s12"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 11123,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v02": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 137,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 41,
+        "relation": "eq"
+      },
+      "max_score": 26.940186,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "f3397f9b02232daae97ec127c522ad17",
+          "_score": 26.940186,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 296,
+            "end_line": 303,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s18"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "b8b2c0a0e314578de0688bb473ff295a",
+          "_score": 19.110626,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 200,
+            "end_line": 212,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s8"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "102f3bddd716c91d9b8118063b11186b",
+          "_score": 18.781235,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 238,
+            "end_line": 252,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s11"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "3032e133bc3af76b1b5d34cd1ed4243d",
+          "_score": 17.125626,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 191,
+            "end_line": 200,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s7"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ace93773b92ad9411fd452e2459e86ea",
+          "_score": 16.955118,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 265,
+            "end_line": 273,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s14"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 12652,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v03": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 25,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 18,
+        "relation": "eq"
+      },
+      "max_score": 29.716507,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "be17725ed3e6bbbd8084b3b396d695eb",
+          "_score": 29.716507,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 179,
+            "end_line": 191,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s6"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9f1811bf0b2ed7ccab36e2127897bbca",
+          "_score": 27.511322,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 289,
+            "end_line": 296,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s17"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "934e30ac723f4086970a2482196a3cbe",
+          "_score": 24.895338,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 278,
+            "end_line": 289,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s16"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f3397f9b02232daae97ec127c522ad17",
+          "_score": 23.291334,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 296,
+            "end_line": 303,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s18"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4cb03492ba2467f6db69d219d9e045a5",
+          "_score": 21.064007,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 252,
+            "end_line": 258,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s12"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 12640,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v04": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 97,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 53,
+        "relation": "eq"
+      },
+      "max_score": 27.976181,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "5d5e50ccc935da6e429dc56dba40fd15",
+          "_score": 27.976181,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 25,
+            "end_line": 57,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s1"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f3397f9b02232daae97ec127c522ad17",
+          "_score": 25.756826,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 296,
+            "end_line": 303,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s18"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "102f3bddd716c91d9b8118063b11186b",
+          "_score": 22.88925,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 238,
+            "end_line": 252,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s11"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "3032e133bc3af76b1b5d34cd1ed4243d",
+          "_score": 19.423792,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 191,
+            "end_line": 200,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s7"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "34b2e74fa9365eef8219aa454863885c",
+          "_score": 18.602676,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 212,
+            "end_line": 226,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s9"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 12703,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v05": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 163,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 61,
+        "relation": "eq"
+      },
+      "max_score": 45.948013,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "89c9bcc84fff78bfe6deb3943cef2fec",
+          "_score": 45.948013,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 172,
+            "end_line": 179,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s5"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 35.687946,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ace93773b92ad9411fd452e2459e86ea",
+          "_score": 35.488148,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 265,
+            "end_line": 273,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s14"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "3032e133bc3af76b1b5d34cd1ed4243d",
+          "_score": 30.69389,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 191,
+            "end_line": 200,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s7"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "71fb1b13555b3e05ad92a228555a0fec",
+          "_score": 28.742765,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 273,
+            "end_line": 278,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s15"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 11142,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v06": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 18,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 18,
+        "relation": "eq"
+      },
+      "max_score": 33.115578,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "34b2e74fa9365eef8219aa454863885c",
+          "_score": 33.115578,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 212,
+            "end_line": 226,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s9"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4cb03492ba2467f6db69d219d9e045a5",
+          "_score": 27.937466,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 252,
+            "end_line": 258,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s12"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "56d678fe7dd7a509b7728775778d486c",
+          "_score": 27.361727,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 1,
+            "end_line": 25,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s0"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "fe4fa75c4775e65cf29f7b79c91db3e8",
+          "_score": 23.550457,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 57,
+            "end_line": 77,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s2"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "755b5e7eed4d6a81152e75423a68a442",
+          "_score": 22.56102,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 226,
+            "end_line": 238,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s10"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 11191,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v07": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 22,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 19,
+        "relation": "eq"
+      },
+      "max_score": 34.180714,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "89c9bcc84fff78bfe6deb3943cef2fec",
+          "_score": 34.180714,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 172,
+            "end_line": 179,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s5"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "f3397f9b02232daae97ec127c522ad17",
+          "_score": 29.685446,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 296,
+            "end_line": 303,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s18"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "ace93773b92ad9411fd452e2459e86ea",
+          "_score": 25.379166,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 265,
+            "end_line": 273,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s14"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "755b5e7eed4d6a81152e75423a68a442",
+          "_score": 25.058754,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 226,
+            "end_line": 238,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s10"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "4cb03492ba2467f6db69d219d9e045a5",
+          "_score": 25.008781,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 252,
+            "end_line": 258,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s12"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 12633,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  },
+  "v08": {
+    "_xerj": {
+      "hints": [
+        {
+          "code": "unknown_field",
+          "reason": "no results, and this query names a field that does not exist in `spike-*`: text. Searchable text fields here are: fixture_kind, level, message, sandbox_id, body, code, defs, impl, kind, language, name, path, title.",
+          "try": {
+            "request": "POST /spike-*/_search",
+            "body": {
+              "query": {
+                "match": {
+                  "body": "<your text>"
+                }
+              },
+              "_source": [
+                "ax_path",
+                "title"
+              ],
+              "fields": [
+                "_passage"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "took": 67,
+    "timed_out": false,
+    "_shards": {
+      "total": 2,
+      "successful": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 33,
+        "relation": "eq"
+      },
+      "max_score": 34.43523,
+      "hits": [
+        {
+          "_index": "spike-docs",
+          "_id": "be17725ed3e6bbbd8084b3b396d695eb",
+          "_score": 34.43523,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 179,
+            "end_line": 191,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s6"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "755b5e7eed4d6a81152e75423a68a442",
+          "_score": 31.225533,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 226,
+            "end_line": 238,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s10"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "934e30ac723f4086970a2482196a3cbe",
+          "_score": 30.917372,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 278,
+            "end_line": 289,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s16"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "9f1811bf0b2ed7ccab36e2127897bbca",
+          "_score": 29.930733,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 289,
+            "end_line": 296,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s17"
+          }
+        },
+        {
+          "_index": "spike-docs",
+          "_id": "81d9d8f4c4e0ae0a7d213c517c896c1e",
+          "_score": 19.686296,
+          "_source": {
+            "title": "# BRD & Đặc tả Kỹ thuật Chung — mini-pod (v2.1)",
+            "start_line": 152,
+            "end_line": 172,
+            "ax_path": "BRD.md",
+            "ax_paths": [
+              "BRD.md"
+            ],
+            "ax_locator": "s4"
+          }
+        }
+      ]
+    },
+    "_savings": {
+      "bytes": 11162,
+      "measured": "sampled",
+      "note": "_source narrowed to the 12 fields you listed"
+    }
+  }
+}

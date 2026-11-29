@@ -1,0 +1,19 @@
+test_corpus_scope_excludes_keys_builds_and_local_settings (test_harness.HarnessTests.test_corpus_scope_excludes_keys_builds_and_local_settings) ... ok
+test_cpu_evidence_cannot_confuse_model_name_with_available_flags (test_harness.HarnessTests.test_cpu_evidence_cannot_confuse_model_name_with_available_flags) ... ok
+test_cpu_patch_is_exact_and_refuses_source_drift (test_harness.HarnessTests.test_cpu_patch_is_exact_and_refuses_source_drift) ... ok
+test_failed_compound_profile_is_reproducible_without_relevance_labels (test_harness.HarnessTests.test_failed_compound_profile_is_reproducible_without_relevance_labels) ... ok
+test_latency_candidates_keep_the_strict_log_branch (test_harness.HarnessTests.test_latency_candidates_keep_the_strict_log_branch) ... ok
+test_latency_tail_preserves_engine_and_end_to_end_measurements_separately (test_harness.HarnessTests.test_latency_tail_preserves_engine_and_end_to_end_measurements_separately) ... ok
+test_log_post_filter_does_not_replace_the_scoring_query (test_harness.HarnessTests.test_log_post_filter_does_not_replace_the_scoring_query) ... ok
+test_log_scoring_requires_the_correct_record_not_just_the_file (test_harness.HarnessTests.test_log_scoring_requires_the_correct_record_not_just_the_file) ... ok
+test_message_boost_preserves_the_baseline_query_except_one_field_weight (test_harness.HarnessTests.test_message_boost_preserves_the_baseline_query_except_one_field_weight) ... ok
+test_negative_and_percentiles_are_explicit (test_harness.HarnessTests.test_negative_and_percentiles_are_explicit) ... ok
+test_nested_mapping_cannot_silently_enable_embeddings (test_harness.HarnessTests.test_nested_mapping_cannot_silently_enable_embeddings) ... ok
+test_rank_scoring_does_not_turn_errors_into_misses (test_harness.HarnessTests.test_rank_scoring_does_not_turn_errors_into_misses) ... ok
+test_strict_log_fusion_keeps_code_query_and_has_no_or_log_fallback (test_harness.HarnessTests.test_strict_log_fusion_keeps_code_query_and_has_no_or_log_fallback) ... ok
+test_strict_log_gate_catches_partial_matches_and_missing_positive_records (test_harness.HarnessTests.test_strict_log_gate_catches_partial_matches_and_missing_positive_records) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.014s
+
+OK

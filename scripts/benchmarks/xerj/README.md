@@ -220,3 +220,54 @@ constant 60. It requires no embeddings or model. The chosen `message-filter`
 profile keeps BM25 scores and does not use fusion. The previous `dis_max` and
 `bool.should` ranking problems do not imply this specific `bool.must/filter`
 form fails; its actual results and scores are checked in the new evidence.
+
+## First-pass and warm-tail latency follow-up
+
+The [latency report](../../../docs/benchmarks/xerj-bm25-tcg-latency-windows-x86_64.md)
+compares `message-filter` with `message-mapped-topk`. The latter keeps the same
+log AND gate, removes only the unmapped `text` field and sets
+`track_total_hits: false`. It still asks for five hits; exact total hit counts
+are no longer part of its response contract. Index record counts are measured
+separately via `_count`.
+
+The six-VM comparison preserved retrieval quality but rejected the candidate
+as a performance improvement: first-pass p95 regressed in two of three pairs,
+warm p95 regressed in all three, and warm outliers remained. Names such as
+`optimized-1` identify the experimental arm, not a successful optimization.
+
+The guest HTTP driver now sends headers/body from one buffer with TCP_NODELAY,
+retaining a new connection per request, timeouts and response caps. Both arms
+of the new comparison use this same driver; historical results with the old
+driver are not treated as a controlled measurement of the client change.
+No warm-up query is inserted before the first pass. End-to-end guest HTTP
+latency remains the main metric; `took` and `elapsed_minus_took_ms` are only
+diagnostics, not proof of network time or of a particular root cause.
+
+Rebuild only the measurement driver with the existing cached builder (leave the
+pinned Xerj executable unchanged), then prepare/run each profile:
+
+```powershell
+$latencyHarness = (Resolve-Path scripts/benchmarks/xerj).Path
+$latencyOutput = (Resolve-Path .cache/xerj-spike/bin).Path
+docker run --rm --network none --mount "type=bind,source=$latencyHarness,target=/harness,readonly" --mount "type=bind,source=$latencyOutput,target=/out" minipod-xerj-builder:35ccd192 sh /harness/build-guest.sh
+python scripts/benchmarks/xerj/run.py prepare --search-profile message-mapped-topk
+python scripts/benchmarks/xerj/run.py run --runs 1 --ram-mib 1024 --cpu-profile nehalem
+python scripts/benchmarks/xerj/analyze.py .cache/xerj-spike/runs/<run-directory>
+```
+
+The recorded comparison uses six fresh VMs in order control/optimized,
+optimized/control, control/optimized. All 48 requests and six rounds are
+unchanged. The analyzer reports nearest-rank p99, warm counts over 100 ms and
+the five slowest first/warm requests, including all supplemental queries.
+Headline first/warm metrics still use the original 32 questions. The report
+does not infer the absence of rare outliers from one good percentile.
+
+`message-filter-topk` (count flag only) and `message-index-topk` are diagnostic
+profiles. The index-name gate was rejected because it admitted partial log
+matches; do not use it as a validated strict-log query. Retained requests and
+per-profile results make that failure reproducible.
+
+The pinned engine does not guarantee that `track_total_hits: false` saves
+counting work: the `scored_columnar` call enables count early termination only
+for `Limit(n)`, and the final response can cap an already tallied total. Treat
+the flag as an experimental response-contract change, not an established speedup.

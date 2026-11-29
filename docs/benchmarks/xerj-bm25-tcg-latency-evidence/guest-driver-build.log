@@ -1,0 +1,9 @@
+
+running 3 tests
+test tests::memory_fields_are_exact_and_units_are_kib ... ok
+test tests::http_refuses_truncated_ambiguous_and_error_responses ... ok
+test tests::request_framing_preserves_binary_body_and_counts_bytes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+423c30c9ecd42b278cb9de4edffbbf5ac3e6e8877ba2395fc2208913410bc637  /out/guest-bench
