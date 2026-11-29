@@ -1,8 +1,11 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 //! Lightweight embedded Rust client SDK boundary.
 //! Forbidden from pulling daemon server, VMM driver, or MCP server dependencies.
 
 pub mod client;
+// Only OS peer-identity calls (Win32 token APIs, `geteuid`) may use `unsafe`.
+#[allow(unsafe_code)]
+mod peer;
 pub mod safe_tar;
 pub mod wire;
 

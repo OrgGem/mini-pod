@@ -1589,9 +1589,11 @@ dependencies = [
 name = "sandbox-client"
 version = "0.1.2"
 dependencies = [
+ "libc",
  "sandbox-core",
  "serde_json",
  "tokio",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

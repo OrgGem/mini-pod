@@ -922,6 +922,7 @@ async fn connect_unix_socket(path: &Path) -> Result<BoxedControlStream, SandboxE
             path.display()
         ))
     })?;
+    crate::peer::ensure_unix_peer_is_current_user(&stream)?;
     Ok(Box::new(stream))
 }
 
@@ -946,7 +947,10 @@ async fn connect_named_pipe(raw_pipe: &str) -> Result<BoxedControlStream, Sandbo
             .security_qos_flags(SECURITY_IDENTIFICATION_QOS)
             .open(&pipe_path)
         {
-            Ok(client) => return Ok(Box::new(client)),
+            Ok(client) => {
+                crate::peer::ensure_pipe_server_is_current_user(&client)?;
+                return Ok(Box::new(client));
+            }
             Err(err) if err.raw_os_error() == Some(ERROR_PIPE_BUSY) && Instant::now() < deadline => {
                 sleep_until(deadline.min(Instant::now() + delay)).await;
                 delay = (delay * 2).min(PIPE_BUSY_MAX_DELAY);
