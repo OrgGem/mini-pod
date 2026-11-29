@@ -82,6 +82,9 @@ pub async fn execute_doctor(
                 .or_else(|| check["endpoint"].as_str())
                 .unwrap_or("");
             println!("{name}: {status} {path} {detail}");
+            if let Some(warning) = check["warning"].as_str() {
+                println!("{name} warning: {warning}");
+            }
         }
         if let Some(version) = report["daemon"]["version"].as_str() {
             println!("daemon version: {version}");

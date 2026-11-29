@@ -4,9 +4,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
-use std::path::Path;
-#[cfg(any(unix, test))]
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -23,7 +21,9 @@ use sandbox_docker_compat::NamedPipeServerHandle;
 #[cfg(unix)]
 use sandbox_docker_compat::UnixServerHandle;
 use sandbox_docker_compat::{DockerCompatPolicy, DockerCompatServer, ReaperSocketPolicy};
-use sandbox_image::{verify_installed_bundle, BundleOverlayStore, HelperCommandOutput};
+use sandbox_image::{
+    verify_installed_bundle, ArtifactRole, BundleOverlayStore, HelperCommandOutput,
+};
 use sandbox_runtime::{
     ExecStream, LocalRuntimeManager, OutputStreamKind, RuntimeManager, SandboxTunnelPort,
 };
@@ -429,6 +429,44 @@ pub fn daemon_status_info(runtime: &LocalRuntimeManager) -> DaemonStatusInfo {
     }
 }
 
+/// A QEMU executable chosen at startup, with a warning when the bundle signature does not cover it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ResolvedBinary {
+    pub path: PathBuf,
+    pub warning: Option<String>,
+}
+
+/// Picks a QEMU executable: an explicit operator override first, then the artifact declared in
+/// the verified bundle, and only then a host search-path lookup.
+// shortcut: host-PATH fallback runs QEMU outside the signed bundle (BRD §5), upgrade trigger:
+// release bundles ship qemu_system_binary/qemu_img_binary roles, then make the fallback an error.
+fn resolve_qemu_binary(
+    explicit: Option<&Path>,
+    bundled: Option<PathBuf>,
+    discover: impl FnOnce(Option<&Path>) -> Result<PathBuf, SandboxError>,
+) -> Result<ResolvedBinary, SandboxError> {
+    let (path, warning) = match (explicit, bundled) {
+        (Some(_), _) => {
+            let path = discover(explicit)?;
+            let warning = format!(
+                "using explicitly configured '{}'; it is not covered by the bundle signature",
+                path.display()
+            );
+            (path, Some(warning))
+        }
+        (None, Some(path)) => (path, None),
+        (None, None) => {
+            let path = discover(None)?;
+            let warning = format!(
+                "bundle declares no QEMU binary; using '{}' from the host search path, which is not covered by the bundle signature",
+                path.display()
+            );
+            (path, Some(warning))
+        }
+    };
+    Ok(ResolvedBinary { path, warning })
+}
+
 /// Wires adapters into [`LocalRuntimeManager`], reconciles crash journals, starts the lease
 /// sweeper, and optionally pre-warms the Warm Pool.
 pub async fn build_runtime(cfg: &ServeConfig) -> Result<Arc<LocalRuntimeManager>, SandboxError> {
@@ -457,13 +495,30 @@ async fn build_runtime_with_doctor(
         )));
     }
 
-    let qemu_img_bin = discover_qemu_img_binary(cfg.qemu_img_bin.as_deref())?;
-    let qemu_bin = discover_qemu_binary_for_arch(cfg.arch, cfg.qemu_bin.as_deref())?;
+    let qemu_img = resolve_qemu_binary(
+        cfg.qemu_img_bin.as_deref(),
+        installed.role_path(ArtifactRole::QemuImgBinary),
+        discover_qemu_img_binary,
+    )?;
+    let qemu = resolve_qemu_binary(
+        cfg.qemu_bin.as_deref(),
+        installed.role_path(ArtifactRole::QemuSystemBinary),
+        |explicit| discover_qemu_binary_for_arch(cfg.arch, explicit),
+    )?;
+    let trust_root_warning = cfg.pub_key.runtime_override_warning();
+    for warning in [&qemu.warning, &qemu_img.warning, &trust_root_warning]
+        .into_iter()
+        .flatten()
+    {
+        eprintln!("[sandboxd] warning: {warning}");
+    }
+    let (qemu_bin, qemu_img_bin) = (qemu.path.clone(), qemu_img.path.clone());
     let doctor_inputs = DoctorInputs {
         bundle_dir: cfg.bundle_dir.clone(),
         verifier: verifier.clone(),
-        qemu_bin: qemu_bin.clone(),
-        qemu_img_bin: qemu_img_bin.clone(),
+        qemu,
+        qemu_img,
+        trust_root_warning,
         arch: cfg.arch,
     };
 
@@ -1604,6 +1659,36 @@ mod tests {
     use tokio::io::duplex;
 
     static TEST_SEQ: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn qemu_resolution_prefers_explicit_then_signed_bundle_and_warns_off_bundle() {
+        let bundled = PathBuf::from("bundle/qemu-system-x86_64");
+        let explicit = PathBuf::from("override/qemu-system-x86_64");
+        let on_path = PathBuf::from("path/qemu-system-x86_64");
+
+        let picked = resolve_qemu_binary(None, Some(bundled.clone()), |_| {
+            panic!("a bundled QEMU must not trigger a host search")
+        })
+        .unwrap();
+        assert_eq!(picked.path, bundled);
+        assert_eq!(picked.warning, None);
+
+        let picked = resolve_qemu_binary(Some(&explicit), Some(bundled), |requested| {
+            Ok(requested.expect("explicit path is validated").to_path_buf())
+        })
+        .unwrap();
+        assert_eq!(picked.path, explicit);
+        let warning = picked.warning.unwrap();
+        assert!(warning.contains("not covered by the bundle signature"));
+
+        let picked = resolve_qemu_binary(None, None, |requested| {
+            assert!(requested.is_none());
+            Ok(on_path.clone())
+        })
+        .unwrap();
+        assert_eq!(picked.path, on_path);
+        assert!(picked.warning.unwrap().contains("host search path"));
+    }
 
     struct TestTempDir(PathBuf);
 

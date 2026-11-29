@@ -9,20 +9,23 @@ use sandbox_image::{verify_installed_bundle, BundleVerifier};
 use sandbox_vmm::{probe_available_accelerators_for_arch, run_confined_command_bounded};
 use serde_json::{json, Value};
 
+use crate::server::ResolvedBinary;
+
 #[derive(Clone)]
 pub(crate) struct DoctorInputs {
     pub bundle_dir: PathBuf,
     pub verifier: BundleVerifier,
-    pub qemu_bin: PathBuf,
-    pub qemu_img_bin: PathBuf,
+    pub qemu: ResolvedBinary,
+    pub qemu_img: ResolvedBinary,
+    pub trust_root_warning: Option<String>,
     pub arch: GuestArch,
 }
 
 impl DoctorInputs {
     pub fn collect(&self) -> Value {
-        let qemu = probe_binary(&self.qemu_bin);
-        let qemu_img = probe_binary(&self.qemu_img_bin);
-        let accelerators = match probe_available_accelerators_for_arch(&self.qemu_bin, self.arch) {
+        let qemu = with_warning(probe_binary(&self.qemu.path), &self.qemu.warning);
+        let qemu_img = with_warning(probe_binary(&self.qemu_img.path), &self.qemu_img.warning);
+        let accelerators = match probe_available_accelerators_for_arch(&self.qemu.path, self.arch) {
             Ok(accelerators) if !accelerators.is_empty() => json!({
                 "status": "ok",
                 "candidates": accelerators.iter().map(|accel| accel.as_qemu_arg()).collect::<Vec<_>>(),
@@ -69,10 +72,18 @@ impl DoctorInputs {
             "guest_arch": self.arch.as_str(),
             "qemu": qemu,
             "qemu_img": qemu_img,
-            "bundle": bundle,
+            "bundle": with_warning(bundle, &self.trust_root_warning),
             "accelerators": accelerators,
         })
     }
+}
+
+/// Adds a `warning` field without changing `status`, so readiness checks stay unaffected.
+fn with_warning(mut check: Value, warning: &Option<String>) -> Value {
+    if let Some(warning) = warning {
+        check["warning"] = json!(warning);
+    }
+    check
 }
 
 fn probe_binary(path: &Path) -> Value {

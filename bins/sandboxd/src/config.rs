@@ -59,6 +59,21 @@ pub enum PubKeySource {
 }
 
 impl PubKeySource {
+    /// Returns a warning when the bundle trust root comes from runtime configuration rather than
+    /// the key embedded in the binary.
+    // shortcut: runtime --pub-key-* replaces the trust root (BRD §5 wants it embedded), upgrade
+    // trigger: a real release key is embedded at build time, then restrict overrides to dev builds.
+    pub fn runtime_override_warning(&self) -> Option<String> {
+        let source = match self {
+            Self::Embedded => return None,
+            Self::Hex(_) => "--pub-key-hex/MINIPOD_PUB_KEY_HEX".to_owned(),
+            Self::File(path) => format!("--pub-key-file/MINIPOD_PUB_KEY_FILE '{}'", path.display()),
+        };
+        Some(format!(
+            "bundle trust root comes from {source}, not the key embedded in sandboxd; anyone who can change the daemon arguments or environment can replace it"
+        ))
+    }
+
     /// Loads and validates the configured Ed25519 [`BundleVerifier`].
     pub fn load_verifier(&self) -> Result<BundleVerifier, SandboxError> {
         match self {
