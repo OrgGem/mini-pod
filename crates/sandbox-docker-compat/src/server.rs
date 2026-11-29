@@ -40,6 +40,9 @@ use crate::rewrite::{rewrite_container_inspect_json, rewrite_containers_list_jso
 const MAX_CONCURRENT_DOCKER_CONNECTIONS: usize = 128;
 #[cfg(any(unix, windows))]
 const DOCKER_ACCEPT_RETRY_BACKOFF: Duration = Duration::from_millis(25);
+/// Pipelined request bytes buffered while a response streams; past this, disconnects go unnoticed
+/// until the response ends, which only costs the early permit release.
+const MAX_PIPELINED_BYTES_WHILE_STREAMING: usize = 64 * 1024;
 
 /// Docker Engine API compatibility proxy forwarding over [`SandboxTunnelPort`].
 pub struct DockerCompatServer {
@@ -718,10 +721,18 @@ impl DockerCompatServer {
                 raw_id: raw_id.to_owned(),
                 id,
             },
-            DockerRoute::ContainerStop { id } | DockerRoute::ContainerKill { id } => {
-                RouteDispatch::StopOrKill { id }
-            }
-            DockerRoute::ContainerDelete { id } => RouteDispatch::Delete { id },
+            DockerRoute::ContainerStop { id } => RouteDispatch::Teardown {
+                id,
+                kind: Teardown::Stop,
+            },
+            DockerRoute::ContainerKill { id } => RouteDispatch::Teardown {
+                id,
+                kind: Teardown::Kill,
+            },
+            DockerRoute::ContainerDelete { id } => RouteDispatch::Teardown {
+                id,
+                kind: Teardown::Delete,
+            },
             DockerRoute::ContainerInspect { id } => RouteDispatch::Inspect { id },
             DockerRoute::ContainerList => RouteDispatch::List,
             DockerRoute::ExecOrAttachHijack | DockerRoute::PassThrough => RouteDispatch::Pass,
@@ -738,11 +749,9 @@ impl DockerCompatServer {
                 raw_id: String,
                 id: String,
             },
-            StopOrKill {
+            Teardown {
                 id: String,
-            },
-            Delete {
-                id: String,
+                kind: Teardown,
             },
             Inspect {
                 id: String,
@@ -771,12 +780,8 @@ impl DockerCompatServer {
                 )
                 .await
             }
-            RouteDispatch::StopOrKill { id } => {
-                self.handle_stop_kill_or_delete(client, &req, &id, false)
-                    .await
-            }
-            RouteDispatch::Delete { id } => {
-                self.handle_stop_kill_or_delete(client, &req, &id, true)
+            RouteDispatch::Teardown { id, kind } => {
+                self.handle_stop_kill_or_delete(client, &req, &id, kind)
                     .await
             }
             RouteDispatch::Inspect { id } => self.handle_container_inspect(client, &req, &id).await,
@@ -955,7 +960,13 @@ impl DockerCompatServer {
         drop(up_reader);
 
         if (200..300).contains(&resp_head.status) || resp_head.status == 304 {
+            self.reap_stale_forwards(id).await;
             let inspect_json = match self.fetch_container_inspect(version_prefix, raw_id).await {
+                Ok(Some(json)) => Ok(json),
+                Ok(None) => Err("Podman inspect returned HTTP 404 Not Found".to_owned()),
+                Err(err) => Err(err),
+            };
+            let inspect_json = match inspect_json {
                 Ok(json) => json,
                 Err(err) => {
                     let close = req.wants_close();
@@ -1006,7 +1017,7 @@ impl DockerCompatServer {
         client: &mut PrefixedReader<S>,
         req: &HttpRequestHead,
         id: &str,
-        is_delete: bool,
+        kind: Teardown,
     ) -> io::Result<StreamNext>
     where
         S: AsyncRead + AsyncWrite + Unpin,
@@ -1033,20 +1044,41 @@ impl DockerCompatServer {
             };
         drop(up_reader);
 
-        let should_release = if is_delete {
-            (200..300).contains(&resp_head.status)
-                || resp_head.status == 404
-                || query_has_truthy_param(req.query.as_deref(), "force")
-        } else {
-            (200..300).contains(&resp_head.status) || resp_head.status == 304
-        };
-
-        if should_release {
-            let forget = is_delete
-                && ((200..300).contains(&resp_head.status) || resp_head.status == 404);
-            self.registry
-                .release_container_forwards_async(id, forget)
-                .await;
+        let succeeded = (200..300).contains(&resp_head.status);
+        match kind {
+            Teardown::Delete => {
+                if succeeded
+                    || resp_head.status == 404
+                    || query_has_truthy_param(req.query.as_deref(), "force")
+                {
+                    let forget = succeeded || resp_head.status == 404;
+                    self.registry
+                        .release_container_forwards_async(id, forget)
+                        .await;
+                }
+            }
+            Teardown::Stop => {
+                if succeeded || resp_head.status == 304 {
+                    self.registry
+                        .release_container_forwards_async(id, false)
+                        .await;
+                }
+            }
+            Teardown::Kill => {
+                if succeeded {
+                    if kill_signal_always_terminates(req.query.as_deref()) {
+                        self.registry
+                            .release_container_forwards_async(id, false)
+                            .await;
+                    } else if let Some((canonical_id, generation)) =
+                        self.registry.active_generation(id)
+                    {
+                        // Catchable signals (SIGHUP, SIGUSR1, ...) often leave the container running.
+                        self.release_forwards_if_stopped(&canonical_id, generation)
+                            .await;
+                    }
+                }
+            }
         }
 
         write_buffered_response(client, req, &mut resp_head, &resp_body).await
@@ -1368,11 +1400,39 @@ impl DockerCompatServer {
         Ok(PrefixedReader::new(upstream))
     }
 
+    /// Releases forwards whose container is gone or no longer running; any doubt (transport error,
+    /// missing `State.Running`) keeps them, and forwards rebound since `generation` are untouched.
+    async fn release_forwards_if_stopped(&self, canonical_id: &str, generation: u64) {
+        let forget = match self.fetch_container_inspect(None, canonical_id).await {
+            Ok(None) => true,
+            Ok(Some(inspect)) if inspect["State"]["Running"].as_bool() == Some(false) => false,
+            Ok(Some(_)) | Err(_) => return,
+        };
+        self.registry
+            .release_generation(canonical_id, generation, forget)
+            .await;
+    }
+
+    /// Reclaims forwards of containers that exited or were auto-removed without a stop, kill, or
+    /// delete passing through this adapter.
+    // shortcut: stale forwards are only reclaimed when some container starts (one Podman inspect
+    // per forwarded container); subscribe to Podman `/events` if idle-time port leaks matter.
+    async fn reap_stale_forwards(&self, starting_id: &str) {
+        let starting = self.registry.resolve_id(starting_id);
+        for (canonical_id, generation) in self.registry.active_generations() {
+            if canonical_id != starting {
+                self.release_forwards_if_stopped(&canonical_id, generation)
+                    .await;
+            }
+        }
+    }
+
+    /// Fetches Podman's inspect JSON for `raw_id`; `Ok(None)` means the container does not exist.
     async fn fetch_container_inspect(
         &self,
         version_prefix: Option<&str>,
         raw_id: &str,
-    ) -> Result<Value, String> {
+    ) -> Result<Option<Value>, String> {
         let inspect_path = match version_prefix {
             Some(prefix) => format!("{prefix}/containers/{raw_id}/json"),
             None => format!("/containers/{raw_id}/json"),
@@ -1401,6 +1461,9 @@ impl DockerCompatServer {
             .await
             .map_err(|err| format!("failed to read inspect response: {err}"))?;
 
+        if head.status == 404 {
+            return Ok(None);
+        }
         if head.status != 200 {
             return Err(format!(
                 "Podman inspect returned HTTP {} {}",
@@ -1408,7 +1471,31 @@ impl DockerCompatServer {
             ));
         }
         serde_json::from_slice(&body)
+            .map(Some)
             .map_err(|err| format!("invalid Podman inspect JSON: {err}"))
+    }
+}
+
+/// Container teardown routes whose success changes which Host port forwards stay live.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Teardown {
+    Stop,
+    Kill,
+    Delete,
+}
+
+/// True when `POST /containers/:id/kill` uses Docker's default `SIGKILL`, which cannot be caught.
+fn kill_signal_always_terminates(query: Option<&str>) -> bool {
+    match extract_query_param(query, "signal") {
+        None => true,
+        Some(signal) => {
+            let name = signal.trim();
+            let name = name
+                .strip_prefix("SIG")
+                .or_else(|| name.strip_prefix("sig"))
+                .unwrap_or(name);
+            name.eq_ignore_ascii_case("KILL") || name == "9"
+        }
     }
 }
 
@@ -1453,16 +1540,53 @@ where
     write_response_head(client, &resp_head)
         .await
         .map_err(http_to_io)?;
-    forward_body(&mut up_reader, client, resp_mode)
-        .await
-        .map_err(http_to_io)?;
+    let Some(pipelined) = forward_body_until_client_gone(&mut up_reader, client, resp_mode).await?
+    else {
+        // Client hung up mid-stream (e.g. `logs?follow` with a silent container): dropping the
+        // upstream ends the Podman stream and frees this connection's permit.
+        return Ok(StreamNext::Close);
+    };
     client.flush().await?;
+    client.unread(pipelined);
 
     Ok(if close {
         StreamNext::Close
     } else {
         StreamNext::Continue
     })
+}
+
+/// Forwards the upstream body while reading the client side, so a client that disconnects during a
+/// long-lived response (which may produce no bytes for hours) is noticed without waiting for the
+/// next write. Returns the bytes the client pipelined meanwhile, or `None` once it hung up.
+async fn forward_body_until_client_gone<S>(
+    up_reader: &mut PrefixedReader<TunnelStream>,
+    client: &mut PrefixedReader<S>,
+    resp_mode: BodyMode,
+) -> io::Result<Option<Vec<u8>>>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let (mut client_rd, mut client_wr) = tokio::io::split(client);
+    let forward = forward_body(up_reader, &mut client_wr, resp_mode);
+    tokio::pin!(forward);
+    let mut pipelined = Vec::new();
+    let mut buf = [0u8; 4096];
+    loop {
+        let watching = pipelined.len() < MAX_PIPELINED_BYTES_WHILE_STREAMING;
+        tokio::select! {
+            biased;
+            res = &mut forward => {
+                res.map_err(http_to_io)?;
+                return Ok(Some(pipelined));
+            }
+            read = tokio::io::AsyncReadExt::read(&mut client_rd, &mut buf), if watching => match read {
+                // Like Go's net/http, EOF from the client while a response is in flight means it is gone.
+                Ok(0) | Err(_) => return Ok(None),
+                Ok(n) => pipelined.extend_from_slice(&buf[..n]),
+            },
+        }
+    }
 }
 
 async fn shutdown_and_drain_after_early_abort<S>(client: &mut PrefixedReader<S>)
@@ -2287,6 +2411,8 @@ mod tests {
         name: Option<String>,
         guest_port: u16,
         started: bool,
+        /// Simulates `AutoRemove`: inspect answers 404 once the container is gone.
+        removed: bool,
         create_bodies: Vec<Value>,
         request_log: Vec<String>,
     }
@@ -2433,7 +2559,10 @@ mod tests {
                     && (norm_path.ends_with("/stop") || norm_path.ends_with("/kill")))
                     || req.method == "DELETE"
                 {
-                    {
+                    // Like a real workload, a catchable kill signal leaves the container running.
+                    let survives = norm_path.ends_with("/kill")
+                        && !kill_signal_always_terminates(req.query.as_deref());
+                    if !survives {
                         let mut guard = state.lock().unwrap();
                         guard.started = false;
                     }
@@ -2481,14 +2610,29 @@ mod tests {
                     && norm_path.starts_with("/containers/")
                     && norm_path.ends_with("/json")
                 {
-                    let (name, guest_port, started) = {
+                    let (name, guest_port, started, removed) = {
                         let guard = state.lock().unwrap();
                         (
                             guard.name.clone().unwrap_or_else(|| "app".to_owned()),
                             guard.guest_port,
                             guard.started,
+                            guard.removed,
                         )
                     };
+                    let path_id = norm_path
+                        .trim_start_matches("/containers/")
+                        .trim_end_matches("/json");
+                    if removed || !(CONTAINER_ID.starts_with(path_id) || path_id == name) {
+                        let _ = write_simple_resp(
+                            &mut writer,
+                            404,
+                            "Not Found",
+                            "application/json",
+                            br#"{"message":"no such container"}"#,
+                        )
+                        .await;
+                        return;
+                    }
                     let ports = if started {
                         json!({
                             "8080/tcp": [{ "HostIp": "127.0.0.1", "HostPort": guest_port.to_string() }]
@@ -2500,6 +2644,7 @@ mod tests {
                         "Id": CONTAINER_ID,
                         "Name": format!("/{name}"),
                         "Config": { "Image": "nginx:alpine" },
+                        "State": { "Running": started },
                         "HostConfig": {
                             "PortBindings": {
                                 "8080/tcp": [{ "HostIp": "127.0.0.1", "HostPort": "" }]
@@ -2905,6 +3050,189 @@ mod tests {
 
         drop(conn);
         handle.shutdown().await;
+    }
+
+    async fn create_and_start_web_demo(
+        server: &Arc<DockerCompatServer>,
+    ) -> (PrefixedReader<TcpStream>, HttpServerHandle, u16) {
+        let handle = server
+            .bind_loopback_http("127.0.0.1:0".parse().unwrap())
+            .await
+            .expect("bind loopback HTTP server");
+        let mut conn = PrefixedReader::new(TcpStream::connect(handle.local_addr()).await.unwrap());
+        let create = serde_json::to_vec(&json!({
+            "Image": "nginx:alpine",
+            "ExposedPorts": { "8080/tcp": {} },
+            "HostConfig": { "PortBindings": { "8080/tcp": [{ "HostPort": "" }] } }
+        }))
+        .unwrap();
+        let (create_head, _) = send_http(
+            &mut conn,
+            "POST",
+            "/v1.45/containers/create?name=web-demo",
+            Some(&create),
+        )
+        .await;
+        assert_eq!(create_head.status, 201);
+        let (start_head, _) =
+            send_http(&mut conn, "POST", "/v1.45/containers/web-demo/start", None).await;
+        assert_eq!(start_head.status, 204);
+        let host_port = server.registry.snapshot_for_container("web-demo")[0].host_port;
+        (conn, handle, host_port)
+    }
+
+    fn compat_server(mock: &Arc<MockPodmanTunnelPort>) -> Arc<DockerCompatServer> {
+        let tunnel: Arc<dyn SandboxTunnelPort> = Arc::clone(mock) as Arc<dyn SandboxTunnelPort>;
+        Arc::new(DockerCompatServer::new(
+            tunnel,
+            SandboxId::new("sbx-docker-lifecycle"),
+            DockerCompatPolicy::default(),
+        ))
+    }
+
+    #[tokio::test]
+    async fn catchable_kill_signal_keeps_forward_while_container_runs() {
+        let mock = Arc::new(MockPodmanTunnelPort::new());
+        let server = compat_server(&mock);
+        let (mut conn, handle, host_port) = create_and_start_web_demo(&server).await;
+
+        let (hup_head, _) = send_http(
+            &mut conn,
+            "POST",
+            "/v1.45/containers/web-demo/kill?signal=SIGHUP",
+            None,
+        )
+        .await;
+        assert_eq!(hup_head.status, 204);
+        assert!(
+            TcpStream::connect(("127.0.0.1", host_port)).await.is_ok(),
+            "SIGHUP leaves the container running, so its forward must stay"
+        );
+
+        let (kill_head, _) =
+            send_http(&mut conn, "POST", "/v1.45/containers/web-demo/kill", None).await;
+        assert_eq!(kill_head.status, 204);
+        assert!(TcpStream::connect(("127.0.0.1", host_port)).await.is_err());
+
+        drop(conn);
+        handle.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn next_start_reclaims_forwards_of_auto_removed_containers() {
+        let mock = Arc::new(MockPodmanTunnelPort::new());
+        let server = compat_server(&mock);
+        let (mut conn, handle, host_port) = create_and_start_web_demo(&server).await;
+
+        // The container exits and Podman auto-removes it without any stop/kill/delete call.
+        {
+            let mut guard = mock.state.lock().unwrap();
+            guard.started = false;
+            guard.removed = true;
+        }
+        assert!(TcpStream::connect(("127.0.0.1", host_port)).await.is_ok());
+
+        // Starting any other container sweeps the stale forward (this one is unknown to the mock).
+        let _ = send_http(&mut conn, "POST", "/v1.45/containers/other-app/start", None).await;
+        assert!(TcpStream::connect(("127.0.0.1", host_port)).await.is_err());
+        assert!(server
+            .registry
+            .snapshot_for_container("web-demo")
+            .is_empty());
+        assert_eq!(server.registry.resolve_id("web-demo"), "web-demo");
+
+        drop(conn);
+        handle.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn following_logs_ends_when_the_client_disconnects() {
+        let mock = Arc::new(MockPodmanTunnelPort::new());
+        let server = compat_server(&mock);
+        let (client_side, server_side) = tokio::io::duplex(64 * 1024);
+        let serving = tokio::spawn({
+            let server = Arc::clone(&server);
+            async move { server.serve_stream(server_side).await }
+        });
+
+        let mut client = PrefixedReader::new(client_side);
+        client
+            .write_all(
+                b"GET /v1.45/containers/web-demo/logs?follow=1 HTTP/1.1\r\nHost: localhost\r\n\r\n",
+            )
+            .await
+            .unwrap();
+        let head = read_response_head(&mut client).await.unwrap();
+        assert_eq!(head.status, 200);
+        let mut first = Vec::new();
+        while !String::from_utf8_lossy(&first).contains("READY_ON_8080") {
+            let mut tmp = [0u8; 64];
+            let n = client.read(&mut tmp).await.unwrap();
+            assert!(n > 0);
+            first.extend_from_slice(&tmp[..n]);
+        }
+
+        // The mock container now stays silent forever; hanging up must still end the request.
+        drop(client);
+        tokio::time::timeout(Duration::from_secs(5), serving)
+            .await
+            .expect("serve_stream must return once the logs client disconnects")
+            .unwrap()
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn pipelined_request_sent_during_streamed_response_is_still_served() {
+        let mock = Arc::new(MockPodmanTunnelPort::new());
+        let server = compat_server(&mock);
+        let (client_side, server_side) = tokio::io::duplex(64 * 1024);
+        tokio::spawn({
+            let server = Arc::clone(&server);
+            async move { server.serve_stream(server_side).await }
+        });
+
+        let mut client = PrefixedReader::new(client_side);
+        client
+            .write_all(
+                b"GET /v1.45/containers/web-demo/logs?follow=1 HTTP/1.1\r\nHost: localhost\r\n\r\n",
+            )
+            .await
+            .unwrap();
+        let head = read_response_head(&mut client).await.unwrap();
+        assert_eq!(head.status, 200);
+        // Pipeline the next request while the logs body is still streaming, then let it finish.
+        client
+            .write_all(b"GET /_ping HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        mock.log_release_notify.notify_one();
+        let logs = read_body_bytes(&mut client, head.body_mode("GET"), 4096)
+            .await
+            .unwrap();
+        assert!(String::from_utf8_lossy(&logs).contains("done"));
+
+        let ping_head =
+            tokio::time::timeout(Duration::from_secs(5), read_response_head(&mut client))
+                .await
+                .expect("pipelined request must not be lost while the logs body streamed")
+                .unwrap();
+        assert_eq!(ping_head.status, 200);
+        let ping = read_body_bytes(&mut client, ping_head.body_mode("GET"), 64)
+            .await
+            .unwrap();
+        assert_eq!(ping, b"OK");
+    }
+
+    #[test]
+    fn only_sigkill_counts_as_an_uncatchable_kill() {
+        assert!(kill_signal_always_terminates(None));
+        assert!(kill_signal_always_terminates(Some("signal=SIGKILL")));
+        assert!(kill_signal_always_terminates(Some("signal=kill")));
+        assert!(kill_signal_always_terminates(Some("signal=9")));
+        assert!(!kill_signal_always_terminates(Some("signal=SIGHUP")));
+        assert!(!kill_signal_always_terminates(Some("signal=TERM")));
+        assert!(!kill_signal_always_terminates(Some("signal=15")));
     }
 
     #[cfg(unix)]

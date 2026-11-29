@@ -216,6 +216,16 @@ impl<R> PrefixedReader<R> {
         &self.unconsumed[self.pos..]
     }
 
+    /// Pushes `bytes` back in front of the carry-over buffer so the next read returns them first.
+    pub fn unread(&mut self, mut bytes: Vec<u8>) {
+        if bytes.is_empty() {
+            return;
+        }
+        bytes.extend_from_slice(self.unconsumed());
+        self.unconsumed = bytes;
+        self.pos = 0;
+    }
+
     /// Drains and returns all currently buffered unconsumed bytes.
     pub fn take_unconsumed(&mut self) -> Vec<u8> {
         self.drain_unconsumed()

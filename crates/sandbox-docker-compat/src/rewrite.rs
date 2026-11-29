@@ -40,7 +40,9 @@ impl From<serde_json::Error> for RewriteError {
 
 /// Rewrites `NetworkSettings.Ports` and `HostConfig.PortBindings` in a Docker
 /// `GET /containers/:id/json` response so clients see the Host loopback forward ports while
-/// preserving all unrelated fields untouched.
+/// preserving all unrelated fields untouched. Ports without a live forward are reported as
+/// unpublished, because the guest-side loopback port Podman allocated is not reachable on the
+/// Host (and may belong to an unrelated Host service).
 pub fn rewrite_container_inspect_json(
     body: &[u8],
     forwards: &[ActivePortForward],
@@ -50,8 +52,9 @@ pub fn rewrite_container_inspect_json(
         .as_object_mut()
         .ok_or(RewriteError::InvalidShape("inspect response must be a JSON object"))?;
 
+    hide_unforwarded_inspect_ports(root_obj, forwards);
     if forwards.is_empty() {
-        return Ok(body.to_vec());
+        return Ok(serde_json::to_vec(&root)?);
     }
 
     let mut grouped: BTreeMap<&str, Vec<Value>> = BTreeMap::new();
@@ -98,16 +101,12 @@ pub fn rewrite_containers_list_json(
         ))?;
 
         let forwards = resolve_forwards_for_summary(obj, registry);
-        if forwards.is_empty() {
-            continue;
-        }
-
         let replaced_keys: HashSet<(u16, &str)> = forwards
             .iter()
             .map(|f| (f.container_port, f.protocol.as_str()))
             .collect();
 
-        let mut updated_ports = Vec::new();
+        let mut updated_ports: Vec<Value> = Vec::new();
         if let Some(existing) = obj.get("Ports").and_then(Value::as_array) {
             for entry in existing {
                 let private_port = entry
@@ -119,8 +118,17 @@ pub fn rewrite_containers_list_json(
                     (Some(port), Some(ty)) => replaced_keys.contains(&(port, ty)),
                     _ => false,
                 };
-                if !matches_forward {
-                    updated_ports.push(entry.clone());
+                if matches_forward {
+                    continue;
+                }
+                // Without a live forward the guest-side PublicPort is unreachable on the Host.
+                let mut unpublished = entry.clone();
+                if let Some(fields) = unpublished.as_object_mut() {
+                    fields.remove("PublicPort");
+                    fields.remove("IP");
+                }
+                if !updated_ports.contains(&unpublished) {
+                    updated_ports.push(unpublished);
                 }
             }
         }
@@ -138,6 +146,42 @@ pub fn rewrite_containers_list_json(
     }
 
     Ok(serde_json::to_vec(&root)?)
+}
+
+/// Marks every `NetworkSettings.Ports` key without a live forward as unpublished (`null`) and
+/// clears guest-side `HostConfig.PortBindings` host ports for those keys.
+fn hide_unforwarded_inspect_ports(
+    root_obj: &mut Map<String, Value>,
+    forwards: &[ActivePortForward],
+) {
+    let forwarded: HashSet<&str> = forwards.iter().map(|f| f.container_key.as_str()).collect();
+    if let Some(ports) = root_obj
+        .get_mut("NetworkSettings")
+        .and_then(|ns| ns.get_mut("Ports"))
+        .and_then(Value::as_object_mut)
+    {
+        for (key, value) in ports.iter_mut() {
+            if !forwarded.contains(key.as_str()) {
+                *value = Value::Null;
+            }
+        }
+    }
+    if let Some(bindings) = root_obj
+        .get_mut("HostConfig")
+        .and_then(|hc| hc.get_mut("PortBindings"))
+        .and_then(Value::as_object_mut)
+    {
+        for (key, value) in bindings.iter_mut() {
+            if forwarded.contains(key.as_str()) {
+                continue;
+            }
+            for entry in value.as_array_mut().into_iter().flatten() {
+                if let Some(fields) = entry.as_object_mut() {
+                    fields.insert("HostPort".to_owned(), Value::String(String::new()));
+                }
+            }
+        }
+    }
 }
 
 fn resolve_forwards_for_summary(
@@ -297,6 +341,57 @@ mod tests {
         assert_eq!(
             parsed["HostConfig"]["PortBindings"]["6379/tcp"],
             json!([{ "HostIp": "127.0.0.1", "HostPort": "55678" }])
+        );
+    }
+
+    #[test]
+    fn inspect_without_forwards_never_reports_guest_ports_as_host_ports() {
+        let raw = serde_json::to_vec(&json!({
+            "Id": "abc123",
+            "State": { "Running": false },
+            "HostConfig": {
+                "PortBindings": {
+                    "6379/tcp": [{ "HostIp": "127.0.0.1", "HostPort": "45111" }]
+                }
+            },
+            "NetworkSettings": {
+                "Ports": {
+                    "6379/tcp": [{ "HostIp": "127.0.0.1", "HostPort": "45111" }]
+                }
+            }
+        }))
+        .unwrap();
+
+        let rewritten = rewrite_container_inspect_json(&raw, &[]).unwrap();
+        let parsed: Value = serde_json::from_slice(&rewritten).unwrap();
+
+        assert!(parsed["NetworkSettings"]["Ports"]["6379/tcp"].is_null());
+        assert_eq!(
+            parsed["HostConfig"]["PortBindings"]["6379/tcp"],
+            json!([{ "HostIp": "127.0.0.1", "HostPort": "" }])
+        );
+        assert_eq!(parsed["State"]["Running"], false);
+    }
+
+    #[test]
+    fn list_without_forwards_drops_guest_public_ports() {
+        let reg = PortForwardRegistry::new();
+        let list_raw = serde_json::to_vec(&json!([{
+            "Id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "Names": ["/stale"],
+            "Ports": [
+                { "IP": "127.0.0.1", "PrivatePort": 8080, "PublicPort": 49100, "Type": "tcp" },
+                { "IP": "::1", "PrivatePort": 8080, "PublicPort": 49100, "Type": "tcp" }
+            ]
+        }]))
+        .unwrap();
+
+        let rewritten = rewrite_containers_list_json(&list_raw, &reg).unwrap();
+        let parsed: Value = serde_json::from_slice(&rewritten).unwrap();
+
+        assert_eq!(
+            parsed[0]["Ports"],
+            json!([{ "PrivatePort": 8080, "Type": "tcp" }])
         );
     }
 

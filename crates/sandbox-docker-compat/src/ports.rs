@@ -43,6 +43,8 @@ struct PortBinding {
     host_ip: String,
     host_port: u16,
     guest_port: u16,
+    /// Activation that bound this listener; lets lazy cleanup skip listeners a restart replaced.
+    generation: u64,
     task_abort: AbortHandle,
     task_join: Option<JoinHandle<()>>,
 }
@@ -72,6 +74,7 @@ struct RegistryState {
     aliases: HashMap<String, String>,
     pending_ports: HashMap<String, Vec<RequestedPortBinding>>,
     active_forwards: HashMap<String, Vec<PortBinding>>,
+    next_generation: u64,
 }
 
 /// Tracks container ID/name aliases, pending requested port bindings, and live Host TCP listeners.
@@ -154,8 +157,10 @@ impl PortForwardRegistry {
             .map(normalize_container_name)
             .filter(|s| !s.is_empty());
 
-        let (canonical_id, pending, stale_bindings) = {
+        let (canonical_id, pending, stale_bindings, generation) = {
             let mut guard = lock_unpoisoned(&self.state);
+            guard.next_generation += 1;
+            let generation = guard.next_generation;
             let resolved_input = resolve_id_locked(&guard, container_id);
             let canonical_id = inspect_id
                 .map(str::to_owned)
@@ -192,7 +197,7 @@ impl PortForwardRegistry {
                     stale.extend(extra);
                 }
             }
-            (canonical_id, pending, stale)
+            (canonical_id, pending, stale, generation)
         };
 
         // Ensure stale listeners (e.g. during container restart) close their OS sockets before re-bind.
@@ -246,6 +251,7 @@ impl PortForwardRegistry {
                 host_ip: HOST_LOOPBACK_IP.to_owned(),
                 host_port: actual_host_port,
                 guest_port: item.guest_port,
+                generation,
                 task_abort,
                 task_join: Some(join),
             };
@@ -285,16 +291,53 @@ impl PortForwardRegistry {
         let bindings = {
             let mut guard = lock_unpoisoned(&self.state);
             let canonical_id = resolve_id_locked(&guard, id_or_name);
-            let removed = guard
+            take_forwards_locked(&mut guard, &canonical_id, forget)
+        };
+        abort_and_join_bindings(bindings).await;
+    }
+
+    /// Returns `(canonical_id, generation)` for every container that currently has live forwards.
+    pub(crate) fn active_generations(&self) -> Vec<(String, u64)> {
+        let guard = lock_unpoisoned(&self.state);
+        guard
+            .active_forwards
+            .iter()
+            .filter_map(|(id, list)| list.first().map(|b| (id.clone(), b.generation)))
+            .collect()
+    }
+
+    /// Returns `(canonical_id, generation)` of the live forwards for `id_or_name`, if any.
+    pub(crate) fn active_generation(&self, id_or_name: &str) -> Option<(String, u64)> {
+        let guard = lock_unpoisoned(&self.state);
+        let canonical_id = resolve_id_locked(&guard, id_or_name);
+        let generation = guard
+            .active_forwards
+            .get(&canonical_id)?
+            .first()?
+            .generation;
+        Some((canonical_id, generation))
+    }
+
+    /// Like [`Self::release_container_forwards_async`] for an already-canonical id, but only when
+    /// its live forwards still come from `generation`, so listeners bound by a concurrent restart
+    /// survive a cleanup decided from an older container state.
+    pub(crate) async fn release_generation(
+        &self,
+        canonical_id: &str,
+        generation: u64,
+        forget: bool,
+    ) {
+        let bindings = {
+            let mut guard = lock_unpoisoned(&self.state);
+            let current = guard
                 .active_forwards
-                .remove(&canonical_id)
-                .unwrap_or_default();
-            if forget {
-                guard.known_ids.remove(&canonical_id);
-                guard.pending_ports.remove(&canonical_id);
-                guard.aliases.retain(|_, v| v != &canonical_id);
+                .get(canonical_id)
+                .and_then(|list| list.first())
+                .map(|b| b.generation);
+            if current != Some(generation) {
+                return;
             }
-            removed
+            take_forwards_locked(&mut guard, canonical_id, forget)
         };
         abort_and_join_bindings(bindings).await;
     }
@@ -327,6 +370,23 @@ impl PortForwardRegistry {
             .map(|list| list.iter().map(PortBinding::to_active).collect())
             .unwrap_or_default()
     }
+}
+
+fn take_forwards_locked(
+    guard: &mut RegistryState,
+    canonical_id: &str,
+    forget: bool,
+) -> Vec<PortBinding> {
+    let removed = guard
+        .active_forwards
+        .remove(canonical_id)
+        .unwrap_or_default();
+    if forget {
+        guard.known_ids.remove(canonical_id);
+        guard.pending_ports.remove(canonical_id);
+        guard.aliases.retain(|_, v| v != canonical_id);
+    }
+    removed
 }
 
 struct PlannedPortForward {
@@ -827,6 +887,45 @@ mod tests {
         assert!(TcpStream::connect(("127.0.0.1", bound_port2))
             .await
             .is_err());
+    }
+
+    #[tokio::test]
+    async fn release_generation_spares_forwards_rebound_by_a_later_activation() {
+        let full_id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let inspect = json!({
+            "Id": full_id,
+            "Name": "/svc",
+            "NetworkSettings": {
+                "Ports": { "8080/tcp": [{ "HostIp": "127.0.0.1", "HostPort": "43210" }] }
+            }
+        });
+        let tunnel: Arc<dyn SandboxTunnelPort> = Arc::new(MockTcpTunnelPort {
+            expected_guest_port: 43210,
+            half_close_mode: false,
+        });
+        let reg = PortForwardRegistry::new();
+        let sbx_id = SandboxId::new("sbx-generation");
+        reg.activate_container_forwards(Arc::clone(&tunnel), &sbx_id, full_id, &inspect)
+            .await
+            .unwrap();
+        let (canonical_id, old_generation) = reg.active_generation("svc").unwrap();
+        assert_eq!(canonical_id, full_id);
+
+        // A restart rebinds before a cleanup decided from the old state lands.
+        reg.activate_container_forwards(tunnel, &sbx_id, full_id, &inspect)
+            .await
+            .unwrap();
+        reg.release_generation(full_id, old_generation, true).await;
+        assert_eq!(reg.snapshot_for_container("svc").len(), 1);
+
+        let (_, current) = reg.active_generation(full_id).unwrap();
+        assert_eq!(
+            reg.active_generations(),
+            vec![(full_id.to_owned(), current)]
+        );
+        reg.release_generation(full_id, current, true).await;
+        assert!(reg.snapshot_for_container(full_id).is_empty());
+        assert_eq!(reg.resolve_id("svc"), "svc");
     }
 
     #[tokio::test]
