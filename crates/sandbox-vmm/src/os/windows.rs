@@ -657,6 +657,16 @@ fn create_owner_only_named_pipe_raw(
         ))
     })?;
 
+    // Windows ignores `sa` for non-first instances: the pipe keeps the descriptor of whoever
+    // created its first instance. Re-read the live descriptor so a squatted name fails closed.
+    let (owner, dacl) = inspect_raw_handle_owner_and_dacl(handle.as_raw())?;
+    if owner != user_sid {
+        return Err(SandboxError::PolicyViolation(format!(
+            "Named Pipe '{pipe_path}' is owned by '{owner}', not the current user '{user_sid}'"
+        )));
+    }
+    validate_owner_only_dacl(&dacl, &user_sid, true, &pipe_path)?;
+
     Ok((handle, pipe_path))
 }
 
@@ -942,14 +952,20 @@ fn create_owner_only_dir_inner(path: &Path, exclusive: bool) -> Result<(), Sandb
 }
 
 fn inspect_raw_handle_sddl(raw_handle: HANDLE) -> Result<String, SandboxError> {
+    inspect_raw_handle_owner_and_dacl(raw_handle).map(|(_, dacl)| dacl)
+}
+
+fn inspect_raw_handle_owner_and_dacl(raw_handle: HANDLE) -> Result<(String, String), SandboxError> {
+    let mut owner_sid: PSID = ptr::null_mut();
     let mut raw_sd: PSECURITY_DESCRIPTOR = ptr::null_mut();
-    // SAFETY: `raw_handle` is an open Win32 kernel handle; `GetSecurityInfo` allocates `raw_sd` via `LocalAlloc`.
+    // SAFETY: `raw_handle` is an open Win32 kernel handle; `GetSecurityInfo` allocates `raw_sd`
+    // via `LocalAlloc` and `owner_sid` points into it.
     let status = unsafe {
         GetSecurityInfo(
             raw_handle,
             SE_KERNEL_OBJECT,
-            DACL_SECURITY_INFORMATION,
-            ptr::null_mut(),
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+            &mut owner_sid,
             ptr::null_mut(),
             ptr::null_mut(),
             ptr::null_mut(),
@@ -957,13 +973,13 @@ fn inspect_raw_handle_sddl(raw_handle: HANDLE) -> Result<String, SandboxError> {
         )
     };
     if status != 0 {
-        return Err(SandboxError::Internal(format!(
+        return Err(SandboxError::PolicyViolation(format!(
             "GetSecurityInfo failed: {}",
             io::Error::from_raw_os_error(status as i32)
         )));
     }
     let _sd_guard = LocalAllocGuard(raw_sd);
-    sd_to_dacl_sddl(raw_sd)
+    Ok((sid_to_string(owner_sid)?, sd_to_dacl_sddl(raw_sd)?))
 }
 
 fn inspect_object_sddl(handle: &OwnedHandle) -> Result<String, SandboxError> {
@@ -1615,7 +1631,29 @@ mod tests {
         ));
 
         let weak_name = unique_pipe_name("weak-wd");
-        let pipe_path = format!(r"\\.\pipe\{weak_name}");
+        let _weak_pipe = create_world_allow_test_pipe(&weak_name, 1);
+
+        assert!(matches!(
+            verify_non_owner_named_pipe_denied(&weak_name),
+            Err(SandboxError::PolicyViolation(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn non_first_instance_refuses_to_join_squatted_permissive_pipe() {
+        let pipe_name = unique_pipe_name("squat");
+        let _squatter = create_world_allow_test_pipe(&pipe_name, PIPE_UNLIMITED_INSTANCES);
+
+        // Windows applies the squatter's world-allow descriptor to every later instance.
+        assert!(matches!(
+            create_owner_only_async_named_pipe(&pipe_name, false),
+            Err(SandboxError::PolicyViolation(_))
+        ));
+        assert!(create_owner_only_async_named_pipe(&pipe_name, true).is_err());
+    }
+
+    fn create_world_allow_test_pipe(pipe_name: &str, max_instances: u32) -> OwnedHandle {
+        let pipe_path = format!(r"\\.\pipe\{pipe_name}");
         let wide_path = to_wide_null(OsStr::new(&pipe_path)).expect("wide pipe path");
         let sd = sddl_to_security_descriptor("D:P(A;;GA;;;WD)").expect("world-allow SDDL");
         let sa = SECURITY_ATTRIBUTES {
@@ -1627,20 +1665,15 @@ mod tests {
         let raw = unsafe {
             CreateNamedPipeW(
                 wide_path.as_ptr(),
-                PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE | FILE_FLAG_OVERLAPPED,
                 PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-                1,
+                max_instances,
                 PIPE_BUFFER_BYTES,
                 PIPE_BUFFER_BYTES,
                 0,
                 &sa,
             )
         };
-        let _weak_pipe = OwnedHandle::from_raw(raw).expect("create weak test pipe");
-
-        assert!(matches!(
-            verify_non_owner_named_pipe_denied(&weak_name),
-            Err(SandboxError::PolicyViolation(_))
-        ));
+        OwnedHandle::from_raw(raw).expect("create world-allow test pipe")
     }
 }
