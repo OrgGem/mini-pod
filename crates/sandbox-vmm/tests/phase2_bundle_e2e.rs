@@ -79,6 +79,16 @@ fn discover_phase2_artifacts(test_name: &str) -> Option<(PathBuf, PathBuf, Bundl
     Some((x86_64_dir, aarch64_dir, verifier))
 }
 
+/// A failed install may leave only its persistent `.install-<bundle_id>` lock file behind.
+fn only_install_lock_left(dir: &Path) -> bool {
+    fs::read_dir(dir).unwrap().all(|e| {
+        e.unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".install-")
+    })
+}
+
 fn sha256_file(path: &Path) -> [u8; 32] {
     let mut file = File::open(path).expect("open file for SHA-256");
     let (digest, _) = sha256_reader(&mut file).expect("compute SHA-256");
@@ -136,9 +146,8 @@ fn bundle_tamper_and_rogue_dll_are_rejected_before_install() {
         matches!(tamper_err, Err(SandboxError::PolicyViolation(_))),
         "tampered base.qcow2 must be rejected with PolicyViolation, got {tamper_err:?}"
     );
-    assert_eq!(
-        fs::read_dir(&install_a).unwrap().count(),
-        0,
+    assert!(
+        only_install_lock_left(&install_a),
         "failed tampered install must not leave target bundle or staging dirs behind"
     );
 
@@ -155,9 +164,8 @@ fn bundle_tamper_and_rogue_dll_are_rejected_before_install() {
         matches!(rogue_err, Err(SandboxError::PolicyViolation(_))),
         "undeclared version.dll must be rejected with PolicyViolation, got {rogue_err:?}"
     );
-    assert_eq!(
-        fs::read_dir(&install_b).unwrap().count(),
-        0,
+    assert!(
+        only_install_lock_left(&install_b),
         "failed undeclared-file install must not leave target bundle or staging dirs behind"
     );
 }

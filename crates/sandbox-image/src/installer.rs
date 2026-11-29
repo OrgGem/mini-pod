@@ -109,6 +109,15 @@ fn install_bundle_atomic_inner(
 
     ensure_clean_parent_dir(install_parent_dir)?;
 
+    // Staging dirs are created outside the swap lock (readers hold it across VM lifetimes), so a
+    // separate install lock is what proves every other `.staging-*` dir of this bundle is orphaned.
+    let _install_lock = lock_bundle_install(install_parent_dir, &manifest.bundle_id)?;
+    let intent_path = install_parent_dir.join(format!(".promote-{}.v1", manifest.bundle_id));
+    if !path_exists_no_follow(&intent_path)? {
+        // An interrupted promotion may still need its staging dir; recovery removes it instead.
+        sweep_orphan_temp_dirs(install_parent_dir, "staging", &manifest.bundle_id);
+    }
+
     let staging_dir = create_unique_temp_dir(install_parent_dir, "staging", &manifest.bundle_id)?;
     let mut staging_guard = TempDirGuard::new(staging_dir.clone());
 
@@ -666,7 +675,7 @@ fn atomic_swap_dir(
     if path_exists_no_follow(&intent_path)? {
         recover_promotion_under_exclusive_lock(target_dir, &intent_path, verifier)?;
     }
-    sweep_stale_backup_dirs(parent, bundle_id);
+    sweep_orphan_temp_dirs(parent, "backup", bundle_id);
 
     match fs::symlink_metadata(target_dir) {
         Err(err) if err.kind() == ErrorKind::NotFound => {
@@ -746,8 +755,26 @@ fn path_exists_no_follow(path: &Path) -> Result<bool, SandboxError> {
     }
 }
 
-fn sweep_stale_backup_dirs(parent: &Path, bundle_id: &str) {
-    let prefix = format!(".backup-{bundle_id}-");
+/// Holds `<parent>/.install-<bundle_id>` exclusively for a whole install. The OS releases it when
+/// the holder dies, so a crashed install never wedges later ones.
+fn lock_bundle_install(parent: &Path, bundle_id: &str) -> Result<File, SandboxError> {
+    let lock_path = parent.join(format!(".install-{bundle_id}"));
+    let file = open_bundle_lock_file(&lock_path, true)?.ok_or_else(|| {
+        SandboxError::Internal(format!(
+            "bundle install lock '{}' unexpectedly missing after create",
+            lock_path.display()
+        ))
+    })?;
+    file.lock()
+        .map_err(|err| map_fs_error(&lock_path, "acquire bundle install lock", err))?;
+    Ok(file)
+}
+
+/// Removes `.<kind>-<bundle_id>-<pid>-<seq>` dirs left by crashed installs. The suffix must match
+/// [`next_temp_suffix`] exactly so bundle `a` never sweeps the temp dirs of bundle `a-1`. Callers
+/// must hold the lock that rules out a live owner (install lock for staging, swap lock for backup).
+fn sweep_orphan_temp_dirs(parent: &Path, kind: &str, bundle_id: &str) {
+    let prefix = format!(".{kind}-{bundle_id}-");
     let Ok(entries) = fs::read_dir(parent) else {
         return;
     };
@@ -755,7 +782,7 @@ fn sweep_stale_backup_dirs(parent: &Path, bundle_id: &str) {
         let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
             continue;
         };
-        if !name.starts_with(&prefix) {
+        if !name.strip_prefix(&prefix).is_some_and(is_temp_suffix) {
             continue;
         }
         let path = entry.path();
@@ -765,6 +792,13 @@ fn sweep_stale_backup_dirs(parent: &Path, bundle_id: &str) {
             }
         }
     }
+}
+
+fn is_temp_suffix(suffix: &str) -> bool {
+    let all_digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    suffix
+        .split_once('-')
+        .is_some_and(|(pid, seq)| all_digits(pid) && all_digits(seq))
 }
 
 fn bundle_parent_and_name(target_dir: &Path) -> Option<(PathBuf, &str)> {
@@ -1310,6 +1344,7 @@ mod tests {
         assert_eq!(
             leftover_entries,
             vec![
+                ".install-minipod-mvp-x86_64".to_owned(),
                 ".lock-minipod-mvp-x86_64".to_owned(),
                 "minipod-mvp-x86_64".to_owned(),
             ]
@@ -1359,14 +1394,78 @@ mod tests {
             Err(SandboxError::PolicyViolation(_))
         ));
         assert!(!clean_root.join("tamper-bundle").exists());
-        let staging_leftovers: Vec<_> = fs::read_dir(&clean_root)
+        let leftovers: Vec<String> = fs::read_dir(&clean_root)
             .unwrap()
-            .filter_map(Result::ok)
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
-        assert!(
-            staging_leftovers.is_empty(),
+        assert_eq!(
+            leftovers,
+            vec![".install-tamper-bundle".to_owned()],
             "failed install must leave zero staging dirs"
         );
+    }
+
+    #[test]
+    fn install_sweeps_orphaned_staging_dirs_but_never_a_live_or_foreign_one() {
+        let tmp = TestTempDir::new("orphan-staging");
+        let src = tmp.path().join("src");
+        let install_root = tmp.path().join("installed");
+        fs::create_dir_all(&src).unwrap();
+        fs::create_dir_all(&install_root).unwrap();
+
+        let secret = [0x35u8; 32];
+        let verifier = BundleVerifier::with_public_key(public_key_from_secret(&secret)).unwrap();
+        let bundle_id = "orphan-bundle";
+        write_signed_bundle(
+            &src,
+            bundle_id,
+            &secret,
+            &[
+                ("boot/vmlinuz", ArtifactRole::Kernel, b"k"),
+                ("boot/initrd.img", ArtifactRole::Initrd, b"i"),
+                ("images/base.qcow2", ArtifactRole::BaseRootfsQcow2, b"r"),
+            ],
+        );
+
+        // A staging dir owned by an installer that still holds the install lock must survive.
+        let live_staging = install_root.join(format!(".staging-{bundle_id}-4242-7"));
+        fs::create_dir_all(live_staging.join("boot")).unwrap();
+        fs::write(live_staging.join("boot/vmlinuz"), b"half-copied").unwrap();
+        let other_installer = lock_bundle_install(&install_root, bundle_id).unwrap();
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let (src_t, root_t, verifier_t) = (src.clone(), install_root.clone(), verifier.clone());
+        let installer = thread::spawn(move || {
+            let res = install_bundle_atomic(&src_t, &root_t, &verifier_t);
+            done_tx.send(()).unwrap();
+            res
+        });
+        assert!(
+            done_rx.recv_timeout(Duration::from_millis(300)).is_err(),
+            "install must wait for the other installer"
+        );
+        assert!(live_staging.exists(), "live staging dir must not be swept");
+
+        // Once that installer is gone (crash releases its lock), its staging dir is an orphan.
+        let foreign = install_root.join(format!(".staging-{bundle_id}-9-1-2"));
+        let unrelated = install_root.join(format!(".staging-{bundle_id}-notes"));
+        fs::create_dir_all(&foreign).unwrap();
+        fs::create_dir_all(&unrelated).unwrap();
+        drop(other_installer);
+        installer
+            .join()
+            .unwrap()
+            .expect("install after lock release");
+
+        assert!(!live_staging.exists(), "orphaned staging dir must be swept");
+        assert!(
+            foreign.exists(),
+            "bundle '{bundle_id}-9' staging must not be swept"
+        );
+        assert!(
+            unrelated.exists(),
+            "non-temp-suffix entries must not be swept"
+        );
+        verify_installed_bundle(&install_root.join(bundle_id), &verifier).unwrap();
     }
 
     #[test]
