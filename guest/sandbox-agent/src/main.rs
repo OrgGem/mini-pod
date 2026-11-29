@@ -1793,6 +1793,61 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn exec_exit_is_reported_when_a_survivor_holds_stdin_without_reading() {
+        let (mut host_rx, mut host_tx, agent) = start_test_session();
+        // The background sleep keeps stdin open but never reads it. The leader lingers long enough
+        // for the stdin pump to fill the pipe, then exits with its output pipes closed.
+        send_message(
+            &mut host_tx,
+            StreamId(40),
+            &guest_exec_start(shell_cmd(
+                "exec 3<&0; sleep 30 <&3 3<&- >/dev/null 2>&1 & sleep 0.5; exit 0",
+            )),
+        )
+        .unwrap();
+        let chunk = vec![b'x'; 32 * 1024];
+        for _ in 0..32 {
+            send_message(
+                &mut host_tx,
+                StreamId(40),
+                &Message::StreamData {
+                    channel: StreamChannel::Stdin,
+                    eof: false,
+                    data: chunk.clone(),
+                },
+            )
+            .unwrap();
+        }
+
+        let (done_tx, done_rx) = mpsc::channel();
+        thread::spawn(move || {
+            let exit = loop {
+                let frame = read_frame(&mut host_rx).unwrap();
+                match frame.decode_message().unwrap() {
+                    Message::StreamCredit { .. } | Message::StreamData { .. } => {}
+                    msg @ Message::ExecExit { .. } => break msg,
+                    other => panic!("unexpected frame during exec: {other:?}"),
+                }
+            };
+            let _ = done_tx.send((exit, host_rx));
+        });
+        let (exit, host_rx) = done_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("ExecExit must not wait on a stdin write that nobody drains");
+        assert!(matches!(
+            exit,
+            Message::ExecExit {
+                code: Some(0),
+                timed_out: false,
+                ..
+            }
+        ));
+
+        shutdown_test_session(host_rx, host_tx, agent);
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn unix_process_group_kill_terminates_orphan_grandchild() {
         let tmp = TestTempDir::new("pgid-kill");
         let pid_file = tmp.path().join("grandchild.pid");

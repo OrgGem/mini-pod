@@ -2,8 +2,9 @@
 //! forwarding, incremental output budget capping, strict deadlines, and process-group kill.
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::{self, Read, Write};
+use std::io::{self, Read};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -590,8 +591,10 @@ fn supervise_spawned_unix(
     stderr_budget_bytes: u64,
 ) -> Result<(), sandbox_protocol::ProtocolError> {
     let control = &handle.control;
+    let stdin_stop = &AtomicBool::new(false);
     thread::scope(|s| {
-        let stdin_join = s.spawn(move || pump_stdin(child_stdin, stdin_rx, outbound, stream_id));
+        let stdin_join =
+            s.spawn(move || pump_stdin(child_stdin, stdin_rx, outbound, stream_id, stdin_stop));
         let stdout_join = s.spawn(move || {
             pump_output(
                 child_stdout,
@@ -625,6 +628,8 @@ fn supervise_spawned_unix(
         let _ = stdout_join.join();
         let _ = stderr_join.join();
         let _ = wait_join.join();
+        // A surviving process may hold stdin without reading it; release a stalled write.
+        stdin_stop.store(true, Ordering::Release);
         handle.close_stdin();
         let _ = stdin_join.join();
     });
@@ -649,8 +654,10 @@ fn supervise_spawned_non_unix(
     stderr_budget_bytes: u64,
 ) -> Result<(), sandbox_protocol::ProtocolError> {
     let control = &handle.control;
+    let stdin_stop = &AtomicBool::new(false);
     thread::scope(|s| {
-        let stdin_join = s.spawn(move || pump_stdin(child_stdin, stdin_rx, outbound, stream_id));
+        let stdin_join =
+            s.spawn(move || pump_stdin(child_stdin, stdin_rx, outbound, stream_id, stdin_stop));
         let stdout_join = s.spawn(move || {
             pump_output(
                 child_stdout,
@@ -703,6 +710,8 @@ fn supervise_spawned_non_unix(
         let _ = stdout_join.join();
         let _ = stderr_join.join();
         let _ = wait_join.join();
+        // A surviving process may hold stdin without reading it; release a stalled write.
+        stdin_stop.store(true, Ordering::Release);
         handle.close_stdin();
         let _ = stdin_join.join();
     });
@@ -804,11 +813,14 @@ fn emit_pre_spawn_failure(
     )
 }
 
+/// Forwards host stdin into the child's pipe until EOF, `Close`, or a broken pipe. `stop` is set
+/// once the exec leader and its output pipes are done so a stalled write cannot hang teardown.
 fn pump_stdin(
     mut pipe: Option<std::process::ChildStdin>,
     rx: mpsc::Receiver<StdinItem>,
     outbound: &OutboundQueue,
     stream_id: StreamId,
+    stop: &AtomicBool,
 ) {
     while let Ok(item) = rx.recv() {
         match item {
@@ -816,9 +828,7 @@ fn pump_stdin(
             StdinItem::Data { data, eof } => {
                 let len = data.len();
                 if let Some(ref mut stdin) = pipe {
-                    if !data.is_empty()
-                        && (stdin.write_all(&data).is_err() || stdin.flush().is_err())
-                    {
+                    if !data.is_empty() && !write_stdin_chunk(stdin, &data, stop) {
                         pipe = None;
                         break;
                     }
@@ -836,6 +846,23 @@ fn pump_stdin(
         }
     }
     drop(pipe);
+}
+
+#[cfg(unix)]
+fn write_stdin_chunk(stdin: &mut std::process::ChildStdin, data: &[u8], stop: &AtomicBool) -> bool {
+    supervisor_unix::write_stdin_until_stopped(stdin, data, stop)
+}
+
+// shortcut: non-Unix builds (host-side tests only) keep blocking stdin writes, so a stalled pipe can
+// still delay teardown there; port the non-blocking writer if the agent ever ships on non-Unix.
+#[cfg(not(unix))]
+fn write_stdin_chunk(
+    stdin: &mut std::process::ChildStdin,
+    data: &[u8],
+    _stop: &AtomicBool,
+) -> bool {
+    use std::io::Write;
+    stdin.write_all(data).is_ok() && stdin.flush().is_ok()
 }
 
 fn pump_output<R: Read>(

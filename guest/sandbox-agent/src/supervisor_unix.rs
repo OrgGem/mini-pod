@@ -18,6 +18,7 @@ use std::path::Path;
 #[cfg(target_os = "linux")]
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 #[cfg(target_os = "linux")]
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -296,6 +297,51 @@ fn is_pid_in_container_cgroup(pid: i32) -> bool {
         return false;
     };
     cg.contains("libpod-") || cg.contains("machine.slice") || cg.contains("/container")
+}
+
+/// How long a stalled stdin write sleeps between checks of its stop flag.
+const STDIN_STOP_POLL_MS: libc::c_int = 50;
+
+/// Writes all of `data` to an exec's stdin pipe in non-blocking mode, abandoning the write once
+/// `stop` is set so a pipe nobody drains (for example a background process that inherited stdin
+/// and outlived the exec leader) cannot block exec teardown. Returns `false` when the pipe is
+/// gone or the write was abandoned.
+#[allow(unsafe_code)]
+pub(crate) fn write_stdin_until_stopped(
+    stdin: &mut std::process::ChildStdin,
+    mut data: &[u8],
+    stop: &AtomicBool,
+) -> bool {
+    use std::io::Write;
+
+    let fd = stdin.as_raw_fd();
+    // SAFETY: `F_GETFL`/`F_SETFL` on the descriptor owned by `stdin` only toggle `O_NONBLOCK`.
+    let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
+    if flags >= 0 && flags & libc::O_NONBLOCK == 0 {
+        // A failure here leaves the pipe blocking, which only loses the early-abandon behaviour.
+        let _ = unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) };
+    }
+    while !data.is_empty() {
+        match stdin.write(data) {
+            Ok(0) => return false,
+            Ok(n) => data = &data[n..],
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => {}
+            Err(err) if err.kind() == io::ErrorKind::WouldBlock => {
+                if stop.load(AtomicOrdering::Acquire) {
+                    return false;
+                }
+                let mut pfd = libc::pollfd {
+                    fd,
+                    events: libc::POLLOUT,
+                    revents: 0,
+                };
+                // SAFETY: polls the single descriptor owned by `stdin` for writability.
+                unsafe { libc::poll(&mut pfd, 1, STDIN_STOP_POLL_MS) };
+            }
+            Err(_) => return false,
+        }
+    }
+    true
 }
 
 #[cfg(unix)]
