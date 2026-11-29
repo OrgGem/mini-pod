@@ -5,6 +5,7 @@ use std::fmt;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use sandbox_core::{GuestArch, SandboxError, SandboxId, SandboxSpec};
 use sandbox_runtime::{BundleReadGuard, DiskOverlayPort, PreparedOverlay};
@@ -12,6 +13,7 @@ use sandbox_runtime::{BundleReadGuard, DiskOverlayPort, PreparedOverlay};
 use crate::crypto::BundleVerifier;
 use crate::installer::{
     check_regular_file_path, map_fs_error, with_verified_installed_bundle_read_locked,
+    HashedBundleCache,
 };
 use crate::qcow2::{create_qcow2_overlay_atomic_with_runner, HelperCommandRunner};
 
@@ -23,6 +25,7 @@ pub struct BundleOverlayStore {
     verifier: BundleVerifier,
     qemu_img_bin: PathBuf,
     command_runner: Option<HelperCommandRunner>,
+    hashed: Arc<HashedBundleCache>,
 }
 
 impl fmt::Debug for BundleOverlayStore {
@@ -83,6 +86,7 @@ impl BundleOverlayStore {
             verifier,
             qemu_img_bin,
             command_runner,
+            hashed: Arc::default(),
         })
     }
 
@@ -119,6 +123,7 @@ impl DiskOverlayPort for BundleOverlayStore {
         let verifier = self.verifier.clone();
         let qemu_img_bin = self.qemu_img_bin.clone();
         let command_runner = self.command_runner.clone();
+        let hashed = Arc::clone(&self.hashed);
         let overlay_path = work_dir.join("overlay.qcow2");
         let virtual_disk_mb = spec.budget.virtual_disk_mb;
         let host_budget_bytes = u64::from(spec.budget.host_storage_budget_mb) * 1024 * 1024;
@@ -127,6 +132,7 @@ impl DiskOverlayPort for BundleOverlayStore {
             with_verified_installed_bundle_read_locked(
                 &bundle_dir,
                 &verifier,
+                Some(&hashed),
                 |installed, read_guard| {
                     installed
                         .manifest()

@@ -5,8 +5,9 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use sandbox_core::SandboxError;
 use sha2::{Digest, Sha256};
@@ -155,9 +156,76 @@ pub fn verify_installed_bundle(
     bundle_dir: &Path,
     verifier: &BundleVerifier,
 ) -> Result<InstalledBundle, SandboxError> {
-    with_verified_installed_bundle_read_locked(bundle_dir, verifier, |installed, _read_guard| {
-        Ok(installed)
-    })
+    with_verified_installed_bundle_read_locked(
+        bundle_dir,
+        verifier,
+        None,
+        |installed, _read_guard| Ok(installed),
+    )
+}
+
+/// Metadata that changes whenever an artifact is rewritten through normal file APIs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ArtifactStamp {
+    len: u64,
+    modified: Option<SystemTime>,
+    /// `(dev, ino, ctime, ctime_nsec)`: ctime cannot be set back by unprivileged processes.
+    #[cfg(unix)]
+    identity: (u64, u64, i64, i64),
+    #[cfg(windows)]
+    created: u64,
+}
+
+impl ArtifactStamp {
+    fn of(meta: &fs::Metadata) -> Self {
+        #[cfg(unix)]
+        use std::os::unix::fs::MetadataExt;
+        #[cfg(windows)]
+        use std::os::windows::fs::MetadataExt;
+        Self {
+            len: meta.len(),
+            modified: meta.modified().ok(),
+            #[cfg(unix)]
+            identity: (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec()),
+            #[cfg(windows)]
+            created: meta.creation_time(),
+        }
+    }
+}
+
+/// Last fully hashed state of one installed bundle, so repeated spawns skip re-hashing artifacts
+/// whose metadata is unchanged since a successful SHA-256 pass. Signature verification and the
+/// anti-tamper tree walk still run every time.
+// shortcut: trusts unchanged size/mtime (+ unix ctime/inode, Windows creation time) to skip SHA-256;
+// a same-user writer that restores timestamps (easy on Windows) evades it, drop the cache if
+// untrusted writers can reach the bundle dir. QEMU opens artifacts by path after verification
+// anyway, so per-spawn hashing never stopped such a writer.
+#[derive(Debug, Default)]
+pub(crate) struct HashedBundleCache {
+    last_hashed: Mutex<Option<(Vec<u8>, Vec<ArtifactStamp>)>>,
+    #[cfg(test)]
+    full_passes: AtomicU64,
+}
+
+impl HashedBundleCache {
+    fn is_current(&self, manifest_bytes: &[u8], stamps: &[ArtifactStamp]) -> bool {
+        let guard = self
+            .last_hashed
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        guard
+            .as_ref()
+            .is_some_and(|(manifest, cached)| manifest == manifest_bytes && cached == stamps)
+    }
+
+    fn record(&self, manifest_bytes: Vec<u8>, stamps: Vec<ArtifactStamp>) {
+        #[cfg(test)]
+        self.full_passes.fetch_add(1, Ordering::Relaxed);
+        *self
+            .last_hashed
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((manifest_bytes, stamps));
+    }
 }
 
 /// Acquires a shared OS lock on `<install_parent>/.lock-<bundle_id>` (healing any interrupted
@@ -167,6 +235,7 @@ pub fn verify_installed_bundle(
 pub(crate) fn with_verified_installed_bundle_read_locked<T, F>(
     bundle_dir: &Path,
     verifier: &BundleVerifier,
+    hashed: Option<&HashedBundleCache>,
     op: F,
 ) -> Result<T, SandboxError>
 where
@@ -175,6 +244,7 @@ where
     with_verified_installed_bundle_read_locked_inner(
         bundle_dir,
         verifier,
+        hashed,
         #[cfg(test)]
         None,
         op,
@@ -184,6 +254,7 @@ where
 fn with_verified_installed_bundle_read_locked_inner<T, F>(
     bundle_dir: &Path,
     verifier: &BundleVerifier,
+    hashed: Option<&HashedBundleCache>,
     #[cfg(test)] before_shared_lock_hook: Option<&mut dyn FnMut()>,
     op: F,
 ) -> Result<T, SandboxError>
@@ -196,13 +267,21 @@ where
         #[cfg(test)]
         before_shared_lock_hook,
     )?;
-    let installed = verify_installed_bundle_once(bundle_dir, verifier)?;
+    let installed = verify_installed_bundle_once_cached(bundle_dir, verifier, hashed)?;
     op(installed, read_guard)
 }
 
 fn verify_installed_bundle_once(
     bundle_dir: &Path,
     verifier: &BundleVerifier,
+) -> Result<InstalledBundle, SandboxError> {
+    verify_installed_bundle_once_cached(bundle_dir, verifier, None)
+}
+
+fn verify_installed_bundle_once_cached(
+    bundle_dir: &Path,
+    verifier: &BundleVerifier,
+    hashed: Option<&HashedBundleCache>,
 ) -> Result<InstalledBundle, SandboxError> {
     check_dir_path(bundle_dir)?;
 
@@ -214,6 +293,7 @@ fn verify_installed_bundle_once(
     let declared: BTreeSet<&str> = manifest.entries.iter().map(|e| e.rel_path.as_str()).collect();
     validate_bundle_tree(bundle_dir, &declared)?;
 
+    let mut stamps = Vec::with_capacity(manifest.entries.len());
     for entry in &manifest.entries {
         let entry_path = rel_path_to_host(bundle_dir, &entry.rel_path);
         let meta = check_regular_file_path(&entry_path, true)?;
@@ -225,6 +305,17 @@ fn verify_installed_bundle_once(
                 meta.len()
             )));
         }
+        stamps.push(ArtifactStamp::of(&meta));
+    }
+    if hashed.is_some_and(|cache| cache.is_current(&manifest_bytes, &stamps)) {
+        return Ok(InstalledBundle {
+            root_dir: bundle_dir.to_path_buf(),
+            manifest,
+        });
+    }
+
+    for entry in &manifest.entries {
+        let entry_path = rel_path_to_host(bundle_dir, &entry.rel_path);
         let mut file = File::open(&entry_path)
             .map_err(|err| map_fs_error(&entry_path, "open bundle artifact for verification", err))?;
         let open_meta = file
@@ -245,6 +336,9 @@ fn verify_installed_bundle_once(
         }
     }
 
+    if let Some(cache) = hashed {
+        cache.record(manifest_bytes, stamps);
+    }
     Ok(InstalledBundle {
         root_dir: bundle_dir.to_path_buf(),
         manifest,
@@ -1406,6 +1500,58 @@ mod tests {
     }
 
     #[test]
+    fn hashed_cache_skips_rehash_only_while_artifacts_are_unchanged() {
+        let tmp = TestTempDir::new("hashed-cache");
+        let src = tmp.path().join("src");
+        let install_root = tmp.path().join("installed");
+        fs::create_dir_all(&src).unwrap();
+
+        let secret = [0x36u8; 32];
+        let verifier = BundleVerifier::with_public_key(public_key_from_secret(&secret)).unwrap();
+        write_signed_bundle(
+            &src,
+            "cached-bundle",
+            &secret,
+            &[
+                ("boot/vmlinuz", ArtifactRole::Kernel, b"kernel-good"),
+                ("boot/initrd.img", ArtifactRole::Initrd, b"i"),
+                ("images/base.qcow2", ArtifactRole::BaseRootfsQcow2, b"r"),
+            ],
+        );
+        let installed = install_bundle_atomic(&src, &install_root, &verifier).unwrap();
+        let cache = HashedBundleCache::default();
+        let verify = || {
+            with_verified_installed_bundle_read_locked(
+                installed.root_dir(),
+                &verifier,
+                Some(&cache),
+                |bundle, _guard| Ok(bundle),
+            )
+        };
+        let full_passes = || cache.full_passes.load(Ordering::Relaxed);
+
+        verify().unwrap();
+        assert_eq!(full_passes(), 1, "first spawn hashes the bundle");
+        verify().unwrap();
+        assert_eq!(full_passes(), 1, "unchanged bundle must not be re-hashed");
+
+        // A normal same-size rewrite changes the stamp, so tampering is still caught.
+        let kernel = installed.kernel_path();
+        let original_mtime = fs::metadata(&kernel).unwrap().modified().unwrap();
+        fs::write(&kernel, b"kernel-evil").unwrap();
+        File::options()
+            .write(true)
+            .open(&kernel)
+            .unwrap()
+            .set_modified(original_mtime + Duration::from_secs(5))
+            .unwrap();
+        assert!(
+            matches!(verify(), Err(SandboxError::PolicyViolation(_))),
+            "changed stamp must force a re-hash that catches the tampering"
+        );
+    }
+
+    #[test]
     fn install_sweeps_orphaned_staging_dirs_but_never_a_live_or_foreign_one() {
         let tmp = TestTempDir::new("orphan-staging");
         let src = tmp.path().join("src");
@@ -1769,6 +1915,7 @@ mod tests {
             let res = with_verified_installed_bundle_read_locked_inner(
                 &reader_dir,
                 &reader_verifier,
+                None,
                 Some(&mut on_before_lock),
                 |bundle, _guard| Ok(bundle),
             );
@@ -1922,6 +2069,7 @@ mod tests {
         let guard = with_verified_installed_bundle_read_locked(
             &target_dir,
             &verifier,
+            None,
             |_installed, read_guard| Ok(read_guard),
         )
         .expect("verified preexisting bundle")
@@ -2126,6 +2274,7 @@ mod tests {
         let guard = with_verified_installed_bundle_read_locked(
             &target_dir,
             &verifier,
+            None,
             |_installed, read_guard| Ok(read_guard),
         )
         .unwrap()
