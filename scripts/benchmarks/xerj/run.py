@@ -145,12 +145,13 @@ class MemoryCounters(ctypes.Structure):
         "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage", "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage", "PrivateUsage"]]
 
 
-def monitor_host(pid, directory, output, stopped):
+def monitor_host(pid, directory, output, stopped, profiling=False):
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     psapi = ctypes.WinDLL("psapi", use_last_error=True)
     kernel.OpenProcess.argtypes = [ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong]
     kernel.OpenProcess.restype = ctypes.c_void_p
     kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel.GetProcessTimes.argtypes = [ctypes.c_void_p] + [ctypes.POINTER(ctypes.c_ulonglong)] * 4
     psapi.GetProcessMemoryInfo.argtypes = [ctypes.c_void_p, ctypes.POINTER(MemoryCounters), ctypes.c_ulong]
     kernel.GetCompressedFileSizeW.argtypes = [ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_ulong)]
     kernel.GetCompressedFileSizeW.restype = ctypes.c_ulong
@@ -161,7 +162,7 @@ def monitor_host(pid, directory, output, stopped):
     try:
         with output.open("w", newline="", encoding="utf-8") as file:
             writer = csv.writer(file, delimiter="\t")
-            writer.writerow(["elapsed_ms", "qemu_rss_bytes", "qemu_peak_rss_bytes", "qemu_private_bytes", "sandbox_allocated_bytes"])
+            writer.writerow(["elapsed_ms", "qemu_rss_bytes", "qemu_peak_rss_bytes", "qemu_private_bytes", "sandbox_allocated_bytes", "utc_ns", "qemu_cpu_ms", "qemu_page_faults"])
             while not stopped.is_set():
                 counters = MemoryCounters()
                 counters.cb = ctypes.sizeof(counters)
@@ -182,10 +183,14 @@ def monitor_host(pid, directory, output, stopped):
                     if low == 0xFFFFFFFF and ctypes.get_last_error():
                         raise OSError(f"Cannot measure {path}: {ctypes.WinError(ctypes.get_last_error())}")
                     allocated += (high.value << 32) | low
+                process_times = [ctypes.c_ulonglong() for _ in range(4)]
+                if not kernel.GetProcessTimes(handle, *(ctypes.byref(t) for t in process_times)):
+                    raise ctypes.WinError(ctypes.get_last_error())
                 writer.writerow([round((time.perf_counter() - started) * 1000, 3), counters.WorkingSetSize,
-                                 counters.PeakWorkingSetSize, counters.PrivateUsage, allocated])
+                                 counters.PeakWorkingSetSize, counters.PrivateUsage, allocated, time.time_ns(),
+                                 (process_times[2].value + process_times[3].value) / 10000, counters.PageFaultCount])
                 file.flush()
-                stopped.wait(0.5)
+                stopped.wait(0.1 if profiling else 0.5)
     finally:
         kernel.CloseHandle(handle)
 
@@ -220,7 +225,11 @@ def qemu_child(daemon_pid, profile):
     return data
 
 
-def run(runs, ram, profile="default"):
+def run(runs, ram, profile="default", profiling="off", server_workers=0):
+    if profiling not in {"off", "http", "counters", "no-cache"}:
+        raise ValueError("Unknown profiling mode")
+    if not 0 <= server_workers <= 64:
+        raise ValueError("Server workers must be 0 (default) or 1..64")
     if os.name != "nt":
         raise RuntimeError("This spike's host sampler requires Windows")
     manifest = json.loads((CACHE / "corpus-manifest.json").read_text(encoding="utf-8"))
@@ -272,6 +281,8 @@ def run(runs, ram, profile="default"):
                 "host_cpu": json.loads(execute(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors | ConvertTo-Json -Compress"]).stdout),
                 "host_revision": execute(["git", "rev-parse", "HEAD"]).stdout.strip(),
                 "cpu_profile": profile, "qemu_cpu_model": CPU_MODELS[profile], "cpu_build": cpu_build,
+                "profiling": profiling,
+                "server_workers": server_workers,
                 "daemon_sha256": sha(daemon_binary.read_bytes()),
                 "ram_mib": ram, "vcpus": 1, "host_rss_budget_mib": 2048, "network": "isolated", "acceleration": "software",
                 "state_directory": str(state.relative_to(ROOT)),
@@ -320,7 +331,7 @@ def run(runs, ram, profile="default"):
                 write_json(run_dir / "guest-cpu.json", cpu_info)
                 def sample():
                     try:
-                        monitor_host(child["ProcessId"], state / "sandboxes" / sid, run_dir / "host-memory.tsv", stopped)
+                        monitor_host(child["ProcessId"], state / "sandboxes" / sid, run_dir / "host-memory.tsv", stopped, profiling != "off")
                     except Exception as error:
                         monitor_errors.append(str(error))
                 monitor = threading.Thread(target=sample)
@@ -343,15 +354,29 @@ def run(runs, ram, profile="default"):
                 write_json(run_dir / "guest-sha256.json", guest_digest)
                 if guest_digest.get("exit_code") != 0 or guest_digest.get("stdout", "").split()[0] != metadata["xerj_sha256"]:
                     raise RuntimeError("Guest binary checksum mismatch")
+                def clock_probe(label):
+                    samples = []
+                    for _ in range(3):
+                        before_ns = time.time_ns()
+                        value = json.loads(cli("exec", sid, "--deadline-secs", "15", "--", "/workspace/spike/guest-bench", "--clock").stdout)
+                        after_ns = time.time_ns()
+                        if value.get("exit_code") != 0:
+                            raise RuntimeError("Guest clock calibration failed")
+                        samples.append({"host_before_ns": before_ns, "guest_ns": int(value["stdout"]), "host_after_ns": after_ns})
+                    write_json(run_dir / f"clock-{label}.json", samples)
+                if profiling != "off":
+                    clock_probe("before")
                 print(f"run {number}: measuring offline index and queries", flush=True)
                 started = time.perf_counter()
                 measured = cli("exec", sid, "--deadline-secs", "2400", "--stdout-budget-bytes", "1048576",
-                               "--stderr-budget-bytes", "1048576", "--", "/workspace/spike/guest-bench", "/workspace/spike", timeout=2460, check=False)
+                               "--stderr-budget-bytes", "1048576", "--", "/workspace/spike/guest-bench", "/workspace/spike", profiling, str(server_workers), timeout=2460, check=False)
                 record["guest_exec_wall_ms"] = (time.perf_counter() - started) * 1000
                 record["cli_exit_code"] = measured.returncode
                 (run_dir / "exec.stdout").write_text(measured.stdout, encoding="utf-8")
                 (run_dir / "exec.stderr").write_text(measured.stderr, encoding="utf-8")
                 record["exec"] = json.loads(measured.stdout) if measured.stdout.strip() else {}
+                if profiling != "off":
+                    clock_probe("after")
                 cli("copy-out", sid, "/workspace/spike/results", run_dir / "guest", timeout=180)
                 if measured.returncode or record["exec"].get("exit_code") != 0:
                     raise RuntimeError(f"guest measurement failed: {record['exec']}")
@@ -395,9 +420,11 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--ram-mib", type=int, default=1024)
     parser.add_argument("--cpu-profile", choices=CPU_MODELS, default="default")
+    parser.add_argument("--profiling", choices=["off", "http", "counters", "no-cache"], default="off")
+    parser.add_argument("--server-workers", type=int, default=0, help="0 keeps Xerj's default; otherwise set only the server Tokio pool (1..64)")
     parser.add_argument("--search-profile", choices=["baseline", "message-and", "message-boost", "message-filter", "message-rrf", "message-filter-topk", "message-index-topk", "message-mapped-topk"], default="baseline",
                         help="Request profile written by prepare; run uses the prepared manifest")
     args = parser.parse_args()
     if not 1 <= args.runs <= 5 or not 256 <= args.ram_mib <= 1024:
         parser.error("runs must be 1..5 and RAM 256..1024 MiB")
-    prepare(args.search_profile) if args.action == "prepare" else run(args.runs, args.ram_mib, args.cpu_profile)
+    prepare(args.search_profile) if args.action == "prepare" else run(args.runs, args.ram_mib, args.cpu_profile, args.profiling, args.server_workers)

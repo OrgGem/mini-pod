@@ -1,5 +1,8 @@
 # Xerj BM25 / Nehalem-v1: lượt đầu và warm outlier — 2026-11-29
 
+Follow-up: [profiling, worker-count benchmark and bundle qualification](xerj-bm25-tcg-profiling-windows-x86_64.md).
+The measurements below remain the earlier latency experiment.
+
 **Giữ được chất lượng, nhưng chưa tìm được tối ưu query đủ tốt để tích hợp.**
 Sáu VM A/B mới giữ nguyên top 5/điểm ở toàn bộ 1.728 response. Ứng viên B có
 trung vị p95 lượt đầu 415,96 ms so với A 279,63 ms; warm p95 24,08 ms so với

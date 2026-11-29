@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
+mod profile;
 
 const RESPONSE_CAP: u64 = 4 * 1024 * 1024;
 const PHASES: &[&str] = &[
@@ -201,7 +202,7 @@ fn probe_index(root: &Path, label: &str, worker: &AtomicU32, probes: &mut File) 
     )
 }
 
-fn run(root: &Path) -> io::Result<()> {
+fn run(root: &Path, profiling: &str, server_workers: u32) -> io::Result<()> {
     for name in ["results", "home", "tmp"] {
         fs::create_dir_all(root.join(name))?;
     }
@@ -220,9 +221,26 @@ fn run(root: &Path) -> io::Result<()> {
             fs::read(format!("/proc/{file}"))?,
         )?;
     }
+    let mut profiling_files = if profiling != "off" {
+        profile::setup(&result_dir, profiling != "http")?;
+        let mut table = File::create(result_dir.join("profile.tsv"))?;
+        writeln!(table, "label\tutc_ns\telapsed_ms\tconnect_ms\tsent_ms\tfirst_byte_ms\tbody_complete_ms\teof_ms\tbefore_snapshot_ms\tafter_snapshot_ms\tvanished_threads\tcpu_ns\trunqueue_ns\ttimeslices\tminor_faults\tmajor_faults\tuser_ticks\tsystem_ticks\tread_bytes")?;
+        let mut raw = File::create(result_dir.join("threads.tsv"))?;
+        writeln!(raw, "label\tside\ttid\tcpu_ns\trunqueue_ns\ttimeslices")?;
+        Some((table, raw))
+    } else {
+        None
+    };
     let started = Instant::now();
+    let mut server_command = command(root, "server")?;
+    if profiling == "no-cache" {
+        server_command.env("XERJ_DISABLE_QUERY_CACHE", "1");
+    }
+    if server_workers != 0 {
+        server_command.env("TOKIO_WORKER_THREADS", server_workers.to_string());
+    }
     let mut server = Process(
-        command(root, "server")?
+        server_command
             .args([
                 "--insecure",
                 "--bind",
@@ -313,6 +331,7 @@ fn run(root: &Path) -> io::Result<()> {
         let (logical, allocated) = directory_bytes(&root.join("xerj-data"))?;
         writeln!(measurements, "initial_data_logical_bytes\t{logical}")?;
         writeln!(measurements, "initial_data_allocated_bytes\t{allocated}")?;
+        profile::thread_names(server_pid, &result_dir.join("thread-names.tsv"))?;
         let ids = fs::read_to_string(root.join("query-ids.txt"))?;
         let ids: Vec<_> = ids.lines().collect();
         if ids.is_empty()
@@ -329,15 +348,48 @@ fn run(root: &Path) -> io::Result<()> {
             for offset in 0..ids.len() {
                 let id = ids[(offset + round * 7) % ids.len()];
                 let body = fs::read(root.join("requests").join(format!("{id}.json")))?;
-                let query_started = Instant::now();
-                let response = request("POST", "/spike-*/_search", &body)?;
-                let elapsed = query_started.elapsed().as_secs_f64() * 1000.0;
+                let (response, elapsed) = if let Some((table, raw)) = profiling_files.as_mut() {
+                    profile::measure(
+                        server_pid,
+                        &format!("{round}-{id}"),
+                        &body,
+                        table,
+                        raw,
+                        profiling != "http",
+                    )?
+                } else {
+                    let query_started = Instant::now();
+                    let response = request("POST", "/spike-*/_search", &body)?;
+                    (response, query_started.elapsed().as_secs_f64() * 1000.0)
+                };
                 writeln!(timings, "{round}\t{id}\t{elapsed:.3}\t{}", response.len())?;
                 fs::write(
                     result_dir.join(format!("query-{round}-{id}.json")),
                     response,
                 )?;
             }
+        }
+        // Diagnostic profiles bypass Xerj's result cache. Run only AFTER measured rounds.
+        if let Some((table, raw)) = profiling_files.as_mut() {
+            for id in &ids {
+                let original = fs::read(root.join("requests").join(format!("{id}.json")))?;
+                if original.first() != Some(&b'{') {
+                    return Err(invalid("expected request object"));
+                }
+                let mut body = br#"{"profile":true,"#.to_vec();
+                body.extend_from_slice(&original[1..]);
+                let (response, _) = profile::measure(
+                    server_pid,
+                    &format!("engine-{id}"),
+                    &body,
+                    table,
+                    raw,
+                    profiling != "http",
+                )?;
+                fs::write(result_dir.join(format!("engine-{id}.json")), response)?;
+            }
+            table.sync_all()?;
+            raw.sync_all()?;
         }
         // Keep incremental-index failures explicit without discarding valid initial-search data.
         let mut probes = File::create(result_dir.join("probes.tsv"))?;
@@ -387,7 +439,31 @@ fn run(root: &Path) -> io::Result<()> {
 
 fn main() {
     let root = std::env::args_os().nth(1).expect("usage: guest-bench ROOT");
-    if let Err(error) = run(Path::new(&root)) {
+    if root == "--clock" {
+        println!(
+            "{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        return;
+    }
+    let profiling = std::env::args().nth(2).unwrap_or_else(|| "off".to_owned());
+    if !["off", "http", "counters", "no-cache"].contains(&profiling.as_str()) {
+        eprintln!("invalid profiling mode");
+        std::process::exit(1);
+    }
+    let server_workers: u32 = std::env::args()
+        .nth(3)
+        .unwrap_or_else(|| "0".to_owned())
+        .parse()
+        .expect("invalid worker count");
+    assert!(
+        server_workers <= 64,
+        "worker count must be 0 (default) or 1..64"
+    );
+    if let Err(error) = run(Path::new(&root), &profiling, server_workers) {
         eprintln!("benchmark failed: {error}");
         std::process::exit(1);
     }

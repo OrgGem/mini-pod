@@ -6,9 +6,26 @@ from pathlib import Path
 from analyze import normalized_path, percentiles, quality, score, score_log, log_quality, vector_mapping, latency_tail
 from run import selected, verify_cpu_command, verify_cpu_flags, search_request
 from cpu_spike import patch_launch
+from profile_analysis import http_phases, clock_bounds
 
 
 class HarnessTests(unittest.TestCase):
+    def test_clock_probe_bounds_preserve_uncertainty_and_reject_inconsistent_clocks(self):
+        samples = [{'host_before_ns': 1000, 'guest_ns': 900, 'host_after_ns': 1100},
+                   {'host_before_ns': 1200, 'guest_ns': 1150, 'host_after_ns': 1300}]
+        self.assertEqual(clock_bounds(samples), (100, 150))
+        samples.append({'host_before_ns': 2200, 'guest_ns': 1500, 'host_after_ns': 2300})
+        with self.assertRaises(ValueError):
+            clock_bounds(samples)
+
+    def test_http_profile_distinguishes_body_delivery_from_eof_wait(self):
+        row = dict(zip(['connect_ms', 'sent_ms', 'first_byte_ms', 'body_complete_ms', 'eof_ms'],
+                       ['1', '2', '22', '25', '225']))
+        self.assertEqual(http_phases(row), {'connect_ms': 1, 'send_ms': 1, 'wait_first_byte_ms': 20,
+                                          'read_body_ms': 3, 'wait_eof_ms': 200})
+        row['eof_ms'] = '24'
+        with self.assertRaises(ValueError):
+            http_phases(row)
     def test_latency_tail_preserves_engine_and_end_to_end_measurements_separately(self):
         with tempfile.TemporaryDirectory() as directory:
             guest = Path(directory)

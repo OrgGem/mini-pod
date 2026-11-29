@@ -1,0 +1,348 @@
+{
+  "runs": [
+    {
+      "first_pass_ms": {
+        "n": 32,
+        "p50": 75.125,
+        "p95": 196.329,
+        "p99": 662.467,
+        "max": 662.467
+      },
+      "warm_ms": {
+        "n": 160,
+        "p50": 10.096,
+        "p95": 16.873,
+        "p99": 22.754,
+        "max": 23.768
+      },
+      "all_warm_ms": {
+        "n": 240,
+        "p50": 9.937,
+        "p95": 16.873,
+        "p99": 23.768,
+        "max": 30.764
+      },
+      "all_warm_over_100ms": 0,
+      "server_peak_hwm_kib": 252000,
+      "server_query_peak_rss_kib": 182796,
+      "combined_sampled_peak_rss_kib": 372012,
+      "guest_min_available_kib": 563716,
+      "host_qemu_peak_rss_bytes": 711970816,
+      "host_sandbox_peak_allocated_bytes": 235601920,
+      "measurements": {
+        "startup_ms": 7456.947,
+        "index_ms": 86711.569,
+        "initial_data_logical_bytes": 4505401.0,
+        "initial_data_allocated_bytes": 6922240.0,
+        "xerj-data_logical_bytes": 4627670.0,
+        "xerj-data_allocated_bytes": 8298496.0,
+        "autoindex-state_logical_bytes": 9898630.0,
+        "autoindex-state_allocated_bytes": 10096640.0
+      },
+      "incremental_probes": [
+        {
+          "probe": "unchanged-index",
+          "elapsed_ms": "10903.898",
+          "error": ""
+        },
+        {
+          "probe": "changed-index",
+          "elapsed_ms": "43564.068",
+          "error": ""
+        }
+      ],
+      "label": "default-1",
+      "workers": 0,
+      "threads": 147
+    },
+    {
+      "first_pass_ms": {
+        "n": 32,
+        "p50": 108.628,
+        "p95": 483.539,
+        "p99": 1030.692,
+        "max": 1030.692
+      },
+      "warm_ms": {
+        "n": 160,
+        "p50": 12.918,
+        "p95": 22.87,
+        "p99": 37.673,
+        "max": 49.75
+      },
+      "all_warm_ms": {
+        "n": 240,
+        "p50": 13.143,
+        "p95": 23.481,
+        "p99": 37.673,
+        "max": 59.663
+      },
+      "all_warm_over_100ms": 0,
+      "server_peak_hwm_kib": 187616,
+      "server_query_peak_rss_kib": 115460,
+      "combined_sampled_peak_rss_kib": 311088,
+      "guest_min_available_kib": 646084,
+      "host_qemu_peak_rss_bytes": 698994688,
+      "host_sandbox_peak_allocated_bytes": 222756864,
+      "measurements": {
+        "startup_ms": 6319.864,
+        "index_ms": 96432.172,
+        "initial_data_logical_bytes": 4505405.0,
+        "initial_data_allocated_bytes": 6922240.0,
+        "xerj-data_logical_bytes": 4627691.0,
+        "xerj-data_allocated_bytes": 8298496.0,
+        "autoindex-state_logical_bytes": 9898630.0,
+        "autoindex-state_allocated_bytes": 10096640.0
+      },
+      "incremental_probes": [
+        {
+          "probe": "unchanged-index",
+          "elapsed_ms": "16007.151",
+          "error": ""
+        },
+        {
+          "probe": "changed-index",
+          "elapsed_ms": "54766.995",
+          "error": ""
+        }
+      ],
+      "label": "two-1",
+      "workers": 2,
+      "threads": 17
+    },
+    {
+      "first_pass_ms": {
+        "n": 32,
+        "p50": 145.202,
+        "p95": 428.842,
+        "p99": 988.512,
+        "max": 988.512
+      },
+      "warm_ms": {
+        "n": 160,
+        "p50": 13.417,
+        "p95": 30.106,
+        "p99": 53.539,
+        "max": 55.995
+      },
+      "all_warm_ms": {
+        "n": 240,
+        "p50": 13.479,
+        "p95": 24.914,
+        "p99": 43.533,
+        "max": 55.995
+      },
+      "all_warm_over_100ms": 0,
+      "server_peak_hwm_kib": 189448,
+      "server_query_peak_rss_kib": 113388,
+      "combined_sampled_peak_rss_kib": 312820,
+      "guest_min_available_kib": 633636,
+      "host_qemu_peak_rss_bytes": 670023680,
+      "host_sandbox_peak_allocated_bytes": 222953472,
+      "measurements": {
+        "startup_ms": 7555.808,
+        "index_ms": 94258.148,
+        "initial_data_logical_bytes": 4505405.0,
+        "initial_data_allocated_bytes": 6922240.0,
+        "xerj-data_logical_bytes": 4627687.0,
+        "xerj-data_allocated_bytes": 8298496.0,
+        "autoindex-state_logical_bytes": 9898630.0,
+        "autoindex-state_allocated_bytes": 10096640.0
+      },
+      "incremental_probes": [
+        {
+          "probe": "unchanged-index",
+          "elapsed_ms": "17636.785",
+          "error": ""
+        },
+        {
+          "probe": "changed-index",
+          "elapsed_ms": "55175.751",
+          "error": ""
+        }
+      ],
+      "label": "two-2",
+      "workers": 2,
+      "threads": 17
+    },
+    {
+      "first_pass_ms": {
+        "n": 32,
+        "p50": 87.73,
+        "p95": 231.879,
+        "p99": 550.875,
+        "max": 550.875
+      },
+      "warm_ms": {
+        "n": 160,
+        "p50": 13.07,
+        "p95": 28.348,
+        "p99": 64.966,
+        "max": 306.132
+      },
+      "all_warm_ms": {
+        "n": 240,
+        "p50": 13.682,
+        "p95": 27.843,
+        "p99": 44.629,
+        "max": 306.132
+      },
+      "all_warm_over_100ms": 1,
+      "server_peak_hwm_kib": 249680,
+      "server_query_peak_rss_kib": 181596,
+      "combined_sampled_peak_rss_kib": 373772,
+      "guest_min_available_kib": 564096,
+      "host_qemu_peak_rss_bytes": 706134016,
+      "host_sandbox_peak_allocated_bytes": 235208704,
+      "measurements": {
+        "startup_ms": 7213.317,
+        "index_ms": 96034.811,
+        "initial_data_logical_bytes": 4505427.0,
+        "initial_data_allocated_bytes": 6922240.0,
+        "xerj-data_logical_bytes": 4627705.0,
+        "xerj-data_allocated_bytes": 8298496.0,
+        "autoindex-state_logical_bytes": 9898630.0,
+        "autoindex-state_allocated_bytes": 10096640.0
+      },
+      "incremental_probes": [
+        {
+          "probe": "unchanged-index",
+          "elapsed_ms": "11845.430",
+          "error": ""
+        },
+        {
+          "probe": "changed-index",
+          "elapsed_ms": "39801.910",
+          "error": ""
+        }
+      ],
+      "label": "default-2",
+      "workers": 0,
+      "threads": 147
+    },
+    {
+      "first_pass_ms": {
+        "n": 32,
+        "p50": 141.753,
+        "p95": 417.061,
+        "p99": 727.174,
+        "max": 727.174
+      },
+      "warm_ms": {
+        "n": 160,
+        "p50": 12.765,
+        "p95": 22.67,
+        "p99": 27.329,
+        "max": 43.136
+      },
+      "all_warm_ms": {
+        "n": 240,
+        "p50": 13.094,
+        "p95": 22.67,
+        "p99": 27.329,
+        "max": 233.626
+      },
+      "all_warm_over_100ms": 1,
+      "server_peak_hwm_kib": 259244,
+      "server_query_peak_rss_kib": 193512,
+      "combined_sampled_peak_rss_kib": 384364,
+      "guest_min_available_kib": 563772,
+      "host_qemu_peak_rss_bytes": 720392192,
+      "host_sandbox_peak_allocated_bytes": 235143168,
+      "measurements": {
+        "startup_ms": 6478.011,
+        "index_ms": 90766.306,
+        "initial_data_logical_bytes": 4505396.0,
+        "initial_data_allocated_bytes": 6922240.0,
+        "xerj-data_logical_bytes": 4627677.0,
+        "xerj-data_allocated_bytes": 8298496.0,
+        "autoindex-state_logical_bytes": 9898630.0,
+        "autoindex-state_allocated_bytes": 10096640.0
+      },
+      "incremental_probes": [
+        {
+          "probe": "unchanged-index",
+          "elapsed_ms": "13133.428",
+          "error": ""
+        },
+        {
+          "probe": "changed-index",
+          "elapsed_ms": "38612.651",
+          "error": ""
+        }
+      ],
+      "label": "default-3",
+      "workers": 0,
+      "threads": 147
+    },
+    {
+      "first_pass_ms": {
+        "n": 32,
+        "p50": 70.92,
+        "p95": 187.861,
+        "p99": 493.753,
+        "max": 493.753
+      },
+      "warm_ms": {
+        "n": 160,
+        "p50": 8.779,
+        "p95": 12.908,
+        "p99": 21.927,
+        "max": 26.66
+      },
+      "all_warm_ms": {
+        "n": 240,
+        "p50": 8.782,
+        "p95": 12.68,
+        "p99": 20.37,
+        "max": 26.66
+      },
+      "all_warm_over_100ms": 0,
+      "server_peak_hwm_kib": 199188,
+      "server_query_peak_rss_kib": 111324,
+      "combined_sampled_peak_rss_kib": 326132,
+      "guest_min_available_kib": 630948,
+      "host_qemu_peak_rss_bytes": 651411456,
+      "host_sandbox_peak_allocated_bytes": 222625792,
+      "measurements": {
+        "startup_ms": 5875.887,
+        "index_ms": 69688.059,
+        "initial_data_logical_bytes": 4505376.0,
+        "initial_data_allocated_bytes": 6922240.0,
+        "xerj-data_logical_bytes": 4627400.0,
+        "xerj-data_allocated_bytes": 8294400.0,
+        "autoindex-state_logical_bytes": 9898630.0,
+        "autoindex-state_allocated_bytes": 10096640.0
+      },
+      "incremental_probes": [
+        {
+          "probe": "unchanged-index",
+          "elapsed_ms": "9269.563",
+          "error": ""
+        },
+        {
+          "probe": "changed-index",
+          "elapsed_ms": "31180.877",
+          "error": ""
+        }
+      ],
+      "label": "two-3",
+      "workers": 2,
+      "threads": 17
+    }
+  ],
+  "groups": {
+    "default": {
+      "median_first_p95": 231.879,
+      "median_warm_p95": 22.67,
+      "all_warm_max": 306.132,
+      "all_warm_over_100ms": 2
+    },
+    "two": {
+      "median_first_p95": 428.842,
+      "median_warm_p95": 22.87,
+      "all_warm_max": 59.663,
+      "all_warm_over_100ms": 0
+    }
+  }
+}

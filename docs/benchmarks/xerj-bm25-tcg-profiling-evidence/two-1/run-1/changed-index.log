@@ -1,0 +1,41 @@
+autoindex: 1 scan threads, 1 index workers, 1 pdf workers, --bulk-mb 8 [cores=1 ram_total_mib=973 ram_available_mib=702 safe_zone_mib=256]
+autoindex: bulk HTTP request timeout: 300s
+xerj-bar [????????????????????????] pct unknown | walk | eta unknown
+xerj-progress phase=walk basis=none pct=unknown items=0/0 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=0.6
+autoindex: 93 files (3 MB) under /workspace/spike/corpus
+xerj-progress phase=walk basis=none pct=unknown items=0/0 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=4.4 phase_elapsed_s=4.4 elapsed_s=5.0
+xerj-progress phase=walk basis=none pct=unknown items=0/0 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=9.4 phase_elapsed_s=9.4 elapsed_s=10.0
+autoindex: --plan default keeps 93 files. estimated index 6.5 MB for 93 files (3.3 MB source) Budget 1.4 GB (free 1.5 GB minus the 95% flood-stage reserve on 1.9 GB)
+xerj-bar [------------------------] 0.0% | hash | 0/93 items | eta unknown
+xerj-progress phase=hash basis=bytes pct=0.0 items=0/93 bytes=0/3484475 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=12.3
+xerj-progress phase=scan basis=bytes pct=0.0 items=0/93 bytes=0/3484475 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=12.6
+xerj-progress phase=snapshot basis=bytes pct=0.0 items=0/93 bytes=0/3484475 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=13.0
+xerj-bar [#-----------------------] 5.1% | snapshot | 3/93 items | 82.9KB/s | eta unknown | waiting on bins/sandbox-cli/src/compose.rs(137.6KB)
+xerj-progress phase=snapshot basis=bytes pct=5.1 items=3/93 bytes=177181/3484475 rate=84889.2 eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=2.1 elapsed_s=15.0 waiting_on=bins/sandbox-cli/src/compose.rs(137.6KB)
+xerj-progress phase=snapshot basis=bytes pct=20.8 items=18/93 bytes=723764/3484475 rate=89705.2 eta_s=30.8 eta_quality=good since_progress_s=0.0 phase_elapsed_s=7.1 elapsed_s=20.1 waiting_on=bins/sandboxd/src/server.rs(123.7KB)
+xerj-progress phase=snapshot basis=bytes pct=39.3 items=38/93 bytes=1370799/3484475 rate=97629.9 eta_s=24.6 eta_quality=good since_progress_s=0.0 phase_elapsed_s=12.1 elapsed_s=25.1 waiting_on=crates/sandbox-docker-compat/src/server.rs(135.8KB)
+xerj-bar [#############-----------] 58.1% | snapshot | 55/93 items | 101.8KB/s | eta 20s | waiting on …/sandbox-runtime/src/manager.rs(289.3KB)
+xerj-progress phase=snapshot basis=bytes pct=58.1 items=55/93 bytes=2024588/3484475 rate=104245.6 eta_s=19.7 eta_quality=good since_progress_s=0.0 phase_elapsed_s=17.1 elapsed_s=30.1 waiting_on=crates/sandbox-runtime/src/manager.rs(289.3KB)
+xerj-progress phase=snapshot basis=bytes pct=79.4 items=68/93 bytes=2765483/3484475 rate=113009.7 eta_s=15.8 eta_quality=good since_progress_s=0.0 phase_elapsed_s=22.1 elapsed_s=35.1 waiting_on=crates/sandbox-vmm/src/os/windows_job.rs(67.2KB)
+xerj-progress phase=snapshot basis=bytes pct=100.0 items=93/93 bytes=3484475/3484475 rate=119149.6 eta_s=12.6 eta_quality=good since_progress_s=0.0 phase_elapsed_s=27.1 elapsed_s=40.1
+xerj-bar [------------------------] 0.0% | index | 0/1 items | eta unknown
+xerj-progress phase=index basis=bytes pct=0.0 items=0/1 bytes=0/403 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=41.4
+xerj-progress phase=finalize-catalog basis=items pct=0.0 items=0/2 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=41.8
+xerj-bar [------------------------] 0.0% | finalize-catalog-readback | 0/4 items | eta unknown
+xerj-progress phase=finalize-catalog-readback basis=items pct=0.0 items=0/4 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=44.1
+xerj-progress phase=finalize-catalog-commit basis=items pct=0.0 items=0/5 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=44.3
+xerj-progress phase=finalize-catalog-commit basis=items pct=20.0 items=1/5 bytes=0/0 rate=1.2 eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.8 elapsed_s=45.1 waiting_on=autoindex-catalog/_refresh
+xerj-bar [------------------------] 0.0% | finalize-refresh | 0/3 items | eta unknown
+xerj-progress phase=finalize-refresh basis=items pct=0.0 items=0/3 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=49.3
+xerj-progress phase=finalize-verify basis=items pct=0.0 items=0/2 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.0 phase_elapsed_s=0.0 elapsed_s=49.4
+xerj-progress phase=finalize-verify basis=items pct=0.0 items=0/2 bytes=0/0 rate=unknown eta_s=unknown eta_quality=unknown since_progress_s=0.7 phase_elapsed_s=0.7 elapsed_s=50.1 waiting_on=spike-docs
+ok: indexed and searchable (exit 0, completed)
+generation 2 committed — 2 datasets, 3720 records live
+
+next: `xerj autoindex map --url http://127.0.0.1:9200` for the data map; search via `xerj search --url http://127.0.0.1:9200 --prefix spike "<what you need>"`
+      code was indexed — `xerj search` and `xerj def` ask for the matching
+        passage, so the header is a path and a line when the index has one:
+        xerj search --prefix spike "<what you need>"
+        xerj def --prefix spike <symbol>
+        (add the same --url and --api-key the map line above used)
+xerj-done ok=true exit=0 reason=completed wall=53.2s files=93 records=3720 generation=2 code_files=86 code_files_indexed=86 code_files_junked=0

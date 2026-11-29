@@ -1,0 +1,23 @@
+{
+  "experiment_qemu_pids": [
+    70076,
+    62300,
+    17868,
+    57732,
+    63952,
+    61920,
+    26728,
+    65960,
+    51728,
+    53256,
+    34916
+  ],
+  "remaining_experiment_processes": 0,
+  "other_processes_left_untouched": [
+    {
+      "Name": "qemu-system-x86_64.exe",
+      "ProcessId": 58400,
+      "CreationDate": "/Date(1795531011438)/"
+    }
+  ]
+}

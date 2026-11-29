@@ -1,0 +1,12 @@
+
+running 6 tests
+test profile::tests::deltas_include_new_threads_and_disclose_vanished_threads ... ok
+test profile::tests::framing_waits_for_header_and_rejects_ambiguous_lengths ... ok
+test profile::tests::stat_parser_handles_spaces_and_parentheses_in_comm ... ok
+test tests::http_refuses_truncated_ambiguous_and_error_responses ... ok
+test tests::memory_fields_are_exact_and_units_are_kib ... ok
+test tests::request_framing_preserves_binary_body_and_counts_bytes ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+6bc1347a267437d6e0a1b6744c991b59e2e858dfa7cef5577c9f98c984054356  /out/guest-bench

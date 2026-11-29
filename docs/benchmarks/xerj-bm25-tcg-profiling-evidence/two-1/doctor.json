@@ -1,0 +1,38 @@
+{
+  "accelerators": {
+    "candidates": [
+      "tcg",
+      "whpx"
+    ],
+    "detail": "Candidates are filtered for host and guest architecture; actual boot is not tested.",
+    "status": "ok"
+  },
+  "bundle": {
+    "detail": "Signature and bundle contents verified.",
+    "guest_arch": "x86_64",
+    "host_os": "any",
+    "path": "D:\\Git\\mini-pod\\.cache\\bundles-perf\\8c7be5d\\x86_64",
+    "status": "ok"
+  },
+  "daemon": {
+    "detail": null,
+    "endpoint": "npipe://\\\\.\\pipe\\minipod-xerj-spike-51540",
+    "status": "ok",
+    "version": "0.1.2"
+  },
+  "diagnostic_error": null,
+  "guest_arch": "x86_64",
+  "qemu": {
+    "detail": "QEMU emulator version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+    "path": "C:\\Users\\Gem\\AppData\\Local\\Programs\\qemu\\qemu-system-x86_64.exe",
+    "status": "ok"
+  },
+  "qemu_img": {
+    "detail": "qemu-img version 11.1.0 (v11.1.0-12130-ge470268ff4)",
+    "path": "C:\\Users\\Gem\\AppData\\Local\\Programs\\qemu\\qemu-img.exe",
+    "status": "ok"
+  },
+  "smoke": {
+    "status": "not_run"
+  }
+}

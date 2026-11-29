@@ -1,0 +1,14 @@
+{
+  "reference": "latency-evidence/control-1",
+  "queries": 48,
+  "responses_compared": 288,
+  "top5_id_order_score_changes": [],
+  "strict_log_quality": {
+    "positive_n": 12,
+    "correct_record_at_1": 12,
+    "negative_n": 8,
+    "negative_without_log_hits": 8,
+    "passed": true
+  },
+  "passed": true
+}

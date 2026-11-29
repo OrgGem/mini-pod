@@ -1,0 +1,15 @@
+{
+  "raw_directory": ".cache\\xerj-spike\\runs\\20261129T054208Z-1024m-nehalem",
+  "host_before_ns": 1795931218056408600,
+  "host_after_ns": 1795931218810447600,
+  "probe": "wc -l /workspace/spike/results/profile.tsv; for p in $(pidof xerj); do echo PID=$p; cat /proc/$p/cgroup; done; for f in /sys/fs/cgroup/minipod-exec-*/pids.max; do echo $f; cat $f; done",
+  "exit_code": 1,
+  "response": {
+    "exit_code": 1,
+    "stderr": "cat: can't open '/sys/fs/cgroup/minipod-exec-*/pids.max': No such file or directory\n",
+    "stderr_truncated": false,
+    "stdout": "337 /workspace/spike/results/profile.tsv\nPID=1101\n0::/minipod-exec-510-14-8\nPID=568\n0::/minipod-exec-510-14-8\n/sys/fs/cgroup/minipod-exec-*/pids.max\n",
+    "stdout_truncated": false,
+    "timed_out": false
+  }
+}

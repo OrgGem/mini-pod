@@ -5,6 +5,11 @@ runtime contracts. Windows hosts need the normal mini-pod QEMU installation,
 Docker, Python 3, Rust, and the signed development bundle/public key used by
 the existing runtime tests.
 
+For the latest outcome, start with the [profiling report](../../../docs/benchmarks/xerj-bm25-tcg-profiling-windows-x86_64.md).
+It retains the same Xerj pin and validated strict-log query, uses the Nehalem
+spike daemon, and separates diagnostic timings from normal benchmarks.
+The baseline instructions/results below remain historical controls.
+
 The [2026-11-29 measurement report](../../../docs/benchmarks/xerj-bm25-tcg-windows-x86_64.md)
 records three 1 GiB TCG runs and a separate 256 MiB diagnostic. Initial search
 completed, but incremental indexing hit unsupported SIMD instructions; the
@@ -271,3 +276,43 @@ The pinned engine does not guarantee that `track_total_hits: false` saves
 counting work: the `scored_columnar` call enables count early termination only
 for `Limit(n)`, and the final response can cap an already tallied total. Treat
 the flag as an experimental response-contract change, not an established speedup.
+
+## Profiling first-pass and warm outliers
+
+The [profiling report](../../../docs/benchmarks/xerj-bm25-tcg-profiling-windows-x86_64.md)
+keeps the pinned Xerj executable, Nehalem-v1 and `message-filter` requests.
+Rebuild only the standalone guest driver using the offline command above.
+
+```powershell
+python scripts/benchmarks/xerj/run.py prepare --search-profile message-filter
+python scripts/benchmarks/xerj/run.py run --runs 1 --ram-mib 1024 --cpu-profile nehalem --profiling http
+python scripts/benchmarks/xerj/analyze.py .cache/xerj-spike/runs/<run-directory>
+python scripts/benchmarks/xerj/profile_analysis.py .cache/xerj-spike/runs/<run-directory>
+```
+
+`--profiling http` records connect, send, first byte, complete body and EOF
+timestamps. `counters` also snapshots all server threads' `/proc` scheduler
+counters, process faults and read bytes before/after each request. Those
+snapshots substantially perturb request cadence on TCG: use them to diagnose
+CPU/I/O, never as uninstrumented latency. Counter windows include snapshot work;
+summed runqueue time across threads is not an exclusive part of request latency.
+Counters not requested in HTTP-only mode are `NA`/null, not a measured zero.
+Full counter analysis refuses disabled scheduler statistics or absent CPU data.
+
+`--profiling no-cache` adds the pinned engine's `XERJ_DISABLE_QUERY_CACHE=1`
+to the server with the same full counter instrumentation. Every profiling
+mode runs an additional 48 requests with `profile: true` AFTER the six measured
+rounds. Xerj deliberately bypasses the whole-result cache for those requests;
+its `xerj_timing` exposes measured query/fetch phases, not function-level stacks
+or independent measurements for all ES-shaped breakdown fields.
+
+`--server-workers 2` sets the existing `TOKIO_WORKER_THREADS` override only
+for the server. Zero keeps upstream's default (minimum 64 Tokio workers in
+this pin); autoindex configuration is unchanged. This is an experimental
+spike option, not a product default. Use `--profiling off` for final latency
+comparison. All arms retain 48 queries, six rounds and fresh isolated VMs.
+
+Host samples include QEMU CPU time/page faults; profiling uses 100 ms sampling
+and before/after guest-clock probes. Clock probes give offset bounds, not
+exact timestamp alignment; no probe runs during the query rounds. Thread
+inventory is taken once before queries, including in uninstrumented arms.

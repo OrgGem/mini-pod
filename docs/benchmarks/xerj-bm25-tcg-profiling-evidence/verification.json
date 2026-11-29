@@ -1,0 +1,32 @@
+{
+  "vm_count": 10,
+  "capability_probe_vm_count": 1,
+  "responses_compared": 3072,
+  "raw_files_verified": 3461,
+  "raw_hashes_verified": true,
+  "xerj_worktree_clean": true,
+  "verified_hashes": {
+    ".cache/xerj-spike/bin/xerj": "6850361a0b5f82e6b7098b649089d19ea85013dc9b0e43cf8f9dc02495f89239",
+    ".cache/xerj-spike/bin/guest-bench": "45365114494d3c4482ac764d4ad52884b56996c2dd6c5ad09130ed71525a9a3e",
+    ".cache/xerj-spike/payload/guest-bench": "45365114494d3c4482ac764d4ad52884b56996c2dd6c5ad09130ed71525a9a3e",
+    ".cache/xerj-spike/profiling-driver/guest-bench-pilot": "6bc1347a267437d6e0a1b6744c991b59e2e858dfa7cef5577c9f98c984054356",
+    ".cache/xerj-spike/bin/sandboxd-nehalem.exe": "cf38638c5744f7b63fc9f36454f8bc9ac353c5308f637c190cce9cd58d40aa3a",
+    "target/release/sandboxd.exe": "22b93f56de57d1f08ee217d6f848133da1e566cc61699bbd8981206b50650661",
+    "scripts/benchmarks/xerj/queries.json": "a099f4013774a516617aa6d1b402e20ead47b1b8e4983159258ee3f9aabf2f1e",
+    ".cache/bundles-perf/8c7be5d/x86_64/manifest.v1": "9dc1bf1853cc648dcb50869269327d5b215b263b6ea5101907f46a892d8d131e"
+  },
+  "harness_sha256": {
+    "analyze.py": "895c580cf5ed886811625ad2bfab724f8c6074fd4d33413d75a309564aab1da8",
+    "build-guest.sh": "5ca8370420f2940bc956951ae4f996fef494f331a7f366ed3aa641c06bc33c3a",
+    "build.sh": "777cad72ee0e416c282489b0d49643ac40081bc7c32ad17881b924a4f5bd3c42",
+    "cpu_spike.py": "631fe762eba199abab17a0ff9ee2e7c419305552b18095d06e493bac7bd36062",
+    "guest.rs": "12816000b4ed22be7d0b01421eaac74440b9fae90dddd974ed9b54a483fd1c21",
+    "log-validation.json": "ecc85d78bd8520845771df38bca2a859e5c31baa36cfca553158981cc20885e2",
+    "profile.rs": "24725cc9efc9f3914e62be2544c7686019c8579c63e01c1981a9ed389df7ff6d",
+    "profile_analysis.py": "4feb3a228c56cce714ccf3d7be97c6b0f6d061c0d4911f1a753a6ae06b034dc8",
+    "queries.json": "a099f4013774a516617aa6d1b402e20ead47b1b8e4983159258ee3f9aabf2f1e",
+    "run.py": "1e478881ae6c92c9f7a8d211fda71a1d8f453467f90690a2a62634278154fb15",
+    "strict-log-validation.json": "2692372a06dde36de9346c43b02b813d33181fad86be9f7a05dd6252e1b74439",
+    "test_harness.py": "da1a1a42d0d24a698281e957e7baaebcd6f5d61751a17c56b9b40f09c9b3afc6"
+  }
+}
