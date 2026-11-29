@@ -11,7 +11,7 @@ core APIs. Subsequent IPC/QEMU source changes are listed below.
 
 | Item | Verified state |
 | --- | --- |
-| Workspace | `0.1.3`, edition 2021, declared Rust 1.89 MSRV |
+| Workspace | `0.1.4` (release preparation), edition 2021, declared Rust 1.89 MSRV |
 | GitHub release | [v0.1.3](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.3), published 2026-11-29; tag source `2b174769fd9525bf949167e2c4972a8906007af2` |
 | GitHub assets | Five host targets: Windows x64, Linux glibc x64/arm64, macOS x64/arm64; two static-musl guest-binary archives and checksums |
 | npm | All six packages expose version/latest `0.1.3`; downloaded tarball integrity matches original release artifacts |
@@ -26,6 +26,29 @@ The [npm package](https://www.npmjs.com/package/@orggem/mini-pod) supplies
 host CLI/daemon binaries, not QEMU or a complete signed guest bundle.
 Guest-binary archives also need kernel, rootfs, initramfs and a signed
 manifest before they form a bootable bundle.
+
+## v0.1.4 release preparation
+
+The next tag includes these production changes since v0.1.3:
+
+- `158f734`: cap Linux tasks per guest exec.
+- `6df9b31`: validate the whole archive and host path collisions before extracting.
+- `96b9e9c`: hold reservations until VMs are gone; keep reconciling past bad journals.
+- `ca6742f`: hold QEMU before exec until its pid is journaled on Unix.
+- `e348ff4`, `1171918`: stdin credit pacing so Cancel/EOF always arrive, and
+  abandon stalled guest stdin writes so `ExecExit` is always reported.
+- `c6bb521`, `99a41bf`: port forwards follow container lifecycle; the reaper
+  socket maps only into `testcontainers/ryuk`.
+- `8723f40`: sweep staging dirs orphaned by crashed bundle installs.
+- `992c0b4`: reject QEMU timeouts large enough to overflow `Instant`.
+- `d3d8856`, `b24a32a`: skip redundant root fs grow and bundle re-hashing.
+
+Rust workspace and npm package versions are aligned at 0.1.4. Before tagging,
+`cargo test --workspace` passed on Windows, with the live-QEMU phase 2–7 suites
+run on a freshly built signed bundle; Linux host tests passed in a local Docker
+builder without QEMU, excluding `sandbox-cli` (its link fails there on a
+missing musl `renameat2`, an image limitation; CI covers it). Pushing `v0.1.4` triggers the Release Binaries workflow; build completion,
+GitHub assets and npm publication must be checked in GitHub Actions.
 
 ## v0.1.3 publication and npm recovery
 
