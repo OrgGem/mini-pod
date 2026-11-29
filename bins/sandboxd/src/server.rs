@@ -1145,8 +1145,13 @@ where
         }
     };
 
-    if let ControlRequest::ExecStart { id, req } = req {
-        return handle_exec_connection(stream, &state, &id, req, io_timeout).await;
+    if let ControlRequest::ExecStart {
+        id,
+        req,
+        stdin_credit,
+    } = req
+    {
+        return handle_exec_connection(stream, &state, &id, req, stdin_credit, io_timeout).await;
     }
 
     let is_shutdown = matches!(req, ControlRequest::Shutdown);
@@ -1286,11 +1291,13 @@ async fn handle_exec_connection<S>(
     state: &DaemonState,
     id: &SandboxId,
     req: sandbox_core::ExecRequest,
+    stdin_credit: bool,
     io_timeout: Duration,
 ) -> Result<(), SandboxError>
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
+    let credit_grant = stdin_credit.then_some(EXEC_MAX_PENDING_STDIN_BYTES);
     let mut exec_stream = match state.runtime.exec_stream(id, req).await {
         Ok(s) => s,
         Err(err) => {
@@ -1303,6 +1310,7 @@ where
 
     let started = ControlResponse::ExecStarted {
         stream_id: exec_stream.stream_id.0,
+        stdin_credit: credit_grant.map(|grant| grant as u64),
     }
     .to_json_bytes()?;
     match tokio::time::timeout(io_timeout, write_control_frame(&mut stream, &started)).await {
@@ -1320,7 +1328,7 @@ where
         }
     }
 
-    pump_exec_stream(stream, &mut exec_stream, io_timeout).await
+    pump_exec_stream(stream, &mut exec_stream, credit_grant, io_timeout).await
 }
 
 struct CancelSafeFrameReader<R> {
@@ -1418,9 +1426,13 @@ fn push_stdin_slices(
     }
 }
 
+/// Pumps one exec connection. With `credit_grant` set, the client may only send stdin bytes it
+/// was granted, the reader keeps parsing frames even while the guest is not consuming stdin (so
+/// `Cancel` and client EOF are always seen), and every byte handed to the guest is granted back.
 async fn pump_exec_stream<S>(
     stream: S,
     exec_stream: &mut ExecStream,
+    credit_grant: Option<usize>,
     io_timeout: Duration,
 ) -> Result<(), SandboxError>
 where
@@ -1444,6 +1456,7 @@ where
         mpsc::channel::<Option<Vec<u8>>>(EXEC_CLIENT_MSG_QUEUE_DEPTH);
     let (ctrl_tx, mut ctrl_rx) =
         mpsc::channel::<ExecClientCtrl>(EXEC_CLIENT_MSG_QUEUE_DEPTH);
+    let (credit_tx, mut credit_rx) = mpsc::channel::<u64>(EXEC_CLIENT_MSG_QUEUE_DEPTH);
 
     let mut stdin_guard = Some(AbortOnDrop(tokio::spawn(async move {
         while let Some(item) = stdin_rx.recv().await {
@@ -1473,11 +1486,16 @@ where
         let mut stdin_closed = false;
         let mut stdin_channel_closed = false;
         let mut lookahead_stdin: Option<Vec<u8>> = None;
+        // Credit pacing: bytes the client may still send, and bytes to grant back.
+        let mut client_credit = credit_grant.unwrap_or(0);
+        let mut unsent_credit: usize = 0;
 
         loop {
             let send_allowed = !pending_stdin.is_empty() && !stdin_channel_closed;
-            let read_allowed =
-                pending_bytes < EXEC_MAX_PENDING_STDIN_BYTES || lookahead_stdin.is_none();
+            // Paced clients bound buffered stdin by their grant, so frames are always read.
+            let read_allowed = credit_grant.is_some()
+                || pending_bytes < EXEC_MAX_PENDING_STDIN_BYTES
+                || lookahead_stdin.is_none();
 
             tokio::select! {
                 biased;
@@ -1487,6 +1505,9 @@ where
                             if let Some(item) = pending_stdin.pop_front() {
                                 if let Some(ref chunk) = item {
                                     pending_bytes = pending_bytes.saturating_sub(chunk.len());
+                                    if credit_grant.is_some() {
+                                        unsent_credit += chunk.len();
+                                    }
                                 }
                                 permit.send(item);
                             }
@@ -1506,15 +1527,45 @@ where
                             stdin_channel_closed = true;
                             pending_stdin.clear();
                             lookahead_stdin = None;
+                            if credit_grant.is_some() {
+                                unsent_credit += pending_bytes;
+                            }
                             pending_bytes = 0;
                         }
+                    }
+                }
+                res = credit_tx.reserve(), if unsent_credit > 0 => {
+                    match res {
+                        Ok(permit) => {
+                            permit.send(unsent_credit as u64);
+                            client_credit += unsent_credit;
+                            unsent_credit = 0;
+                        }
+                        Err(_) => unsent_credit = 0,
                     }
                 }
                 frame_res = frame_reader.next_frame(), if read_allowed => {
                     match frame_res {
                         Ok(Some(raw)) => match ExecWireClientMsg::from_json_bytes(&raw) {
                             Ok(ExecWireClientMsg::Stdin { data }) => {
-                                if !data.is_empty() && !stdin_closed && !stdin_channel_closed {
+                                if credit_grant.is_some() {
+                                    if data.len() > client_credit {
+                                        // Overrunning the grant breaks the pacing contract.
+                                        let _ = ctrl_tx.send(ExecClientCtrl::Cancel).await;
+                                        break;
+                                    }
+                                    client_credit -= data.len();
+                                    if stdin_closed || stdin_channel_closed {
+                                        // Discarded bytes are granted straight back.
+                                        unsent_credit += data.len();
+                                    } else {
+                                        push_stdin_slices(
+                                            data,
+                                            &mut pending_stdin,
+                                            &mut pending_bytes,
+                                        );
+                                    }
+                                } else if !data.is_empty() && !stdin_closed && !stdin_channel_closed {
                                     if pending_bytes >= EXEC_MAX_PENDING_STDIN_BYTES {
                                         lookahead_stdin = Some(data);
                                     } else {
@@ -1552,6 +1603,7 @@ where
     }));
 
     let mut ctrl_open = true;
+    let mut credit_open = credit_grant.is_some();
     let mut output_open = true;
 
     while output_open {
@@ -1563,6 +1615,23 @@ where
                         drop(stdin_guard.take());
                         let _ = exec_stream.cancel();
                         ctrl_open = false;
+                    }
+                }
+            }
+            maybe_credit = credit_rx.recv(), if credit_open => {
+                let Some(bytes) = maybe_credit else {
+                    credit_open = false;
+                    continue;
+                };
+                let frame = ExecWireEvent::StdinCredit { bytes }.to_json_bytes()?;
+                match tokio::time::timeout(io_timeout, write_control_frame(&mut write_half, &frame))
+                    .await
+                {
+                    Ok(Ok(())) => {}
+                    Ok(Err(_)) | Err(_) => {
+                        drop(stdin_guard.take());
+                        let _ = exec_stream.cancel();
+                        return Ok(());
                     }
                 }
             }
@@ -2946,6 +3015,7 @@ mod tests {
                 stdout_budget_bytes: 64 * 1024,
                 stderr_budget_bytes: 64 * 1024,
             },
+            stdin_credit: false,
         }
         .to_json_bytes()
         .unwrap();
@@ -3074,6 +3144,7 @@ mod tests {
         let start_bytes = ControlRequest::ExecStart {
             id: lease.id.clone(),
             req: make_block_stdin_req(),
+            stdin_credit: false,
         }
         .to_json_bytes()
         .unwrap();
@@ -3105,6 +3176,110 @@ mod tests {
         tokio::time::timeout(Duration::from_secs(2), done.notified())
             .await
             .expect("raw disconnect after 1 MiB stdin must cancel block-stdin immediately");
+        assert!(cancel_seen.load(Ordering::Acquire));
+    }
+
+    fn block_stdin_req(deadline: Duration) -> ExecRequest {
+        ExecRequest {
+            target: ExecTarget::Guest,
+            argv: vec!["block-stdin".to_owned()],
+            env: BTreeMap::new(),
+            cwd: None,
+            user: None,
+            deadline,
+            stdout_budget_bytes: 64 * 1024,
+            stderr_budget_bytes: 64 * 1024,
+        }
+    }
+
+    #[tokio::test]
+    async fn paced_client_cancel_reaches_daemon_while_guest_ignores_stdin() {
+        let tmp = TestTempDir::new("exec-paced-stdin");
+        let (state, cancel_seen) = build_test_state(&tmp);
+        let client = test_client(Arc::clone(&state));
+        let lease = client
+            .spawn(sample_spec(NetworkPolicy::Isolated))
+            .await
+            .unwrap();
+
+        let mut exec = client
+            .exec_stream(&lease.id, block_stdin_req(Duration::from_secs(60)))
+            .await
+            .unwrap();
+        let first_chunk = exec.next_output().await.expect("initial stdout");
+        assert_eq!(first_chunk.data, b"blocked-stdin-started\n");
+
+        // Far more stdin than the daemon buffers or the 1 MiB transport holds; the guest never
+        // reads it, so the writes stall once the daemon stops granting credit.
+        let flood = async {
+            for _ in 0..200 {
+                if exec.write_stdin(vec![b'x'; 128 * 1024]).await.is_err() {
+                    break;
+                }
+            }
+        };
+        let _ = tokio::time::timeout(Duration::from_millis(500), flood).await;
+
+        exec.cancel().unwrap();
+        tokio::time::timeout(Duration::from_secs(5), exec.wait_exit())
+            .await
+            .expect("Cancel must reach the daemon while stdin is saturated")
+            .unwrap();
+        assert!(cancel_seen.load(Ordering::Acquire));
+    }
+
+    #[tokio::test]
+    async fn paced_exec_cancels_when_client_overruns_its_stdin_credit() {
+        let tmp = TestTempDir::new("exec-credit-overrun");
+        let (state, cancel_seen) = build_test_state(&tmp);
+        let client = test_client(Arc::clone(&state));
+        let lease = client
+            .spawn(sample_spec(NetworkPolicy::Isolated))
+            .await
+            .unwrap();
+
+        let (mut cli_end, srv_end) = duplex(4 * 1024 * 1024);
+        let st_clone = Arc::clone(&state);
+        tokio::spawn(async move {
+            let _ = serve_connection(srv_end, st_clone).await;
+        });
+        let start = ControlRequest::ExecStart {
+            id: lease.id.clone(),
+            req: block_stdin_req(Duration::from_secs(60)),
+            stdin_credit: true,
+        };
+        write_control_frame(&mut cli_end, &start.to_json_bytes().unwrap())
+            .await
+            .unwrap();
+        let started_raw = read_control_frame(&mut cli_end).await.unwrap().unwrap();
+        let ControlResponse::ExecStarted {
+            stdin_credit: Some(grant),
+            ..
+        } = ControlResponse::from_json_bytes(&started_raw).unwrap()
+        else {
+            panic!("daemon must grant stdin credit to a client that asks for it");
+        };
+
+        let overrun = ExecWireClientMsg::Stdin {
+            data: vec![b'o'; usize::try_from(grant).unwrap() + 1],
+        };
+        write_control_frame(&mut cli_end, &overrun.to_json_bytes().unwrap())
+            .await
+            .unwrap();
+
+        let terminal = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let raw = read_control_frame(&mut cli_end).await.unwrap().unwrap();
+                match ExecWireEvent::from_json_bytes(&raw).unwrap() {
+                    ExecWireEvent::Exit(_) | ExecWireEvent::Error(_) => break,
+                    ExecWireEvent::Stdout { .. }
+                    | ExecWireEvent::Stderr { .. }
+                    | ExecWireEvent::StdinCredit { .. } => {}
+                }
+            }
+        })
+        .await;
+        assert!(terminal.is_ok(), "credit overrun must end the exec");
         assert!(cancel_seen.load(Ordering::Acquire));
     }
 
@@ -3201,6 +3376,7 @@ mod tests {
                 stdout_budget_bytes: 64 * 1024,
                 stderr_budget_bytes: 64 * 1024,
             },
+            stdin_credit: false,
         }
         .to_json_bytes()
         .unwrap();

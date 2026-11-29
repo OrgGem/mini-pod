@@ -2309,9 +2309,12 @@ mod tests {
                     ControlRequest::ExecStart { req, .. } => {
                         write_control_frame(
                             &mut s,
-                            &ControlResponse::ExecStarted { stream_id: 1 }
-                                .to_json_bytes()
-                                .unwrap(),
+                            &ControlResponse::ExecStarted {
+                                stream_id: 1,
+                                stdin_credit: None,
+                            }
+                            .to_json_bytes()
+                            .unwrap(),
                         )
                         .await
                         .unwrap();
@@ -2592,9 +2595,12 @@ mod tests {
                             ControlRequest::ExecStart { .. } => {
                                 write_control_frame(
                                     &mut s,
-                                    &ControlResponse::ExecStarted { stream_id: 1 }
-                                        .to_json_bytes()
-                                        .unwrap(),
+                                    &ControlResponse::ExecStarted {
+                                        stream_id: 1,
+                                        stdin_credit: None,
+                                    }
+                                    .to_json_bytes()
+                                    .unwrap(),
                                 )
                                 .await
                                 .unwrap();

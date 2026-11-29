@@ -165,7 +165,7 @@ where
     };
     let req = ControlRequest::from_json_bytes(&raw).expect("valid ControlRequest wire frame");
 
-    if let ControlRequest::ExecStart { id, req } = req {
+    if let ControlRequest::ExecStart { id, req, .. } = req {
         assert_eq!(id.as_str(), "sb-run-e2e-1");
         let (config, observed, release) = {
             let mut st = state.lock().expect("mock state lock");
@@ -198,9 +198,12 @@ where
             let _ = release.await;
         }
 
-        let started = ControlResponse::ExecStarted { stream_id: 1 }
-            .to_json_bytes()
-            .expect("serialize ExecStarted");
+        let started = ControlResponse::ExecStarted {
+            stream_id: 1,
+            stdin_credit: None,
+        }
+        .to_json_bytes()
+        .expect("serialize ExecStarted");
         if write_control_frame(&mut stream, &started).await.is_err() {
             return;
         }

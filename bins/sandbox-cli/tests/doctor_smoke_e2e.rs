@@ -203,9 +203,12 @@ where
                 return;
             }
 
-            let started = ControlResponse::ExecStarted { stream_id: 77 }
-                .to_json_bytes()
-                .expect("serialize ExecStarted");
+            let started = ControlResponse::ExecStarted {
+                stream_id: 77,
+                stdin_credit: None,
+            }
+            .to_json_bytes()
+            .expect("serialize ExecStarted");
             if write_control_frame(&mut stream, &started).await.is_err() {
                 return;
             }

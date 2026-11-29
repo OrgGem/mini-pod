@@ -227,6 +227,8 @@ pub enum ControlRequest {
     ExecStart {
         id: SandboxId,
         req: ExecRequest,
+        /// Client paces stdin by [`ExecWireEvent::StdinCredit`] grants when the daemon agrees.
+        stdin_credit: bool,
     },
     CopyInTar {
         id: SandboxId,
@@ -269,10 +271,15 @@ impl ControlRequest {
                 "id": id.as_str(),
                 "ttl_ms": ttl_ms,
             }),
-            Self::ExecStart { id, req } => json!({
+            Self::ExecStart {
+                id,
+                req,
+                stdin_credit,
+            } => json!({
                 "type": "ExecStart",
                 "id": id.as_str(),
                 "req": encode_exec_request(req),
+                "stdin_credit": stdin_credit,
             }),
             Self::CopyInTar {
                 id,
@@ -330,6 +337,11 @@ impl ControlRequest {
             "ExecStart" => Ok(Self::ExecStart {
                 id: SandboxId::new(req_string(obj, "id", "ControlRequest::ExecStart")?),
                 req: decode_exec_request(req_field(obj, "req", "ControlRequest::ExecStart")?)?,
+                // Absent from older clients, which keep unpaced stdin.
+                stdin_credit: match obj.get("stdin_credit") {
+                    None => false,
+                    Some(_) => req_bool(obj, "stdin_credit", "ControlRequest::ExecStart")?,
+                },
             }),
             "CopyInTar" => Ok(Self::CopyInTar {
                 id: SandboxId::new(req_string(obj, "id", "ControlRequest::CopyInTar")?),
@@ -374,14 +386,29 @@ impl ControlRequest {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ControlResponse {
     Status(DaemonStatusInfo),
-    Doctor { report: Value },
-    Accelerator { name: Option<String> },
-    SandboxList { sandboxes: Vec<SandboxSummaryInfo> },
+    Doctor {
+        report: Value,
+    },
+    Accelerator {
+        name: Option<String>,
+    },
+    SandboxList {
+        sandboxes: Vec<SandboxSummaryInfo>,
+    },
     Spawned(SandboxLease),
     Ack,
-    ExecStarted { stream_id: u32 },
-    CopyOutData { tar_bytes: Vec<u8> },
-    DockerCompatEndpoint { uri: String },
+    /// `stdin_credit` is the initial stdin byte grant when credit pacing is on; `None` means the
+    /// client may write stdin unpaced (older daemons, or clients that did not ask for credit).
+    ExecStarted {
+        stream_id: u32,
+        stdin_credit: Option<u64>,
+    },
+    CopyOutData {
+        tar_bytes: Vec<u8>,
+    },
+    DockerCompatEndpoint {
+        uri: String,
+    },
     Destroyed(DestroyStatus),
     Error(WireError),
 }
@@ -405,9 +432,13 @@ impl ControlResponse {
                 "lease": encode_sandbox_lease(lease),
             }),
             Self::Ack => json!({ "type": "Ack" }),
-            Self::ExecStarted { stream_id } => json!({
+            Self::ExecStarted {
+                stream_id,
+                stdin_credit,
+            } => json!({
                 "type": "ExecStarted",
                 "stream_id": stream_id,
+                "stdin_credit": stdin_credit,
             }),
             Self::CopyOutData { tar_bytes } => json!({
                 "type": "CopyOutData",
@@ -482,6 +513,7 @@ impl ControlResponse {
             "Ack" => Ok(Self::Ack),
             "ExecStarted" => Ok(Self::ExecStarted {
                 stream_id: req_u32(obj, "stream_id", "ControlResponse::ExecStarted")?,
+                stdin_credit: opt_u64(obj, "stdin_credit", "ControlResponse::ExecStarted")?,
             }),
             "CopyOutData" => Ok(Self::CopyOutData {
                 tar_bytes: req_bytes_b64(obj, "tar_base64", "ControlResponse::CopyOutData")?,
@@ -567,12 +599,16 @@ impl ExecWireClientMsg {
 }
 
 /// Daemon-to-client execution stream events sent after `ControlResponse::ExecStarted`.
+///
+/// `StdinCredit` grants the client permission to send `bytes` more stdin bytes (credit pacing
+/// only).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ExecWireEvent {
     Stdout { data: Vec<u8> },
     Stderr { data: Vec<u8> },
     Exit(ExecExitStatus),
     Error(WireError),
+    StdinCredit { bytes: u64 },
 }
 
 impl ExecWireEvent {
@@ -594,6 +630,10 @@ impl ExecWireEvent {
             Self::Error(err) => json!({
                 "type": "Error",
                 "error": err.to_json_value(),
+            }),
+            Self::StdinCredit { bytes } => json!({
+                "type": "StdinCredit",
+                "bytes": bytes,
             }),
         }
     }
@@ -619,6 +659,9 @@ impl ExecWireEvent {
                 "error",
                 "ExecWireEvent::Error",
             )?)?)),
+            "StdinCredit" => Ok(Self::StdinCredit {
+                bytes: req_u64(obj, "bytes", "ExecWireEvent::StdinCredit")?,
+            }),
             other => Err(SandboxError::Transport(format!(
                 "unknown ExecWireEvent type '{other}'"
             ))),
@@ -1485,6 +1528,7 @@ mod tests {
             ControlRequest::ExecStart {
                 id: SandboxId::new("sb-1"),
                 req: sample_exec_request(ExecTarget::Guest),
+                stdin_credit: false,
             },
             ControlRequest::ExecStart {
                 id: SandboxId::new("sb-1"),
@@ -1495,6 +1539,7 @@ mod tests {
                         id_or_name: "pg-1".to_owned(),
                     })
                 },
+                stdin_credit: true,
             },
             ControlRequest::CopyInTar {
                 id: SandboxId::new("sb-1"),
@@ -1570,7 +1615,14 @@ mod tests {
                 },
             }),
             ControlResponse::Ack,
-            ControlResponse::ExecStarted { stream_id: 7 },
+            ControlResponse::ExecStarted {
+                stream_id: 7,
+                stdin_credit: None,
+            },
+            ControlResponse::ExecStarted {
+                stream_id: 8,
+                stdin_credit: Some(512 * 1024),
+            },
             ControlResponse::CopyOutData {
                 tar_bytes: vec![9, 8, 7, 0, 255],
             },
@@ -1630,6 +1682,7 @@ mod tests {
             ExecWireEvent::Error(WireError::from(SandboxError::LeaseExpired(
                 "expired".to_owned(),
             ))),
+            ExecWireEvent::StdinCredit { bytes: 16 * 1024 },
         ];
         for evt in events {
             let decoded = ExecWireEvent::from_json_bytes(&evt.to_json_bytes().unwrap()).unwrap();
@@ -1684,6 +1737,33 @@ mod tests {
             ControlRequest::from_json_bytes(&bad_nanos),
             Err(SandboxError::Transport(_))
         ));
+    }
+
+    #[test]
+    fn exec_frames_without_credit_fields_decode_as_unpaced_stdin() {
+        let start = ControlRequest::ExecStart {
+            id: SandboxId::new("sb-1"),
+            req: sample_exec_request(ExecTarget::Guest),
+            stdin_credit: true,
+        };
+        let mut legacy_start = start.to_json_value();
+        legacy_start.as_object_mut().unwrap().remove("stdin_credit");
+        assert!(matches!(
+            ControlRequest::from_json_value(&legacy_start).unwrap(),
+            ControlRequest::ExecStart {
+                stdin_credit: false,
+                ..
+            }
+        ));
+
+        let legacy_started = json!({ "type": "ExecStarted", "stream_id": 3 });
+        assert_eq!(
+            ControlResponse::from_json_value(&legacy_started).unwrap(),
+            ControlResponse::ExecStarted {
+                stream_id: 3,
+                stdin_credit: None,
+            }
+        );
     }
 
     #[tokio::test]

@@ -3383,9 +3383,12 @@ services:
                             let _ = write_control_frame(&mut server_io, &resp).await;
                         }
                         ControlRequest::ExecStart { .. } => {
-                            let started = ControlResponse::ExecStarted { stream_id: 1 }
-                                .to_json_bytes()
-                                .unwrap();
+                            let started = ControlResponse::ExecStarted {
+                                stream_id: 1,
+                                stdin_credit: None,
+                            }
+                            .to_json_bytes()
+                            .unwrap();
                             let _ = write_control_frame(&mut server_io, &started).await;
                             let exit = ExecWireEvent::Exit(ExecExitStatus {
                                 code: Some(0),

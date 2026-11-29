@@ -278,17 +278,24 @@ pub struct ClientExecStream {
 }
 
 impl ClientExecStream {
-    fn from_stream(stream_id: u32, stream: BoxedControlStream) -> Self {
+    /// `stdin_credit` is the daemon's initial stdin grant; `None` writes stdin unpaced.
+    fn from_stream(stream_id: u32, stream: BoxedControlStream, stdin_credit: Option<u64>) -> Self {
         let (mut read_half, mut write_half) = tokio::io::split(stream);
         let (stdin_tx, mut stdin_rx) = mpsc::channel::<Vec<u8>>(STDIN_CHANNEL_CAPACITY);
         let (output_tx, output_rx) = mpsc::channel::<ClientOutputChunk>(OUTPUT_CHANNEL_CAPACITY);
         let (cancel_tx, mut cancel_rx) = mpsc::channel::<()>(CANCEL_CHANNEL_CAPACITY);
         let (exit_tx, exit_rx) = oneshot::channel();
         let (done_tx, mut done_rx) = oneshot::channel::<()>();
+        let (credit_tx, mut credit_rx) = mpsc::unbounded_channel::<u64>();
         let closed = Arc::new(AtomicBool::new(false));
         let reader_closed = Arc::clone(&closed);
 
         let writer_handle = tokio::spawn(async move {
+            // Paced stdin never sends more than the daemon granted, so the socket never fills
+            // with stdin and `Cancel`/`StdinEof` always reach the daemon promptly.
+            let mut credit = stdin_credit;
+            let mut pending: Option<Vec<u8>> = None;
+            let mut eof_requested = false;
             let mut stdin_closed = false;
             let mut cancel_closed = false;
 
@@ -296,6 +303,8 @@ impl ClientExecStream {
                 if stdin_closed && cancel_closed {
                     break;
                 }
+                let can_send_stdin = pending.is_some() && credit != Some(0);
+                let can_send_eof = pending.is_none() && eof_requested && !stdin_closed;
                 tokio::select! {
                     biased;
                     _ = &mut done_rx => break,
@@ -312,25 +321,38 @@ impl ClientExecStream {
                             None => cancel_closed = true,
                         }
                     }
-                    maybe_stdin = stdin_rx.recv(), if !stdin_closed => {
+                    Some(granted) = credit_rx.recv(), if credit.is_some() => {
+                        credit = credit.map(|c| c.saturating_add(granted));
+                    }
+                    () = std::future::ready(()), if can_send_stdin => {
+                        let Some(mut data) = pending.take() else { continue };
+                        if let Some(available) = credit {
+                            let allowed = usize::try_from(available).unwrap_or(usize::MAX);
+                            if data.len() > allowed {
+                                pending = Some(data.split_off(allowed));
+                            }
+                            credit = Some(available - data.len() as u64);
+                        }
+                        let Ok(bytes) = (ExecWireClientMsg::Stdin { data }).to_json_bytes() else {
+                            break;
+                        };
+                        if write_control_frame(&mut write_half, &bytes).await.is_err() {
+                            break;
+                        }
+                    }
+                    () = std::future::ready(()), if can_send_eof => {
+                        stdin_closed = true;
+                        let Ok(bytes) = ExecWireClientMsg::StdinEof.to_json_bytes() else {
+                            break;
+                        };
+                        if write_control_frame(&mut write_half, &bytes).await.is_err() {
+                            break;
+                        }
+                    }
+                    maybe_stdin = stdin_rx.recv(), if pending.is_none() && !eof_requested => {
                         match maybe_stdin {
-                            Some(data) => {
-                                let Ok(bytes) = (ExecWireClientMsg::Stdin { data }).to_json_bytes() else {
-                                    break;
-                                };
-                                if write_control_frame(&mut write_half, &bytes).await.is_err() {
-                                    break;
-                                }
-                            }
-                            None => {
-                                stdin_closed = true;
-                                let Ok(bytes) = ExecWireClientMsg::StdinEof.to_json_bytes() else {
-                                    break;
-                                };
-                                if write_control_frame(&mut write_half, &bytes).await.is_err() {
-                                    break;
-                                }
-                            }
+                            Some(data) => pending = Some(data),
+                            None => eof_requested = true,
                         }
                     }
                 }
@@ -368,6 +390,9 @@ impl ClientExecStream {
                                     "execution output receiver dropped".to_owned(),
                                 ));
                             }
+                        }
+                        Ok(ExecWireEvent::StdinCredit { bytes }) => {
+                            let _ = credit_tx.send(bytes);
                         }
                         Ok(ExecWireEvent::Exit(status)) => break Ok(status),
                         Ok(ExecWireEvent::Error(wire_err)) => break Err(wire_err.into()),
@@ -709,14 +734,20 @@ impl SandboxClient {
         let payload = ControlRequest::ExecStart {
             id: id.clone(),
             req,
+            stdin_credit: true,
         }
         .to_json_bytes()?;
         write_control_frame(&mut stream, &payload).await?;
 
         match read_control_response(&mut stream).await? {
-            ControlResponse::ExecStarted { stream_id } => {
-                Ok(ClientExecStream::from_stream(stream_id, stream))
-            }
+            ControlResponse::ExecStarted {
+                stream_id,
+                stdin_credit,
+            } => Ok(ClientExecStream::from_stream(
+                stream_id,
+                stream,
+                stdin_credit,
+            )),
             other => Err(unexpected_response("ExecStart", &other)),
         }
     }
@@ -1300,9 +1331,12 @@ mod tests {
 
             write_control_frame(
                 &mut stream,
-                &ControlResponse::ExecStarted { stream_id: 9 }
-                    .to_json_bytes()
-                    .unwrap(),
+                &ControlResponse::ExecStarted {
+                    stream_id: 9,
+                    stdin_credit: None,
+                }
+                .to_json_bytes()
+                .unwrap(),
             )
             .await
             .unwrap();
@@ -1378,9 +1412,12 @@ mod tests {
 
             write_control_frame(
                 &mut stream,
-                &ControlResponse::ExecStarted { stream_id: 3 }
-                    .to_json_bytes()
-                    .unwrap(),
+                &ControlResponse::ExecStarted {
+                    stream_id: 3,
+                    stdin_credit: None,
+                }
+                .to_json_bytes()
+                .unwrap(),
             )
             .await
             .unwrap();
@@ -1595,9 +1632,12 @@ mod tests {
             };
             write_control_frame(
                 &mut stream,
-                &ControlResponse::ExecStarted { stream_id: 12 }
-                    .to_json_bytes()
-                    .unwrap(),
+                &ControlResponse::ExecStarted {
+                    stream_id: 12,
+                    stdin_credit: None,
+                }
+                .to_json_bytes()
+                .unwrap(),
             )
             .await
             .unwrap();
@@ -1686,9 +1726,12 @@ mod tests {
                 let _ = read_control_frame(&mut stream).await.unwrap().unwrap();
                 write_control_frame(
                     &mut stream,
-                    &ControlResponse::ExecStarted { stream_id: 44 }
-                        .to_json_bytes()
-                        .unwrap(),
+                    &ControlResponse::ExecStarted {
+                        stream_id: 44,
+                        stdin_credit: None,
+                    }
+                    .to_json_bytes()
+                    .unwrap(),
                 )
                 .await
                 .unwrap();
