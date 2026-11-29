@@ -934,22 +934,27 @@ impl LocalRuntimeManager {
             )
             .await
             {
+                // A journal write failure is per-record: count it as remaining (the old record
+                // stays on disk for the next pass) instead of aborting the whole reconciliation.
                 DestroyStatus::AllResourcesCleaned => {
-                    self.remove_journal_async(record.sandbox_id).await?;
-                    report.cleaned += 1;
+                    match self.remove_journal_async(record.sandbox_id).await {
+                        Ok(()) => report.cleaned += 1,
+                        Err(_) => report.remaining += 1,
+                    }
                 }
                 DestroyStatus::ProcessExited {
                     remaining_artifacts,
                 } => {
-                    self.write_journal_async(JournalRecord {
-                        sandbox_id: record.sandbox_id,
-                        state: JournalLifecycleState::Destroying,
-                        pid: None,
-                        start_token: None,
-                        artifact_paths: remaining_artifacts,
-                        expires_at_unix_ms: record.expires_at_unix_ms,
-                    })
-                    .await?;
+                    let _ = self
+                        .write_journal_async(JournalRecord {
+                            sandbox_id: record.sandbox_id,
+                            state: JournalLifecycleState::Destroying,
+                            pid: None,
+                            start_token: None,
+                            artifact_paths: remaining_artifacts,
+                            expires_at_unix_ms: record.expires_at_unix_ms,
+                        })
+                        .await;
                     report.remaining += 1;
                 }
             }
@@ -958,22 +963,30 @@ impl LocalRuntimeManager {
         Ok(report)
     }
 
-    /// Destroys all active sandboxes whose lease TTL has elapsed and returns the swept count.
+    /// Destroys all active sandboxes whose lease TTL has elapsed or whose VM has already exited,
+    /// so a crashed VM releases its admission permit and bundle guard instead of holding them
+    /// until the lease runs out. Returns the swept count.
     pub async fn sweep_expired_leases(&self) -> usize {
         let now = Instant::now();
-        let expired_ids: Vec<SandboxId> = {
+        let candidates: Vec<(SandboxId, bool, Arc<dyn VmSessionPort>)> = {
             let active = lock_unpoisoned(&self.active);
             active
                 .iter()
-                .filter_map(|(id, entry)| {
-                    if now >= entry.expires_at {
-                        Some(id.clone())
-                    } else {
-                        None
-                    }
+                .map(|(id, entry)| {
+                    (
+                        id.clone(),
+                        now >= entry.expires_at,
+                        Arc::clone(&entry.session),
+                    )
                 })
                 .collect()
         };
+        // Probe liveness outside the `active` lock: `is_alive` takes the session's process lock.
+        let expired_ids: Vec<SandboxId> = candidates
+            .into_iter()
+            .filter(|(_, expired, session)| *expired || !session.is_alive())
+            .map(|(id, _, _)| id)
+            .collect();
 
         let mut swept = 0usize;
         for id in expired_ids {
@@ -1482,6 +1495,52 @@ struct BootProgressState {
     artifacts: Vec<PathBuf>,
 }
 
+const ORPHAN_REAP_MAX_DELAY: Duration = Duration::from_secs(30);
+
+/// Retries killing a failed spawn's QEMU process (the latest identity recorded in `progress`,
+/// else `identity`) with capped exponential backoff until it is gone and `boot_vm` has released
+/// its config. Callers keep the spawn's admission permit and bundle guard held while this runs.
+/// Returns `false` if the manager shut down first; the `Spawning` journal then lets
+/// `reconcile_startup()` finish the job.
+async fn wait_until_orphan_reaped(
+    vm_runtime: &dyn VmRuntimePort,
+    manager_alive: &AtomicBool,
+    progress: &Mutex<BootProgressState>,
+    mut identity: Option<(u32, u64)>,
+    mut boot_done_rx: Option<&mut watch::Receiver<bool>>,
+    artifact_paths: &mut Vec<PathBuf>,
+    initial_delay: Duration,
+) -> bool {
+    let mut delay = initial_delay;
+    loop {
+        if !manager_alive.load(Ordering::Acquire) {
+            return false;
+        }
+        {
+            let mut st = lock_unpoisoned(progress);
+            if let (Some(pid), Some(token)) = (st.pid, st.start_token) {
+                identity = Some((pid, token));
+            }
+            for path in std::mem::take(&mut st.artifacts) {
+                push_unique_path(artifact_paths, &path);
+            }
+        }
+        let boot_done = boot_done_rx.as_deref_mut().is_none_or(|rx| *rx.borrow());
+        let killed = match identity {
+            Some((pid, token)) => matches!(
+                vm_runtime.kill_orphan_process(pid, token).await,
+                Ok(_) | Err(SandboxError::NotFound(_))
+            ),
+            None => true,
+        };
+        if killed && boot_done {
+            return true;
+        }
+        tokio::time::sleep(delay).await;
+        delay = delay.saturating_mul(2).min(ORPHAN_REAP_MAX_DELAY);
+    }
+}
+
 struct BootCancellationGuard {
     manager_alive: Arc<AtomicBool>,
     active: Arc<Mutex<HashMap<SandboxId, ActiveSandbox>>>,
@@ -1643,8 +1702,9 @@ impl Drop for BootCancellationGuard {
 
                     // Wait for `boot_vm` (including any `spawn_blocking` thread) to drop its
                     // `VmBootConfig` before removing overlay/artifacts or releasing permits.
+                    let mut boot_done_rx = boot_done_rx;
                     let mut boot_still_running = false;
-                    if let Some(mut rx) = boot_done_rx {
+                    if let Some(rx) = boot_done_rx.as_mut() {
                         let wait_cap = config.graceful_shutdown_timeout.max(Duration::from_secs(5));
                         if tokio::time::timeout(wait_cap, rx.wait_for(|done| *done))
                             .await
@@ -1672,7 +1732,20 @@ impl Drop for BootCancellationGuard {
                         }
                     }
 
-                    if kill_failed || boot_still_running {
+                    // The permit and guards bound above stay held while this task retries, so a
+                    // possibly-live QEMU keeps its admission reservation and bundle read lock.
+                    if (kill_failed || boot_still_running)
+                        && !wait_until_orphan_reaped(
+                            vm_runtime.as_ref(),
+                            &manager_alive,
+                            &progress,
+                            attempted_identity,
+                            boot_done_rx.as_mut(),
+                            &mut artifact_paths,
+                            config.cleanup_initial_delay,
+                        )
+                        .await
+                    {
                         return;
                     }
                 }
@@ -1917,9 +1990,50 @@ impl LocalRuntimeManager {
                     match self.vm_runtime.kill_orphan_process(pid, start_token).await {
                         Ok(_) | Err(SandboxError::NotFound(_)) => {}
                         Err(_) => {
-                            // Leave the `Spawning` journal with `(pid, start_token)` intact so
-                            // `reconcile_startup()` can reap the surviving process later.
+                            // QEMU may still run: keep its permit, bundle guard and spawn guards
+                            // held while a background task retries the kill, then roll back. The
+                            // `Spawning` journal keeps `(pid, start_token)` for `reconcile_startup()`
+                            // if the daemon stops first.
                             cancel_guard.armed = false;
+                            let held = (
+                                cancel_guard.permit.take(),
+                                cancel_guard.in_flight_guard.take(),
+                                cancel_guard.warm_guard.take(),
+                                prepared.bundle_guard,
+                                cancel_guard.bundle_guard.take(),
+                            );
+                            let vm_runtime = Arc::clone(&self.vm_runtime);
+                            let manager_alive = Arc::clone(&self.alive);
+                            let journal = self.journal.clone();
+                            let overlay = Arc::clone(&self.overlay);
+                            let config = self.config.clone();
+                            let overlay_path = prepared.overlay_path;
+                            tokio::spawn(async move {
+                                let _held = held;
+                                let mut artifacts = rollback_artifacts;
+                                let reaped = wait_until_orphan_reaped(
+                                    vm_runtime.as_ref(),
+                                    &manager_alive,
+                                    &progress,
+                                    Some((pid, start_token)),
+                                    None,
+                                    &mut artifacts,
+                                    config.cleanup_initial_delay,
+                                )
+                                .await;
+                                if reaped {
+                                    rollback_spawn_with_deps(
+                                        &journal,
+                                        &overlay,
+                                        &config,
+                                        &sandbox_id,
+                                        Some(&overlay_path),
+                                        artifacts,
+                                        initial_expires_ms,
+                                    )
+                                    .await;
+                                }
+                            });
                             return Err(err);
                         }
                     }
@@ -3578,6 +3692,8 @@ mod tests {
                 tokio::time::sleep(delay).await;
             }
             if fail {
+                // Like a real handshake failure: QEMU was already spawned and journaled.
+                config.record_boot_progress(Some((pid, token)), &[])?;
                 return Err(SandboxError::AccelerationUnavailable(
                     "simulated boot failure".into(),
                 ));
@@ -3898,6 +4014,88 @@ mod tests {
             fs::read_dir(state_dir.join("sandboxes")).unwrap().count(),
             0
         );
+    }
+
+    #[tokio::test]
+    async fn failed_boot_keeps_permit_until_surviving_qemu_is_killed() {
+        let tmp = TestTempDir::new("mgr-boot-kill-fail");
+        let state_dir = tmp.path().to_path_buf();
+        let overlay = Arc::new(MockOverlayStore::default());
+        let vm = Arc::new(MockVmRuntime::new(true));
+        let mut cfg = base_config(state_dir.clone());
+        cfg.cleanup_initial_delay = Duration::from_millis(5);
+        cfg.admission.max_concurrent_sandboxes = Some(1);
+        let mgr = LocalRuntimeManager::new(cfg, overlay, vm.clone()).unwrap();
+
+        let identity = {
+            let mut st = lock_unpoisoned(&vm.state);
+            st.fail_boot = true;
+            let pid = st.next_pid + 1;
+            let identity = (pid, u64::from(pid) * 17);
+            st.error_on_orphan = Some(identity);
+            identity
+        };
+        assert!(matches!(
+            mgr.spawn(valid_spec(Duration::from_secs(10))).await,
+            Err(SandboxError::AccelerationUnavailable(_))
+        ));
+
+        // The QEMU process could not be killed: its reservation and journal must survive.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_ne!(mgr.current_admission_usage(), AdmissionUsage::default());
+        let records = mgr.journal.load_records().unwrap();
+        assert_eq!(records.len(), 1);
+        assert_eq!(
+            (records[0].pid, records[0].start_token),
+            (Some(identity.0), Some(identity.1))
+        );
+
+        // Once the kill succeeds the background retry releases the permit and rolls back.
+        lock_unpoisoned(&vm.state).error_on_orphan = None;
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while mgr.current_admission_usage() != AdmissionUsage::default() {
+            assert!(Instant::now() < deadline, "permit was never released");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(mgr.journal.load_records().unwrap().is_empty());
+        assert_eq!(
+            fs::read_dir(state_dir.join("sandboxes")).unwrap().count(),
+            0
+        );
+    }
+
+    #[tokio::test]
+    async fn sweeper_reclaims_crashed_vm_before_its_lease_expires() {
+        let tmp = TestTempDir::new("mgr-sweep-dead-vm");
+        let overlay = Arc::new(MockOverlayStore::default());
+        let vm = Arc::new(MockVmRuntime::new(true));
+        let mut cfg = base_config(tmp.path().to_path_buf());
+        cfg.admission.max_concurrent_sandboxes = Some(1);
+        let mgr = LocalRuntimeManager::new(cfg, overlay, vm.clone()).unwrap();
+
+        let crashed = mgr
+            .spawn(valid_spec(Duration::from_secs(3600)))
+            .await
+            .unwrap();
+        assert_eq!(
+            mgr.sweep_expired_leases().await,
+            0,
+            "live VM must not be swept"
+        );
+
+        let session = Arc::clone(&lock_unpoisoned(&vm.state).sessions[0]);
+        session.alive.store(false, Ordering::Release);
+        assert_eq!(mgr.sweep_expired_leases().await, 1);
+        assert!(mgr.list_active_sandboxes().is_empty());
+        assert!(matches!(
+            mgr.renew_lease(&crashed.id, Duration::from_secs(5)).await,
+            Err(SandboxError::NotFound(_))
+        ));
+
+        // The crashed VM's permit is back, so a new sandbox fits under max_concurrent_sandboxes=1.
+        mgr.spawn(valid_spec(Duration::from_secs(60)))
+            .await
+            .unwrap();
     }
 
     #[tokio::test]

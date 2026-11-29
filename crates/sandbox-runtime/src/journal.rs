@@ -258,12 +258,11 @@ impl JournalStore {
                 continue;
             };
 
+            // A corrupt, unsafe (non-regular, symlink/reparse) or unreadable file is never acted
+            // on; it stays on disk, is counted, and must not block reconciling its siblings.
             match self.read_and_decode_record(&path, stem) {
                 Ok(record) => records.push(record),
-                Err(SandboxError::InvalidSpec(_)) => {
-                    corrupt_files += 1;
-                }
-                Err(err) => return Err(err),
+                Err(_) => corrupt_files += 1,
             }
         }
 
@@ -1054,8 +1053,11 @@ mod tests {
         let stale_tmp = store.root_dir().join("sb-shared.journal.tmp.9999.1");
         fs::write(&stale_tmp, b"partial-crash").unwrap();
 
+        // A non-regular entry fails with PolicyViolation, not InvalidSpec, and must still be skipped.
+        fs::create_dir(store.root_dir().join("not-a-file.journal")).unwrap();
+
         let scan = store.scan_for_reconciliation().unwrap();
-        assert_eq!(scan.corrupt_files, 1);
+        assert_eq!(scan.corrupt_files, 2);
         assert_eq!(scan.records.len(), 1);
         assert_eq!(scan.records[0].sandbox_id, id);
         assert!(
