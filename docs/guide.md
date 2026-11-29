@@ -386,7 +386,8 @@ Each sandbox VM runs an isolated Podman daemon inside the guest reachable exclus
 # Standard mode (blocks all host bind mounts including /var/run/docker.sock)
 sandbox-cli docker-endpoint <SANDBOX_ID>
 
-# Testcontainers mode (rewrites /var/run/docker.sock bind mount to /run/podman/podman.sock inside guest for Ryuk)
+# Testcontainers mode (rewrites the /var/run/docker.sock bind mount to /run/podman/podman.sock inside guest,
+# only for the testcontainers/ryuk image; every other image is still denied the socket)
 sandbox-cli docker-endpoint <SANDBOX_ID> --allow-reaper-socket
 ```
 

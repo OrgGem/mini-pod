@@ -7,6 +7,12 @@ use serde_json::{json, Map, Value};
 
 const DOCKER_SOCKET_PATH: &str = "/var/run/docker.sock";
 const DOCKER_SOCKET_WIN_PREFIX_PATH: &str = "//var/run/docker.sock";
+/// Repository of the Testcontainers Ryuk reaper, the only image that may receive the guest Podman
+/// socket under [`ReaperSocketPolicy::MapGuestPodmanSocket`].
+const RYUK_IMAGE_REPOSITORY: &str = "testcontainers/ryuk";
+const REAPER_SOCKET_DENIED: &str =
+    "Docker socket bind mount is only allowed for the Testcontainers \
+     Ryuk image (testcontainers/ryuk) when the reaper socket is enabled";
 const GUEST_PODMAN_SOCKET_PATH: &str = "/run/podman/podman.sock";
 const DEFAULT_CONTAINER_NO_PROXY: &str = "localhost,127.0.0.1,::1,10.88.0.1";
 const MAX_JSON_NESTING_DEPTH: usize = 128;
@@ -104,8 +110,9 @@ const KNOWN_NETWORK_CREATE_FIELDS: &[&str] = &[
 ];
 const KNOWN_NETWORK_CONNECT_FIELDS: &[&str] = &["Container", "EndpointConfig"];
 
-/// Controls whether a container's request to mount `/var/run/docker.sock` (e.g., Testcontainers
-/// Ryuk reaper) is rejected or rewritten to the guest VM's internal Podman Unix socket.
+/// Controls whether a Testcontainers Ryuk container's request to mount `/var/run/docker.sock` is
+/// rejected or rewritten to the guest VM's internal Podman Unix socket. Other images are always
+/// denied: the socket grants full control of guest Podman and bypasses this adapter's policy.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ReaperSocketPolicy {
     #[default]
@@ -472,7 +479,7 @@ fn validate_image_create_platform(val: &str) -> Result<(), PolicyRejection> {
 /// Rejects privileged execution, host namespace sharing, raw host bind mounts, unsafe top-level
 /// `Volumes` keys, non-TCP published ports, and non-loopback `HostIp` bindings. Rewrites valid
 /// published ports to loopback ephemeral guest allocations (`127.0.0.1:""`) and optionally maps
-/// the Testcontainers Ryuk socket bind to `/run/podman/podman.sock`.
+/// the Testcontainers Ryuk socket bind (Ryuk image only) to `/run/podman/podman.sock`.
 pub fn sanitize_container_create(
     body: &[u8],
     policy: &DockerCompatPolicy,
@@ -498,6 +505,7 @@ pub fn sanitize_container_create(
         None => Vec::new(),
     };
 
+    let reaper_socket = reaper_policy_for_image(policy.reaper_socket, root_obj.get("Image"));
     let mut requested_ports = Vec::new();
     if let Some(host_cfg) = root_obj.get_mut("HostConfig") {
         if !host_cfg.is_null() {
@@ -505,7 +513,7 @@ pub fn sanitize_container_create(
                 PolicyRejection::new("HostConfig must be a JSON object when provided")
             })?;
             canonicalize_struct_keys(hc, KNOWN_HOST_CONFIG_FIELDS, "HostConfig")?;
-            validate_host_config_security(hc, policy)?;
+            validate_host_config_security(hc, reaper_socket)?;
             requested_ports = normalize_host_config_ports(hc, &exposed_tcp_ports)?;
         }
     }
@@ -1050,9 +1058,36 @@ fn collect_exposed_tcp_ports(exposed: &Value) -> Result<Vec<(u16, String)>, Poli
     Ok(tcp_ports)
 }
 
+/// Narrows `policy` to [`ReaperSocketPolicy::Deny`] unless `image` is the Ryuk reaper.
+fn reaper_policy_for_image(
+    policy: ReaperSocketPolicy,
+    image: Option<&Value>,
+) -> ReaperSocketPolicy {
+    match image.and_then(Value::as_str) {
+        Some(image) if is_ryuk_image(image) => policy,
+        _ => ReaperSocketPolicy::Deny,
+    }
+}
+
+/// Matches `testcontainers/ryuk` with any tag or digest, optionally behind a registry or mirror
+/// prefix (Testcontainers `hub.image.name.prefix`). The image name comes from the authenticated
+/// local client, so this guards against granting the socket by accident, not against forgery.
+fn is_ryuk_image(image: &str) -> bool {
+    let without_digest = image.split('@').next().unwrap_or(image);
+    // A ':' after the last '/' starts the tag; earlier ones belong to a registry port.
+    let repository = match without_digest.rfind(':') {
+        Some(idx) if !without_digest[idx..].contains('/') => &without_digest[..idx],
+        _ => without_digest,
+    };
+    repository == RYUK_IMAGE_REPOSITORY
+        || repository
+            .strip_suffix(RYUK_IMAGE_REPOSITORY)
+            .is_some_and(|prefix| prefix.ends_with('/'))
+}
+
 fn validate_host_config_security(
     hc: &mut Map<String, Value>,
-    policy: &DockerCompatPolicy,
+    reaper_socket: ReaperSocketPolicy,
 ) -> Result<(), PolicyRejection> {
     if let Some(privileged) = hc.get("Privileged") {
         if !privileged.is_null() {
@@ -1092,11 +1127,11 @@ fn validate_host_config_security(
     }
 
     if let Some(binds) = hc.get_mut("Binds") {
-        sanitize_binds(binds, policy.reaper_socket)?;
+        sanitize_binds(binds, reaper_socket)?;
     }
 
     if let Some(mounts) = hc.get_mut("Mounts") {
-        sanitize_mounts(mounts, policy.reaper_socket)?;
+        sanitize_mounts(mounts, reaper_socket)?;
     }
 
     for list_field in [
@@ -1326,9 +1361,7 @@ fn sanitize_single_bind(
 ) -> Result<String, PolicyRejection> {
     if let Some(suffix) = match_reaper_bind_suffix(entry) {
         return match reaper_policy {
-            ReaperSocketPolicy::Deny => Err(PolicyRejection::new(
-                "Docker socket bind mount is denied by ReaperSocketPolicy::Deny",
-            )),
+            ReaperSocketPolicy::Deny => Err(PolicyRejection::new(REAPER_SOCKET_DENIED)),
             ReaperSocketPolicy::MapGuestPodmanSocket => Ok(format!(
                 "{GUEST_PODMAN_SOCKET_PATH}:{DOCKER_SOCKET_PATH}{suffix}"
             )),
@@ -1422,9 +1455,7 @@ fn sanitize_bind_mount(
         source == DOCKER_SOCKET_PATH || source == DOCKER_SOCKET_WIN_PREFIX_PATH;
     if is_reaper_source && target == DOCKER_SOCKET_PATH {
         return match reaper_policy {
-            ReaperSocketPolicy::Deny => Err(PolicyRejection::new(
-                "Docker socket bind mount is denied by ReaperSocketPolicy::Deny",
-            )),
+            ReaperSocketPolicy::Deny => Err(PolicyRejection::new(REAPER_SOCKET_DENIED)),
             ReaperSocketPolicy::MapGuestPodmanSocket => {
                 obj.insert(
                     "Source".to_owned(),
@@ -2150,6 +2181,68 @@ mod tests {
                 rewritten["HostConfig"]["Mounts"][0]["Source"],
                 "/run/podman/podman.sock"
             );
+        }
+    }
+
+    #[test]
+    fn reaper_socket_is_never_mapped_into_non_ryuk_images() {
+        let map = DockerCompatPolicy {
+            reaper_socket: ReaperSocketPolicy::MapGuestPodmanSocket,
+            ..Default::default()
+        };
+        for image in [
+            "alpine",
+            "docker:dind",
+            "evil/testcontainers/ryuk-lookalike:1.0",
+            "notestcontainers/ryuk:0.7.0",
+            "testcontainers/ryuk-fork:0.7.0",
+        ] {
+            let binds = serde_json::to_vec(&json!({
+                "Image": image,
+                "HostConfig": { "Binds": ["/var/run/docker.sock:/var/run/docker.sock"] }
+            }))
+            .unwrap();
+            let err = sanitize_container_create(&binds, &map).expect_err(image);
+            assert!(err.reason().contains("Ryuk"), "{image}: {}", err.reason());
+
+            let mounts = serde_json::to_vec(&json!({
+                "Image": image,
+                "HostConfig": { "Mounts": [{
+                    "Type": "bind",
+                    "Source": "/var/run/docker.sock",
+                    "Target": "/var/run/docker.sock"
+                }] }
+            }))
+            .unwrap();
+            assert!(sanitize_container_create(&mounts, &map).is_err(), "{image}");
+        }
+        let no_image = serde_json::to_vec(&json!({
+            "HostConfig": { "Binds": ["/var/run/docker.sock:/var/run/docker.sock"] }
+        }))
+        .unwrap();
+        assert!(sanitize_container_create(&no_image, &map).is_err());
+    }
+
+    #[test]
+    fn recognizes_ryuk_image_references() {
+        for image in [
+            "testcontainers/ryuk",
+            "testcontainers/ryuk:0.11.0",
+            "docker.io/testcontainers/ryuk:0.7.0",
+            "mirror.corp:5000/testcontainers/ryuk:0.7.0",
+            "testcontainers/ryuk@sha256:0123456789abcdef",
+            "testcontainers/ryuk:0.7.0@sha256:0123456789abcdef",
+        ] {
+            assert!(is_ryuk_image(image), "{image}");
+        }
+        for image in [
+            "ryuk",
+            "testcontainers/ryuk2",
+            "mytestcontainers/ryuk",
+            "testcontainers/ryuk/extra",
+            "mirror.corp:5000/testcontainers/ryukx:1",
+        ] {
+            assert!(!is_ryuk_image(image), "{image}");
         }
     }
 

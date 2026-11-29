@@ -2843,7 +2843,7 @@ mod tests {
         // 3. HTTP/1.1 keep-alive pipelined sequential requests on the SAME socket:
         //    GET /_ping -> GET /version -> POST /v1.45/containers/create?name=web-demo
         let create_payload = serde_json::to_vec(&json!({
-            "Image": "nginx:alpine",
+            "Image": "testcontainers/ryuk:0.11.0",
             "ExposedPorts": { "8080/tcp": {} },
             "HostConfig": {
                 "Binds": ["/var/run/docker.sock:/var/run/docker.sock:ro"],
