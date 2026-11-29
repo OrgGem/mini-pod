@@ -50,6 +50,8 @@ const MAX_STREAM_INBOUND_BUFFER_BYTES: usize = 2 * 1024 * 1024;
 const MAX_ACTIVE_GUEST_EGRESS_STREAMS: usize = 64;
 const EGRESS_ACCEPT_CHANNEL_CAPACITY: usize = 64;
 const DEFAULT_EGRESS_PROXY_PORT: u16 = 3128;
+/// Upper bound for configured QEMU timeouts so `Instant::now() + timeout` can never overflow.
+pub(crate) const MAX_QEMU_TIMEOUT: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// Configuration for [`QemuVmDriver`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -76,15 +78,16 @@ impl Default for QemuDriverConfig {
 impl QemuDriverConfig {
     /// Validates nonzero timeout invariants and explicit QEMU override paths.
     pub fn validate(&self) -> Result<(), SandboxError> {
-        if self.boot_timeout.is_zero() {
-            return Err(SandboxError::InvalidSpec(
-                "QEMU boot_timeout must be greater than zero".to_owned(),
-            ));
-        }
-        if self.io_timeout.is_zero() {
-            return Err(SandboxError::InvalidSpec(
-                "QEMU io_timeout must be greater than zero".to_owned(),
-            ));
+        for (name, timeout) in [
+            ("boot_timeout", self.boot_timeout),
+            ("io_timeout", self.io_timeout),
+        ] {
+            if timeout.is_zero() || timeout > MAX_QEMU_TIMEOUT {
+                return Err(SandboxError::InvalidSpec(format!(
+                    "QEMU {name} must be greater than zero and at most {} s",
+                    MAX_QEMU_TIMEOUT.as_secs()
+                )));
+            }
         }
         if let Some(bin) = &self.qemu_bin {
             if bin.as_os_str().is_empty() {
@@ -2998,6 +3001,23 @@ mod tests {
             QemuVmDriver::new(zero_io),
             Err(SandboxError::InvalidSpec(_))
         ));
+
+        // `Instant::now() + Duration::MAX` would panic at boot, so reject it up front.
+        for huge in [
+            QemuDriverConfig {
+                boot_timeout: Duration::MAX,
+                ..Default::default()
+            },
+            QemuDriverConfig {
+                io_timeout: MAX_QEMU_TIMEOUT + Duration::from_nanos(1),
+                ..Default::default()
+            },
+        ] {
+            assert!(matches!(
+                QemuVmDriver::new(huge),
+                Err(SandboxError::InvalidSpec(_))
+            ));
+        }
 
         let empty_bin = QemuDriverConfig {
             qemu_bin: Some(PathBuf::new()),

@@ -16,6 +16,7 @@ use crate::accel::{
     discover_qemu_binary_for_arch, probe_available_accelerators_for_arch, select_accelerator,
     Accelerator,
 };
+use crate::driver::MAX_QEMU_TIMEOUT;
 use crate::ipc::{AgentIpcEndpoint, IpcStream};
 use crate::launch::{validate_isolated_network, QemuLaunchConfig};
 use crate::process::{ConfinedProcess, ProcessLaunchSpec, ProcessStartIdentity, ProcessStdio};
@@ -123,10 +124,12 @@ impl SpikeSession {
                 )));
             }
         }
-        if config.boot_timeout.is_zero() || config.exec_timeout.is_zero() {
-            return Err(SandboxError::InvalidSpec(
-                "boot_timeout and exec_timeout must be greater than zero".to_owned(),
-            ));
+        let in_range = |t: Duration| !t.is_zero() && t <= MAX_QEMU_TIMEOUT;
+        if !in_range(config.boot_timeout) || !in_range(config.exec_timeout) {
+            return Err(SandboxError::InvalidSpec(format!(
+                "boot_timeout and exec_timeout must be greater than zero and at most {} s",
+                MAX_QEMU_TIMEOUT.as_secs()
+            )));
         }
 
         let qemu_bin = discover_qemu_binary_for_arch(config.arch, config.qemu_bin.as_deref())?;
