@@ -924,6 +924,10 @@ fn prepare_parent_dirs_no_symlink(root: &Path, rel: &Path) -> Result<PathBuf, St
     Ok(cur)
 }
 
+/// Defense in depth only: every copy-in archive was already accepted by the host's stricter
+/// `validate_tar_bytes` (or built by `pack_host_path_to_tar`), and copy-out archives are
+/// re-validated on the host. Guest crates may depend only on `sandbox-protocol`, so this keeps a
+/// Linux-only subset of the host rules instead of sharing them.
 fn validate_tar_entry_path(
     raw_bytes: &[u8],
     entry_path: &Path,
