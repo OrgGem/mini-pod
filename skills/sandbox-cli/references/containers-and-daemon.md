@@ -57,11 +57,12 @@ Expose the guest's Podman Engine API on an owner-only Host Unix socket or Window
 # Standard mode (blocks all host bind mounts, including /var/run/docker.sock)
 sandbox-cli --json docker-endpoint <ID>
 
-# Testcontainers mode (maps /var/run/docker.sock inside guest for Ryuk reaper)
+# Testcontainers mode (maps /var/run/docker.sock to the guest Podman socket,
+# only for the testcontainers/ryuk image; every other image is still denied it)
 sandbox-cli --json docker-endpoint <ID> --allow-reaper-socket
 ```
 
-Capture the returned URI instead of constructing its name. It is associated with the sandbox identity. Request a fresh endpoint after replacing the sandbox. Enable the reaper socket only when the workload needs it.
+Capture the returned URI instead of constructing its name. It is associated with the sandbox identity. Request a fresh endpoint after replacing the sandbox. Enable the reaper socket only when the workload needs it. A published port is reported only while its host forward is live; a stopped container's ports show as unpublished.
 
 - **PowerShell (Windows):**
   ```powershell
@@ -98,7 +99,7 @@ Capture the returned URI instead of constructing its name. It is associated with
     --admission-timeout-ms 5000
   ```
 
-If `.cache/bundles-src/<arch>` does not exist, follow the repository README's signed-bundle build instructions and use the matching public key. QEMU must also be available to the daemon.
+If `.cache/bundles-src/<arch>` does not exist, follow the repository README's signed-bundle build instructions and use the matching public key. QEMU must also be available to the daemon. The daemon prefers the QEMU binaries shipped in the signed bundle; it falls back to the host search path and then logs a warning (also shown by `doctor`), as it does for a `--pub-key-file` trust root.
 
 ## 3. Common Errors & Remedies
 
@@ -110,5 +111,7 @@ If `.cache/bundles-src/<arch>` does not exist, follow the repository README's si
 | Truncated output or timeout | Check `stdout_truncated`, `stderr_truncated`, `timed_out`, and the process exit code. Adjust the workload or `exec`/`run` budget and deadline flags as appropriate. |
 | `PolicyViolation` on `copy-in` | Source directory contains symlinks, junctions, or hardlinks. Copy plain files only. |
 | `LeaseExpired` / `NotFound` | The sandbox or keyed operation may have expired, or the sandbox ID may no longer exist. Inspect the daemon state, then spawn a fresh sandbox if appropriate. Renew leases during long runs. |
+| `PolicyViolation` "control socket is served by uid ..., not the current user" / "control pipe server process ... does not run as the current user" | Another OS user's process owns the endpoint. Do not use it; start `sandboxd` as the current user or pick a different `--endpoint`. |
+| `PolicyViolation` "Docker socket bind mount is only allowed for the Testcontainers Ryuk image" | Only `testcontainers/ryuk` receives `/var/run/docker.sock`, and only with `--allow-reaper-socket`. Do not mount the socket into workload images. |
 | Compose `PolicyViolation` on `up` | An existing container name is owned by a different Compose project or service. Inspect the project and choose names deliberately. |
 | `ProcessExited` on destroy | The VM exited but some artifacts remain. Inspect the reported paths and retry cleanup as appropriate. |

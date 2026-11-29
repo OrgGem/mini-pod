@@ -15,7 +15,7 @@ Use `sandbox-cli` to run untrusted code, scripts, builds, or containers inside d
 1. **Use `--json`** (`sandbox-cli --json <subcommand>`) for machine-readable results. Check the process exit code and the reported operation and cleanup status.
 2. **Use `status` and `list` for unattended work.** `tui` requires an interactive TTY.
 3. **Destroy sandboxes created for the task** when finished, including after failures. `destroy` is idempotent. Check for `AllResourcesCleaned`; `ProcessExited` means artifacts remain and exits nonzero.
-4. **Never pass `tcp://` or `http://` to `--endpoint`** — `mini-pod` enforces owner-only Unix sockets (`unix:///...`) or Windows Named Pipes (`\\.\pipe\...` / `npipe://...`).
+4. **Never pass `tcp://` or `http://` to `--endpoint`** — `mini-pod` enforces owner-only Unix sockets (`unix:///...`) or Windows Named Pipes (`\\.\pipe\...` / `npipe://...`). `--endpoint` falls back to `MINIPOD_ENDPOINT`. The client refuses an endpoint served by another OS user.
 5. **Binary discovery:** Use `sandbox-cli` if on `PATH`, otherwise `./target/release/sandbox-cli` (Linux/macOS) or `.\target\release\sandbox-cli.exe` (Windows).
 
 ## 2. One-shot workload and diagnostics
@@ -28,7 +28,7 @@ sandbox-cli --json run --input ./job /tmp/work --cwd /tmp/work \
   --output /tmp/work/out ./result --deadline-secs 60 -- sh ./process.sh
 ```
 
-`doctor` reports daemon, QEMU, `qemu-img`, bundle, and accelerator-candidate checks. `doctor --smoke` also runs an isolated guest command, reports the actual accelerator and attempts cleanup. Smoke may use a warm VM. A failed or unknown check exits nonzero.
+`doctor` reports daemon, QEMU, `qemu-img`, bundle, and accelerator-candidate checks. `doctor --smoke` also runs an isolated guest command, reports the actual accelerator and attempts cleanup. Smoke may use a warm VM. A failed or unknown check exits nonzero. A `warning` on a passing check (QEMU found outside the signed bundle, or a trust root from `--pub-key-file`/`--pub-key-hex`) does not change the exit code; it is expected for a dev daemon started as in the reference.
 
 `run` defaults to isolated networking, renews the lease, copies output only after successful execution, and attempts cleanup after obtaining an ID. Omit `--input` or `--output` when unnecessary. The host output destination must not exist, and its parent must exist. Inspect `workload`, `copy_out`, and `cleanup` in the result. If cleanup is `ProcessExited`, `error`, or `unknown`, retain the reported ID and details for investigation. An interrupted spawn can have unknown cleanup without an ID. `run` does not accept `--operation-id`.
 
@@ -39,7 +39,7 @@ For several operations in the same VM, use the managed workflow below.
 ### Step 1: Verify Daemon Health
 ```bash
 sandbox-cli --json status
-# -> {"active_sandboxes":0,"warm_ready_vms":1,"effective_host_rss_mb":256,"reserved_host_storage_mb":1024,"version":"0.1.0"}
+# -> {"active_sandboxes":0,"warm_ready_vms":1,"effective_host_rss_mb":256,"reserved_host_storage_mb":1024,"version":"0.1.3"}
 ```
 If connection fails, check the endpoint and daemon status. See [containers-and-daemon.md](./references/containers-and-daemon.md).
 
@@ -110,9 +110,9 @@ Inspect the destroy result. For `ProcessExited`, investigate the reported remain
 | `exec <ID> [FLAGS] -- <ARGV...>` | Run command in Guest VM (or `--container <NAME>` inside a Podman container) |
 | `renew <ID> --ttl-secs <N>` | Reset sandbox lease TTL to `<N>` seconds from now |
 | `copy-out <ID> <GUEST> <HOST>` | Download file/dir safely from guest to host |
-| `build <ID> <CONTEXT_DIR> -t <TAG> [FLAGS]` | Build image from host folder + `Dockerfile` inside VM (`-f`, `--build-arg`, `--target`, `-o <OUT.tar>`) |
-| `compose <ID> <up\|ps\|logs\|down> [FLAGS]` | Run/inspect/tear down multi-container `compose.yaml` stacks natively (0 Host Docker needed) |
-| `docker-endpoint <ID> [--allow-reaper-socket]` | Bind owner-only `DOCKER_HOST` socket/pipe for Docker CLI, `bollard`, or Testcontainers |
+| `build <ID> <CONTEXT_DIR> -t <TAG> [FLAGS]` | Build image from host folder + `Dockerfile` inside VM (`-f`, `--build-arg`, `--target`, `--no-cache`, `--deadline-secs`, `-o <OUT.tar>`) |
+| `compose <ID> <up\|ps\|logs\|down> [FLAGS]` | Run/inspect/tear down multi-container `compose.yaml` stacks natively (0 Host Docker needed; `-f`, `-p`, `--build`, `--deadline-secs`, `--tail`, `-v`) |
+| `docker-endpoint <ID> [--allow-reaper-socket]` | Bind owner-only `DOCKER_HOST` socket/pipe for Docker CLI, `bollard`, or Testcontainers (reaper socket goes only to `testcontainers/ryuk`) |
 | `destroy <ID>` | Idempotently attempt cleanup and report whether artifacts remain |
 
 For **Podman containers inside sandboxes**, **`DOCKER_HOST` / Testcontainers**, **starting `sandboxd`**, or **error codes**, read [references/containers-and-daemon.md](./references/containers-and-daemon.md).
