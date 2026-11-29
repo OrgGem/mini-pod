@@ -1,6 +1,6 @@
 # mini-pod user and operations guide
 
-Updated **2026-11-29** for the `0.1.2` workspace and current CLI surface.
+Updated **2026-11-29** for the `0.1.3` workspace and current CLI surface.
 Run commands from the repository root unless a step says otherwise. Source
 builds use `target/release/`; installed binaries can be invoked by name after
 adding their directory to `PATH`.
@@ -48,7 +48,7 @@ adding their directory to `PATH`.
 
 ### 1.2 Prebuilt Release Binaries
 
-[GitHub Release v0.1.2](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.2)
+[GitHub Release v0.1.3](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.3)
 contains host archives for Windows x64, Linux x64/arm64 (glibc), and macOS
 x64/arm64, plus separate static-musl guest binaries and SHA-256 files. Choose
 the host archive for your platform and verify its checksum before extracting.
@@ -56,8 +56,8 @@ The guest-binary archive alone is not a bootable signed runtime bundle: the
 kernel, rootfs, initramfs and signed manifest must also be supplied.
 
 As checked on **2026-11-29**, npm `latest` is **0.1.0**, while the GitHub
-release is **0.1.2**. The v0.1.2 workflow published GitHub assets but its npm
-publish job failed. Use GitHub assets or a source build for v0.1.2; do not
+release is **0.1.3**. The v0.1.3 workflow published GitHub assets but its npm
+publish job failed. Use GitHub assets or a source build for v0.1.3; do not
 assume `npm install -g @orggem/mini-pod` installs the same version. See
 [release status](status.md) and the [npm release procedure](npm-release.md).
 QEMU and a signed guest runtime bundle are supplied separately for all

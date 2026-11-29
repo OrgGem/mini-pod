@@ -11,13 +11,13 @@ core APIs. Subsequent IPC/QEMU source changes are listed below.
 
 | Item | Verified state |
 | --- | --- |
-| Workspace | `0.1.3` (release preparation), edition 2021, declared Rust 1.89 MSRV |
-| GitHub release | [v0.1.2](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.2), published 2026-11-25; tag source `6a12ec173b3d4e850b957a5784ca6a7c0534e4bf` |
+| Workspace | `0.1.3`, edition 2021, declared Rust 1.89 MSRV |
+| GitHub release | [v0.1.3](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.3), published 2026-11-29; tag source `2b174769fd9525bf949167e2c4972a8906007af2` |
 | GitHub assets | Five host targets: Windows x64, Linux glibc x64/arm64, macOS x64/arm64; two static-musl guest-binary archives and checksums |
-| npm | `npm view @orggem/mini-pod version dist-tags --json` returned version/latest `0.1.0`; do not claim npm v0.1.2 is available |
+| npm | All six packages remain at latest `0.1.0`; none contains `0.1.3` as checked during recovery |
 | v0.1.2 CI | [Passed host and guest jobs](https://github.com/OrgGem/mini-pod/actions/runs/45556597879) |
 | v0.1.2 release workflow | [Overall failed](https://github.com/OrgGem/mini-pod/actions/runs/45556597934): builds and GitHub publication succeeded; [npm publish job failed](https://github.com/OrgGem/mini-pod/actions/runs/45556597934/job/139010870633). Failure cause has not been diagnosed in this task |
-| Latest checked main CI | [Passed at e359a799](https://github.com/OrgGem/mini-pod/actions/runs/45871153466); not a live-QEMU certificate |
+| Latest checked main CI | [Passed at 7026cc6](https://github.com/OrgGem/mini-pod/actions/runs/46281192951); not a live-QEMU certificate |
 | Post-release source | `8c7be5d` guest module-loading batching and `e359a799` Windows Named Pipe backoff; later commits contain the standalone Xerj spike |
 
 GitHub API release/job records and the npm registry were checked separately.
@@ -26,9 +26,9 @@ host CLI/daemon binaries, not QEMU or a complete signed guest bundle.
 Guest-binary archives also need kernel, rootfs, initramfs and a signed
 manifest before they form a bootable bundle.
 
-## v0.1.3 release preparation
+## v0.1.3 publication and npm recovery
 
-The next tag includes all current branch changes, including the standalone
+The tag includes the release branch changes, including the standalone
 Xerj experiment/documentation and these production changes:
 
 - `0c87665`: refuse to join squatted Named Pipe instances.
@@ -36,11 +36,22 @@ Xerj experiment/documentation and these production changes:
 - `27f8cda`: prefer QEMU from a verified signed bundle when present and warn
   about unsigned tool sources.
 
-Rust workspace and npm package versions are aligned at 0.1.3. Pushing
-`v0.1.3` triggers the existing Release Binaries workflow; build completion
-and published artifacts must be checked in GitHub Actions. Earlier release
-and benchmark observations above remain historical evidence, not a new
-full cross-platform gate. Xerj is still not integrated into the product.
+Rust workspace and npm package versions are aligned at 0.1.3. The
+[release workflow](https://github.com/OrgGem/mini-pod/actions/runs/46235715661)
+built all five host targets, both guest targets and six npm artifacts, and
+published the GitHub release. Only npm publication failed: `E404` on the
+first package, `@orggem/mini-pod-win32-x64@0.1.3`.
+
+Recovery verified all six artifact ZIP digests and tarball metadata, plus
+an isolated Windows offline install and both command help entrypoints.
+Inspection of npm trusted publisher settings is blocked at account 2FA;
+the exact configuration error is not yet confirmed. See the
+[npm recovery checkpoint](npm-release.md#v013-recovery-checkpoint-2026-11-29).
+
+All remote branch heads checked during consolidation were ancestors of
+`main` at merge `7026cc6`; its tree matched the release tag and its CI passed.
+Old branch references were retained. This is not a new full cross-platform
+release gate. Xerj remains a standalone spike, not a product integration.
 
 ## Implemented scope
 
@@ -65,7 +76,7 @@ acceptance tests on a specific OS, accelerator and bundle.
 The [v0.1.0 verification guide](release-candidate-v0.1.0.md) retains earlier
 RC platform/security observations and their limitations. Its November 25
 release-failure narrative is historical and superseded for distribution
-availability by v0.1.2 above. It is not rewritten as current-head evidence.
+availability by v0.1.3 above. It is not rewritten as current-head evidence.
 
 Host CI covers Windows, Linux and macOS compilation/component tests; Linux
 guest checks exercise guest-specific code. Live fixtures are opt-in, so a

@@ -5,9 +5,10 @@ CLI, MCP tools and a Docker-compatible endpoint. mini-pod owns lifecycle,
 bounded execution, file transfer and cleanup; QEMU provides the machine
 boundary and Podman runs containers inside the guest.
 
-**Status, 2026-11-29:** workspace **0.1.3** (release preparation); [GitHub v0.1.2](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.2)
-is published, while npm latest remains **0.1.0**. Current source includes
-subsequent boot/IPC performance changes. See [status and evidence](docs/status.md).
+**Status, 2026-11-29:** [GitHub v0.1.3](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.3)
+is published; npm publication is blocked and npm latest remains **0.1.0**.
+The v0.1.3 npm artifacts have passed metadata/checksum checks and a Windows
+offline installation smoke test. See [status and evidence](docs/status.md).
 
 ## Documentation
 
