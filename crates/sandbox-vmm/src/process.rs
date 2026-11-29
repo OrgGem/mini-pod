@@ -135,22 +135,35 @@ pub struct ConfinedProcess {
 impl ConfinedProcess {
     /// Spawns a confined child process according to `spec`.
     pub fn spawn(spec: ProcessLaunchSpec) -> Result<Self, SandboxError> {
-        if spec.program.as_os_str().is_empty() {
-            return Err(SandboxError::InvalidSpec(
-                "confined process program path must not be empty".to_owned(),
-            ));
-        }
-        if spec.cpu_quota_millicores == Some(0) {
-            return Err(SandboxError::InvalidSpec(
-                "confined process cpu_quota_millicores must be >= 1".to_owned(),
-            ));
-        }
-        if spec.memory_limit_bytes == Some(0) {
-            return Err(SandboxError::InvalidSpec(
-                "confined process memory_limit_bytes must be >= 1".to_owned(),
-            ));
-        }
+        validate_launch_spec(&spec)?;
         platform::spawn_confined(spec).map(|inner| Self { inner })
+    }
+
+    /// Spawns a confined child process but only lets `program` run after `commit` has durably
+    /// recorded the child's [`ProcessStartIdentity`] (for example in a crash journal).
+    ///
+    /// - **Unix:** the forked child blocks before `execve()` until `commit` succeeds, so a host
+    ///   crash between fork and commit can never leave an unjournaled `program` running.
+    /// - **Windows:** the kill-on-close Job Object already reaps the child if the host dies, so
+    ///   `commit` runs right after creation and a failed commit kills the child.
+    pub fn spawn_with_commit(
+        spec: ProcessLaunchSpec,
+        commit: impl FnOnce(ProcessStartIdentity) -> Result<(), SandboxError> + Send,
+    ) -> Result<Self, SandboxError> {
+        validate_launch_spec(&spec)?;
+        #[cfg(unix)]
+        {
+            platform::spawn_confined_gated(spec, commit).map(|inner| Self { inner })
+        }
+        #[cfg(windows)]
+        {
+            let mut process = platform::spawn_confined(spec).map(|inner| Self { inner })?;
+            if let Err(err) = commit(process.start_identity()) {
+                let _ = process.kill_and_wait();
+                return Err(err);
+            }
+            Ok(process)
+        }
     }
 
     /// Returns the OS process ID (`pid`).
@@ -188,6 +201,25 @@ impl ConfinedProcess {
     pub fn kill_and_wait(&mut self) -> Result<(), SandboxError> {
         self.inner.kill_and_wait()
     }
+}
+
+fn validate_launch_spec(spec: &ProcessLaunchSpec) -> Result<(), SandboxError> {
+    if spec.program.as_os_str().is_empty() {
+        return Err(SandboxError::InvalidSpec(
+            "confined process program path must not be empty".to_owned(),
+        ));
+    }
+    if spec.cpu_quota_millicores == Some(0) {
+        return Err(SandboxError::InvalidSpec(
+            "confined process cpu_quota_millicores must be >= 1".to_owned(),
+        ));
+    }
+    if spec.memory_limit_bytes == Some(0) {
+        return Err(SandboxError::InvalidSpec(
+            "confined process memory_limit_bytes must be >= 1".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// Spawns `program` with `args` inside a [`ConfinedProcess`] (Windows Job Object with

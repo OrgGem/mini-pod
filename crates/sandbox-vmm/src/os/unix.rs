@@ -7,6 +7,7 @@ use std::fs::{self, DirBuilder};
 use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
 use std::mem::zeroed;
+use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -765,12 +766,115 @@ impl Drop for UnixConfinedProcess {
     }
 }
 
-pub(crate) fn spawn_confined(spec: ProcessLaunchSpec) -> Result<UnixConfinedProcess, SandboxError> {
+pub(crate) fn spawn_confined(
+    mut spec: ProcessLaunchSpec,
+) -> Result<UnixConfinedProcess, SandboxError> {
+    let mut cmd = confined_command(&mut spec);
+    let child = cmd
+        .spawn()
+        .map_err(|err| classify_launch_error(&spec.program, &err))?;
+    Ok(finish_confined_spawn(child, &spec))
+}
+
+/// Byte the host writes to release a gated child into `execve()` after its identity is committed.
+const SPAWN_COMMIT_GO: u8 = b'1';
+/// Longest a gated child waits before `execve()` for the host to commit its identity; the child
+/// exits instead of running the program when the host dies or never answers.
+const SPAWN_COMMIT_TIMEOUT_MS: libc::c_int = 30_000;
+
+/// Spawns like [`spawn_confined`] but holds the forked child before `execve()` until `commit`
+/// has recorded its `(pid, start_token)`, closing the window where a host crash right after
+/// `fork()` would leave the program running with no journal entry naming it.
+pub(crate) fn spawn_confined_gated(
+    mut spec: ProcessLaunchSpec,
+    commit: impl FnOnce(ProcessStartIdentity) -> Result<(), SandboxError> + Send,
+) -> Result<UnixConfinedProcess, SandboxError> {
+    let mut cmd = confined_command(&mut spec);
+    let pipe_error = |err: io::Error| {
+        SandboxError::Internal(format!("failed to create spawn commit pipe: {err}"))
+    };
+    let (mut pid_reader, pid_writer) = io::pipe().map_err(pipe_error)?;
+    let (gate_reader, mut gate_writer) = io::pipe().map_err(pipe_error)?;
+    let pid_fd = pid_writer.as_raw_fd();
+    let gate_fd = gate_reader.as_raw_fd();
+    let gate_writer_fd = gate_writer.as_raw_fd();
+
+    // SAFETY: `pre_exec` runs between `fork()` and `execve()` and only calls the async-signal-safe
+    // syscalls `close`, `getpid`, `write`, `poll` and `read` on inherited pipe descriptors,
+    // without allocating or locking.
+    unsafe {
+        cmd.pre_exec(move || {
+            // Drop the inherited write end so a host that dies or refuses the commit reads as EOF.
+            libc::close(gate_writer_fd);
+            let pid = libc::getpid().to_ne_bytes();
+            if libc::write(pid_fd, pid.as_ptr().cast(), pid.len()) != pid.len() as libc::ssize_t {
+                return Err(io::Error::last_os_error());
+            }
+            let mut gate = libc::pollfd {
+                fd: gate_fd,
+                events: libc::POLLIN,
+                revents: 0,
+            };
+            loop {
+                match libc::poll(&mut gate, 1, SPAWN_COMMIT_TIMEOUT_MS) {
+                    1 => break,
+                    0 => return Err(io::Error::from_raw_os_error(libc::ETIMEDOUT)),
+                    _ if io::Error::last_os_error().raw_os_error() == Some(libc::EINTR) => {}
+                    _ => return Err(io::Error::last_os_error()),
+                }
+            }
+            let mut go = 0u8;
+            if libc::read(gate_fd, (&raw mut go).cast(), 1) != 1 || go != SPAWN_COMMIT_GO {
+                return Err(io::Error::from_raw_os_error(libc::ECANCELED));
+            }
+            Ok(())
+        });
+    }
+
+    let child = std::thread::scope(|scope| {
+        let committer = scope.spawn(move || {
+            let mut pid = [0u8; 4];
+            pid_reader.read_exact(&mut pid).map_err(|err| {
+                SandboxError::Internal(format!("child exited before reporting its pid: {err}"))
+            })?;
+            let pid = libc::pid_t::from_ne_bytes(pid) as u32;
+            commit(ProcessStartIdentity {
+                pid,
+                start_token: read_process_start_token(pid),
+            })?;
+            gate_writer.write_all(&[SPAWN_COMMIT_GO]).map_err(|err| {
+                SandboxError::Internal(format!("failed to release committed child {pid}: {err}"))
+            })
+        });
+        let spawned = cmd.spawn();
+        // Close the host copies so the committer sees EOF when the child never reached `pre_exec`.
+        drop(pid_writer);
+        drop(gate_reader);
+        let committed = committer.join().unwrap_or_else(|_| {
+            Err(SandboxError::Internal(
+                "spawn commit thread panicked".to_owned(),
+            ))
+        });
+        match (spawned, committed) {
+            (Ok(child), Ok(())) => Ok(child),
+            (Ok(mut child), Err(err)) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                Err(err)
+            }
+            (Err(_), Err(err)) => Err(err),
+            (Err(err), Ok(())) => Err(classify_launch_error(&spec.program, &err)),
+        }
+    })?;
+    Ok(finish_confined_spawn(child, &spec))
+}
+
+fn confined_command(spec: &mut ProcessLaunchSpec) -> Command {
     let mut cmd = Command::new(&spec.program);
     cmd.args(&spec.args)
-        .stdin(stdio_from(spec.stdin))
-        .stdout(stdio_from(spec.stdout))
-        .stderr(stdio_from(spec.stderr));
+        .stdin(stdio_from(std::mem::take(&mut spec.stdin)))
+        .stdout(stdio_from(std::mem::take(&mut spec.stdout)))
+        .stderr(stdio_from(std::mem::take(&mut spec.stderr)));
     if let Some(dir) = &spec.current_dir {
         cmd.current_dir(dir);
     }
@@ -785,10 +889,10 @@ pub(crate) fn spawn_confined(spec: ProcessLaunchSpec) -> Result<UnixConfinedProc
             Ok(())
         });
     }
+    cmd
+}
 
-    let child = cmd
-        .spawn()
-        .map_err(|err| classify_launch_error(&spec.program, &err))?;
+fn finish_confined_spawn(child: Child, spec: &ProcessLaunchSpec) -> UnixConfinedProcess {
     let pid = child.id();
     let start_token = read_process_start_token(pid);
 
@@ -812,7 +916,7 @@ pub(crate) fn spawn_confined(spec: ProcessLaunchSpec) -> Result<UnixConfinedProc
         },
     };
 
-    Ok(UnixConfinedProcess {
+    UnixConfinedProcess {
         child,
         identity: ProcessStartIdentity { pid, start_token },
         capabilities,
@@ -820,7 +924,7 @@ pub(crate) fn spawn_confined(spec: ProcessLaunchSpec) -> Result<UnixConfinedProc
         cgroup_dir,
         exited: None,
         group_killed: false,
-    })
+    }
 }
 
 /// Verifies `pid` against `expected_start_token` before killing its process group (`-pid`) and PID.
@@ -1349,6 +1453,81 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    fn touch_marker_spec(marker: &Path) -> ProcessLaunchSpec {
+        ProcessLaunchSpec::new(
+            "/bin/sh",
+            vec![
+                "-c".into(),
+                "touch \"$0\"".into(),
+                marker.as_os_str().to_owned(),
+            ],
+        )
+    }
+
+    #[test]
+    fn gated_spawn_runs_program_only_after_commit_records_identity() {
+        let dir = CleanupDir::unique("gate-ok");
+        fs::create_dir_all(&dir.0).expect("create temp dir");
+        let marker = dir.0.join("ran");
+        let mut committed = None;
+
+        let mut process = spawn_confined_gated(touch_marker_spec(&marker), |identity| {
+            // Give an ungated child ample time to run before checking it has not.
+            thread::sleep(Duration::from_millis(300));
+            assert!(
+                !marker.exists(),
+                "program ran before its identity was committed"
+            );
+            // SAFETY: `getpgid` only queries the process group of the given pid.
+            let pgid = unsafe { libc::getpgid(identity.pid as libc::pid_t) };
+            assert_eq!(
+                pgid, identity.pid as libc::pid_t,
+                "child must own its group pre-commit"
+            );
+            committed = Some(identity);
+            Ok(())
+        })
+        .expect("gated spawn succeeds");
+
+        let status = process
+            .wait_timeout(Duration::from_secs(10))
+            .expect("wait child")
+            .expect("child exits");
+        assert!(status.success(), "child status: {status}");
+        assert!(marker.exists(), "program runs once committed");
+        assert_eq!(committed, Some(process.start_identity()));
+    }
+
+    #[test]
+    fn gated_spawn_never_runs_program_when_commit_fails() {
+        let dir = CleanupDir::unique("gate-err");
+        fs::create_dir_all(&dir.0).expect("create temp dir");
+        let marker = dir.0.join("ran");
+        let started = Instant::now();
+
+        let result = spawn_confined_gated(touch_marker_spec(&marker), |_| {
+            thread::sleep(Duration::from_millis(300));
+            Err(SandboxError::Internal("journal unavailable".to_owned()))
+        });
+
+        match result {
+            Err(SandboxError::Internal(message)) => assert_eq!(message, "journal unavailable"),
+            Err(other) => panic!("unexpected error: {other:?}"),
+            Ok(_) => panic!("spawn must fail when the commit fails"),
+        }
+        // The child must see the refusal as EOF, not sit out the 30 s commit timeout.
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "took {:?}",
+            started.elapsed()
+        );
+        thread::sleep(Duration::from_millis(200));
+        assert!(
+            !marker.exists(),
+            "program must never run without a committed identity"
+        );
     }
 
     #[test]

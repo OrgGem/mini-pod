@@ -283,15 +283,12 @@ fn boot_single_attempt(
         .budget
         .host_rss_budget_mb
         .map(|mb| u64::from(mb) * 1024 * 1024);
-    let mut process = ConfinedProcess::spawn(launch_spec)?;
+    // QEMU only starts running once its identity is journaled, so a daemon crash in between
+    // cannot leave an orphan the startup reconciler has no record of.
+    let mut process = ConfinedProcess::spawn_with_commit(launch_spec, |identity| {
+        boot_cfg.record_boot_progress(Some((identity.pid, identity.start_token)), &artifact_paths)
+    })?;
     let identity = process.start_identity();
-    if let Err(err) = boot_cfg.record_boot_progress(
-        Some((identity.pid, identity.start_token)),
-        &artifact_paths,
-    ) {
-        let _ = process.kill_and_wait();
-        return Err(err);
-    }
 
     let boot_deadline = Instant::now() + driver_cfg.boot_timeout;
     let mut stream = loop {
