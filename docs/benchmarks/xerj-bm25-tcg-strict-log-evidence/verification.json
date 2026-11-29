@@ -1,0 +1,14 @@
+{
+  "vm_count": 5,
+  "raw_hashes_verified": true,
+  "xerj_worktree_clean": true,
+  "unchanged_hashes": {
+    ".cache/xerj-spike/bin/xerj": "6850361a0b5f82e6b7098b649089d19ea85013dc9b0e43cf8f9dc02495f89239",
+    ".cache/xerj-spike/payload/guest-bench": "30475185f68ff8a3fcd233c24bfc3547cbb49c3ca3fbd8658b6324bcd84f5ddf",
+    ".cache/xerj-spike/bin/sandboxd-nehalem.exe": "cf38638c5744f7b63fc9f36454f8bc9ac353c5308f637c190cce9cd58d40aa3a",
+    "target/release/sandboxd.exe": "22b93f56de57d1f08ee217d6f848133da1e566cc61699bbd8981206b50650661",
+    "scripts/benchmarks/xerj/queries.json": "a099f4013774a516617aa6d1b402e20ead47b1b8e4983159258ee3f9aabf2f1e",
+    ".cache/bundles-perf/8c7be5d/x86_64/manifest.v1": "9dc1bf1853cc648dcb50869269327d5b215b263b6ea5101907f46a892d8d131e"
+  },
+  "remaining_spike_processes": 0
+}

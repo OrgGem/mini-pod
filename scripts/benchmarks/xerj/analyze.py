@@ -75,6 +75,16 @@ def score_log(case, response):
     return {**case, "correct_record_rank": rank, "log_hits": sum(bool(m) for m in messages), "messages": messages}
 
 
+def log_quality(cases):
+    positive = [c for c in cases if c["message_prefix"] is not None]
+    negative = [c for c in cases if c["message_prefix"] is None]
+    top1 = sum(c["correct_record_rank"] == 1 for c in positive)
+    no_logs = sum(c["log_hits"] == 0 for c in negative)
+    return {"positive_n": len(positive), "correct_record_at_1": top1,
+            "negative_n": len(negative), "negative_without_log_hits": no_logs,
+            "passed": bool(positive and negative) and top1 == len(positive) and no_logs == len(negative)}
+
+
 def vector_mapping(value):
     if isinstance(value, dict):
         return value.get("type") in {"dense_vector", "semantic_text"} or any(vector_mapping(v) for v in value.values())
@@ -142,6 +152,7 @@ def analyze(directory):
             "run": run["run"], "measurements": stats, "quality": quality(scored), "queries": scored,
             "verified_cpu_flags": cpu_flags, "invalid_opcode_traps": invalid_opcodes,
             "log_record_checks": log_rows,
+            "strict_log_quality": log_quality(log_rows),
             "log_changes_across_warm_rounds": log_changes,
             "indexed_records": read_json(guest / "count.json")["count"],
             "indices": read_json(guest / "indices.json"),

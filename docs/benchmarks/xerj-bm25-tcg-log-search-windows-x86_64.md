@@ -1,5 +1,8 @@
 # Xerj BM25 / Nehalem-v1: tìm log — 2026-11-29
 
+Đọc tiếp [spike chặn log khớp thiếu từ](xerj-bm25-tcg-strict-log-windows-x86_64.md),
+giữ source/binary này và kiểm tra bảo toàn điểm/thứ hạng code.
+
 **Đã cải thiện log từ 0/4 trong top 5 lên đúng 4/4 record ở hạng 1 trên cả
 3 VM mới.** Chỉ đổi trọng số trường `message` thành `message^8`; source và binary
 Xerj giữ nguyên. Tổng Hit@5 tăng từ 23/28 lên 27/28. Cả 6 reindex và 3 kiểm tra

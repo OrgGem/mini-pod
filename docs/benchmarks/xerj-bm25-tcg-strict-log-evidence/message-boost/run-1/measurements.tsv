@@ -1,0 +1,9 @@
+metric	value
+startup_ms	8352.690
+index_ms	108689.115
+initial_data_logical_bytes	4505430
+initial_data_allocated_bytes	6922240
+xerj-data_logical_bytes	4627450
+xerj-data_allocated_bytes	8294400
+autoindex-state_logical_bytes	9898630
+autoindex-state_allocated_bytes	10096640

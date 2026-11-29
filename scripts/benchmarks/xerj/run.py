@@ -58,13 +58,26 @@ def search_request(text, profile):
         code["multi_match"]["fields"] = fields[:-1]
         query = {"dis_max": {"queries": [code, {"match": {"message": {
             "query": text, "operator": "and", "boost": 8}}}], "tie_breaker": 0}}
-    elif profile == "message-boost":
+    elif profile in {"message-boost", "message-filter"}:
         # shortcut: weight tuned on four synthetic logs; validate on real held-out logs before integration.
         fields[-1] = "message^8"
+    elif profile == "message-rrf":
+        code["multi_match"]["fields"] = fields[:-1]
+        # shortcut: fixed lexical fusion on a small fixture; validate weights on held-out logs before integration.
+        query = {"hybrid": {"queries": [
+            {"query": code, "weight": 1},
+            {"query": {"match": {"message": {"query": text, "operator": "and"}}}, "weight": 2}],
+            "fusion": {"type": "rrf", "k": 60}}}
     elif profile != "baseline":
         raise ValueError(f"Unknown search profile: {profile}")
-    return {"size": 5, "query": query,
+    request = {"size": 5, "query": query,
             "_source": ["ax_path", "ax_paths", "path", "line", "start_line", "end_line", "ax_locator", "name", "kind", "code", "title", "message"]}
+    if profile == "message-filter":
+        # shortcut: message identifies logs in this corpus; revisit the gate for other log schemas.
+        request["post_filter"] = {"bool": {"should": [
+            {"bool": {"must_not": [{"exists": {"field": "message"}}]}},
+            {"match": {"message": {"query": text, "operator": "and"}}}], "minimum_should_match": 1}}
+    return request
 
 
 def prepare(search_profile="baseline"):
@@ -93,6 +106,7 @@ def prepare(search_profile="baseline"):
     files["diagnostics/events.jsonl"] = {"bytes": fixture.stat().st_size, "sha256": sha(fixture.read_bytes())}
     queries = json.loads((HERE / "queries.json").read_text(encoding="utf-8"))
     checks = json.loads((HERE / "log-validation.json").read_text(encoding="utf-8"))
+    checks += json.loads((HERE / "strict-log-validation.json").read_text(encoding="utf-8"))
     for query in queries:
         for path in query["relevant"]:
             if path not in files:
@@ -372,7 +386,7 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--ram-mib", type=int, default=1024)
     parser.add_argument("--cpu-profile", choices=CPU_MODELS, default="default")
-    parser.add_argument("--search-profile", choices=["baseline", "message-and", "message-boost"], default="baseline",
+    parser.add_argument("--search-profile", choices=["baseline", "message-and", "message-boost", "message-filter", "message-rrf"], default="baseline",
                         help="Request profile written by prepare; run uses the prepared manifest")
     args = parser.parse_args()
     if not 1 <= args.runs <= 5 or not 256 <= args.ram_mib <= 1024:

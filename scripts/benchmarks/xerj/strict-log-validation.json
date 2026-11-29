@@ -1,0 +1,10 @@
+[
+  {"id":"t01","query":"STDOUT, budget exceeded!","message_prefix":"stdout budget exceeded"},
+  {"id":"t02","query":"handshake deadline expired TCG","message_prefix":"guest handshake deadline expired"},
+  {"id":"t03","query":"retry access denied","message_prefix":"overlay cleanup access denied"},
+  {"id":"t04","query":"memory configured reserved","message_prefix":"host RSS admission rejected"},
+  {"id":"t05","query":"stdout handshake","message_prefix":null},
+  {"id":"t06","query":"overlay admission","message_prefix":null},
+  {"id":"t07","query":"out budget","message_prefix":null},
+  {"id":"t08","query":"deadline absentlogtoken293a","message_prefix":null}
+]

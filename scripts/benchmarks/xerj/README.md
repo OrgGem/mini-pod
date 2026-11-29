@@ -163,7 +163,8 @@ python scripts/benchmarks/xerj/analyze.py .cache/xerj-spike/runs/<run-directory>
 `prepare` also adds eight supplemental requests from `log-validation.json`:
 four reordered/subset log queries and four queries containing an absent term.
 These are synthetic sanity checks derived from the fixture, not blind held-out
-data. Each VM executes 40 requests in six rounds. Headline quality and latency
+data. That follow-up recorded 40 requests in six rounds per VM; the strict-log
+follow-up below adds eight more. Headline quality and latency
 still use only the original 32; supplemental checks are reported separately.
 The analyzer checks the correct log message, so finding another record from the
 same JSONL file cannot count as success. It validates every round's response and
@@ -181,3 +182,41 @@ query matrix separately from the final performance measurements.
 This spike does not establish production capacity, multi-tenant authorization,
 host filesystem indexing safety, neural retrieval quality, or cross-platform
 performance. Compare its resource cost and misses before deciding on integration.
+
+## Strict log matching follow-up
+
+The [strict log report](../../../docs/benchmarks/xerj-bm25-tcg-strict-log-windows-x86_64.md)
+evaluates `message-filter`. It retains the `message^8` scoring request and adds
+a `post_filter`: documents without `message` pass; documents with `message`
+must match every analyzed query term in that field (`match`, operator AND).
+This is lexical token matching, not a quoted phrase or byte-exact match. Code
+keeps its OR scoring query. The gate is a retrieval rule, not an authorization
+boundary; other log schemas need explicit validation.
+
+```powershell
+python scripts/benchmarks/xerj/run.py prepare --search-profile message-filter
+python scripts/benchmarks/xerj/run.py run --runs 3 --ram-mib 1024 --cpu-profile nehalem
+python scripts/benchmarks/xerj/analyze.py .cache/xerj-spike/runs/<run-directory>
+# Control: prepare --search-profile message-boost, then run on the same CPU.
+```
+
+Preparation now includes eight further cases from `strict-log-validation.json`,
+for a total of 48 requests per round (32 original + 16 supplemental). The added
+cases cover capitalization/punctuation, reordered subsets, terms split across
+different log records, substrings and an absent term. Original query/fixture
+files remain unchanged. All supplemental cases were fixed before the pilot;
+they are still synthetic fixture checks, not held-out production evidence.
+
+`strict_log_quality` reports the 12 positive record checks and eight negative
+log checks separately from overall retrieval quality. Negative log checks may
+return code hits: the requirement is no log in the top five. Every round is
+validated; `log_changes_across_warm_rounds` exposes inconsistent log answers.
+Use the report's comparison against the original baseline to assess code
+rank, top-five order and score preservation, not just aggregate Hit@5.
+
+The `message-rrf` profile is retained only to reproduce the diagnostic
+alternative: two lexical branches (code OR, message AND), weights 1/2 and RRF
+constant 60. It requires no embeddings or model. The chosen `message-filter`
+profile keeps BM25 scores and does not use fusion. The previous `dis_max` and
+`bool.should` ranking problems do not imply this specific `bool.must/filter`
+form fails; its actual results and scores are checked in the new evidence.

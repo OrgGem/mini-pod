@@ -1,11 +1,39 @@
 """Contract checks for measurement parsing and scoring; no VM required."""
 import unittest
-from analyze import normalized_path, percentiles, quality, score, score_log, vector_mapping
+from analyze import normalized_path, percentiles, quality, score, score_log, log_quality, vector_mapping
 from run import selected, verify_cpu_command, verify_cpu_flags, search_request
 from cpu_spike import patch_launch
 
 
 class HarnessTests(unittest.TestCase):
+    def test_log_post_filter_does_not_replace_the_scoring_query(self):
+        request = search_request("stdout absentlogtoken293a", "message-filter")
+        gate = request.pop("post_filter")["bool"]
+        self.assertEqual(request, search_request("stdout absentlogtoken293a", "message-boost"))
+        self.assertEqual(gate["minimum_should_match"], 1)
+        self.assertEqual(gate["should"], [
+            {"bool": {"must_not": [{"exists": {"field": "message"}}]}},
+            {"match": {"message": {"query": "stdout absentlogtoken293a", "operator": "and"}}}])
+
+    def test_strict_log_gate_catches_partial_matches_and_missing_positive_records(self):
+        positive = {"message_prefix": "stdout budget", "correct_record_rank": 1, "log_hits": 1}
+        negative = {"message_prefix": None, "correct_record_rank": None, "log_hits": 0}
+        self.assertTrue(log_quality([positive, negative])["passed"])
+        self.assertFalse(log_quality([positive, {**negative, "log_hits": 1}])["passed"])
+        self.assertFalse(log_quality([{**positive, "correct_record_rank": None}, negative])["passed"])
+        self.assertFalse(log_quality([])["passed"])
+
+    def test_strict_log_fusion_keeps_code_query_and_has_no_or_log_fallback(self):
+        baseline = search_request("stdout absentlogtoken293a", "baseline")
+        request = search_request("stdout absentlogtoken293a", "message-rrf")
+        legs = request["query"]["hybrid"]["queries"]
+        baseline["query"]["multi_match"]["fields"].remove("message")
+        self.assertEqual(legs[0]["query"], baseline["query"])
+        self.assertEqual(legs[1]["query"], {"match": {"message": {
+            "query": "stdout absentlogtoken293a", "operator": "and"}}})
+        self.assertEqual(len(legs), 2)
+        self.assertEqual(request["size"], 5)
+
     def test_message_boost_preserves_the_baseline_query_except_one_field_weight(self):
         baseline = search_request("arbitrary user text", "baseline")
         candidate = search_request("arbitrary user text", "message-boost")
