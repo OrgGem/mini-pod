@@ -1,0 +1,40 @@
+name: Native ARM64 runner probe
+on: workflow_dispatch
+permissions: {}
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - name: Identify host and account
+        run: |
+          uname -srm
+          test "$(uname -m)" = aarch64 || test "$(uname -m)" = arm64
+          test "$(id -u)" != 0
+      - name: Open KVM and create an empty VM
+        if: runner.os == 'Linux'
+        shell: python
+        run: |
+          import fcntl
+          import os
+
+          with open("/dev/kvm", "rb+", buffering=0) as kvm:
+              # KVM_GET_API_VERSION and KVM_CREATE_VM from linux/kvm.h.
+              version = fcntl.ioctl(kvm, 0xAE00, 0)
+              if version != 12:
+                  raise SystemExit(f"Unsupported KVM API version {version}")
+              os.close(fcntl.ioctl(kvm, 0xAE01, 0))
+              print(f"Created and closed an empty VM with KVM API {version}")
+      - name: Query VZ hardware support
+        if: runner.os == 'macOS'
+        run: |
+          sw_vers
+          swift -e 'import Virtualization
+          let supported = VZVirtualMachine.isSupported
+          print("VZVirtualMachine.isSupported = \(supported)")
+          exit(supported ? 0 : 1)'
