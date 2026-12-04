@@ -105,4 +105,29 @@ Một bộ contract chạy qua entrypoint thật của client/daemon. QEMU làm 
 | Có đủ bằng chứng để nối backend vào daemon? | Maintainer guest + runtime | Log N1 có digest, boot đến agent, đúng transport/quyền, stdout/exit, private disk, teardown và kết quả khi thiếu capability |
 | Có nên chuyển mặc định sang Auto hoặc mở nhánh tính năng sau? | Chủ dự án | Ma trận N3/N4, benchmark cùng host, chi phí duy trì patch, rollback đã diễn tập và quyết định riêng cho từng capability |
 
-**Việc kế tiếp:** chủ dự án đối chiếu sign-off MVP và xác nhận một runner ARM64. Trên runner đó, người thực hiện N0 ghi kết quả probe quyền, fingerprint kernel/bundle và baseline QEMU vào checkpoint. Lượt review tài liệu này mới xác nhận cấu trúc nguồn và những giả định phải thử.
+## 8. Nhật ký triển khai N0 ngày 04/12/2026
+
+**N0 đang mở.** Đã xác nhận bảy commit sign-off nằm trong lịch sử của main. Theo thứ tự Phase 1–7, các commit là `4de055c`, `6554e43`, `ea504c6`, `4db9b63`, `e31caaf`, `b572c94`, `009d316`. RC ghi nhận đủ bảy gate trong phạm vi các fixture đã mô tả. Bằng chứng boot guest aarch64 trước đây dùng QEMU TCG. Chưa có bộ bảy gate trên native KVM hay VZ. [Phạm vi từng host tại RC](release-candidate-v0.1.0.md)
+
+| Hạng mục N0 | Kết quả tái lập |
+| --- | --- |
+| Runner | Máy làm việc Windows x64, Docker engine x86_64. API runner của repo trả về 0 self-hosted runner. Workflow thủ công tại `cc1149c` thử cả hai hosted runner bằng tài khoản thường. Ubuntu 24.04 ARM thiếu `/dev/kvm` khi mở read/write. macOS 15 ARM trả về `VZVirtualMachine.isSupported = false`. Hai job trả exit khác 0 đúng với kết quả probe. [Log hai runner](https://github.com/OrgGem/mini-pod/actions/runs/47278112066) |
+| Bundle v1 | Trên Windows đã xác minh chữ ký Ed25519 của byte manifest bằng `.cache/keys/dev-bundle.pub` và kiểm tra size/SHA-256 của đủ 5 entry. SHA-256 manifest là `3f99c606c0a4e7514a557c48bb62f010e77cb243f56a23ba4e96a42fc30cce3c`. Đây là fixture ký bằng khóa dev. [Manifest, pin phiên bản và digest từng entry](../crates/sandbox-image/tests/fixtures/aarch64-manifest.v1) |
+| Kernel và initrd | `kernel/vmlinuz-virt` là gzip. Sau giải nén, Image dài 34.406.400 byte, SHA-256 `4f5b3afb7439ea96f5c1950b35dee7c919ccc92dadee9df8acb41c9ef48a135e`, magic tại offset 56 là `41524d64`, little-endian u64 tại offset 8 bằng 0. Dùng Image giải nén phía build khi thử loader. CPIO có module virtio-blk và virtio-mmio, chưa xác nhận driver PCI, console hoặc vsock hoạt động trên máy native. |
+| Raw disk | Từ rootfs đúng digest trong manifest, chạy `qemu-img convert -f qcow2 -O raw base.qcow2 base.raw` và `qemu-img compare -f qcow2 -F raw base.qcow2 base.raw`. Ảnh khớp nội dung trên cả máy Windows và trong Linux container. Raw dài 268.435.456 byte, SHA-256 `4716c270e18aa224cabe6cdd774faa015c60e2166bf9a593167a5159d4858255`. Ảnh dẫn xuất chưa có role/chữ ký riêng để phân phối. |
+| Compatibility | Commit `26fbe68` ghim ba đầu vào v0.1.4 cho request Spawn cũ, journal v1 đang active và manifest ARM64. `cargo test --locked -p sandbox-image -p sandbox-runtime -p sandbox-client --lib accepts_v014` chạy 3 test đạt trên Windows x64. |
+| Build upstream | Tại đúng SHA Kido ở đầu tài liệu, `cargo check --locked --manifest-path vmm-linux/Cargo.toml --target aarch64-unknown-linux-gnu` đạt bằng rustc 1.100.0. Đây là cross-check trước bước link và boot. |
+
+**Kiểm kê mã ứng viên.** Các đường dẫn Rust dưới đây tính từ `vmm-linux/src/` tại SHA đã ghim. License gốc của Kido và metadata crate khai báo Apache-2.0. Chưa nhập file upstream vào Mini-pod. Trước khi port, maintainer VMM phải ghi SHA, file, phần sửa, license/NOTICE liên quan trong từng patch. Khi cập nhật upstream, review lại diff thiết bị và vùng unsafe rồi chạy lại contract trên runner thật.
+
+| File ứng viên | Phạm vi đánh giá trước khi nhận mã |
+| --- | --- |
+| `boot.rs`, `kvm.rs`, `irq.rs` | Kiểm tra layout Image/initrd/FDT, đăng ký guest memory, lifetime FD/vCPU, ioctl và GIC. |
+| `memory.rs`, `mmio.rs`, `pci.rs` | Kiểm tra ownership của mmap, Send/Sync, khoảng địa chỉ và kích thước vùng. Loại đường snapshot khỏi spike boot. |
+| `virtio/pci.rs`, `virtio/queue.rs`, `virtio/blk.rs`, `virtio/rng.rs` | Review descriptor, giới hạn I/O và phạm vi private disk. Xác minh driver guest khớp transport thiết bị. |
+| `pl011.rs`, `pl031.rs`, `main.rs` | Chọn console/RTC nếu kernel cần. Dựng cấu hình thiết bị tối thiểu riêng, loại nhánh net/fs/metal. |
+| `vmm/kido-vmm.m` (từ root Kido) | Tham khảo cấu hình Linux boot. Helper VZ cần kiểm tra lifetime callback, chữ ký, entitlement, virtio socket và shutdown trên Mac. |
+
+Metadata dependency trực tiếp đã đối chiếu bằng `cargo metadata --locked --format-version 1 --filter-platform aarch64-unknown-linux-gnu --manifest-path vmm-linux/Cargo.toml`: `libc 0.2.191` (MIT OR Apache-2.0), `vm-fdt 0.3.0` (Apache-2.0 OR BSD-3-Clause), `kvm-bindings 0.14.2` (Apache-2.0), `kvm-ioctls 0.25.1` (Apache-2.0 OR MIT), `smoltcp 0.14.0` (0BSD, đường mạng upstream). Kiểm toán từng patch unsafe/FFI và SBOM phân phối vẫn mở.
+
+**Điểm tiếp tục.** Cần runner Linux ARM64 có KVM hoặc Mac Apple Silicon có VZ để thực hiện phần còn lại của N0. Trên host đạt probe, chuẩn bị bundle aarch64, public key và fixture echo-http đúng đường dẫn của Phase 6. Chạy `MINIPOD_REQUIRE_QEMU_TESTS=1 cargo test --locked -p sandbox-vmm --test phase6_warm_pool_and_bench_e2e e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready -- --nocapture`, lưu accelerator thực, OS, digest và số liệu cold/warm/container-ready. Chỉ sau baseline cùng host mới mở spike boot/handshake N1 tương ứng. [Harness Phase 6](../crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs)
