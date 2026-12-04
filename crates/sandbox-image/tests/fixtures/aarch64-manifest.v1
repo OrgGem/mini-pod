@@ -1,0 +1,18 @@
+format_version=1
+bundle_id=minipod-linux-aarch64-v1
+host_os=any
+guest_arch=aarch64
+pin_count=7
+pin alpine_digest=sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+pin busybox_static_pkg=busybox-static-1.36.1-r31
+pin crun_pkg=crun-1.17-r0
+pin linux_virt_pkg=linux-virt-6.6.142-r0
+pin podman_pkg=podman-5.2.5-r0
+pin rust_alpine_digest=sha256:2cccd8b212b37dad15a555589c1b6787da4ab913fe24d8a9b2d99d3498869409
+pin source_date_epoch=1704067200
+entry_count=5
+entry guest_agent 659752 3d48734c8d42b32aa6c667a6db5a8e552420438f2c5fc7678165bc673ec8e102 bin/sandbox-agent
+entry tiny_init 463008 4c9c45f3f49f58cb7feec9690fc4f881508aa548da67c7549cb8f6a71ecae7b9 bin/tiny-init
+entry initrd 3137151 de067dc70237a41c7b24df02df8dc446fb173307f41c94a7addbf2dca04997ca boot/initramfs.cpio.gz
+entry kernel 9155522 6df5a62c9eb41b3318f6966c1b4c4775ab52ec49885d1006216d88adf5b9a196 kernel/vmlinuz-virt
+entry base_rootfs_qcow2 36849152 df6ae6340b6aba8779743384ebf03e4bca9ce1f1f955f2a12c2a4d0a0e76c23f rootfs/base.qcow2

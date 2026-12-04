@@ -823,6 +823,25 @@ mod tests {
     use crate::test_util::TestTempDir;
 
     #[test]
+    fn accepts_v014_active_journal() {
+        let fixture = "version=1\nsandbox_id=legacy\nstate=active\npid=42\n\
+                       start_token=1234\nexpires_at_unix_ms=1700000000000\n\
+                       artifact_count=1\nartifact=overlay.qcow2\n";
+        let record = decode_record(fixture).unwrap();
+        assert_eq!(
+            record,
+            JournalRecord {
+                sandbox_id: SandboxId::new("legacy"),
+                state: JournalLifecycleState::Active,
+                pid: Some(42),
+                start_token: Some(1234),
+                artifact_paths: vec![PathBuf::from("overlay.qcow2")],
+                expires_at_unix_ms: 1_700_000_000_000,
+            }
+        );
+    }
+
+    #[test]
     fn journal_store_roundtrip_unicode_spaces_ignores_tmp_and_remove_is_idempotent() {
         let tmp = TestTempDir::new("journal-rt");
         let store = JournalStore::new(tmp.path().join("journals")).unwrap();

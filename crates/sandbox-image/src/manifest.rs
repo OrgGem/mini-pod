@@ -550,6 +550,15 @@ mod tests {
     }
 
     #[test]
+    fn accepts_v014_arm64_bundle_manifest() {
+        // Normalize checkout line endings before presenting the original canonical bytes.
+        let text = include_str!("../tests/fixtures/aarch64-manifest.v1").replace("\r\n", "\n");
+        let manifest = BundleManifest::parse_untrusted(&text).unwrap();
+        assert_eq!(manifest.guest_arch, GuestArch::Aarch64);
+        assert_eq!(manifest.encode_canonical().unwrap(), text);
+    }
+
+    #[test]
     fn canonical_roundtrip_works_for_x86_64_and_aarch64_and_sorts_entries() {
         for arch in [GuestArch::X86_64, GuestArch::Aarch64] {
             let manifest = valid_manifest(arch);

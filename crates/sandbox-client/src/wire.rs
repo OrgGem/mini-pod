@@ -1493,6 +1493,31 @@ mod tests {
     }
 
     #[test]
+    fn accepts_v014_spawn_payload() {
+        let payload = json!({
+            "type": "Spawn",
+            "spec": {
+                "isolation": "VmRequired",
+                "acceleration": "Preferred",
+                "network": {"type": "Isolated"},
+                "budget": {
+                    "guest_vcpus": 2,
+                    "host_cpu_quota_Millicores": null,
+                    "guest_ram_mb": 512,
+                    "host_rss_budget_mb": null,
+                    "virtual_disk_mb": 2048,
+                    "host_storage_budget_mb": 4096
+                },
+                "lease_ttl": {"secs": 45, "nanos": 123000000}
+            }
+        });
+        let expected = ControlRequest::Spawn {
+            spec: sample_spec(NetworkPolicy::Isolated, false),
+        };
+        assert_eq!(ControlRequest::from_json_value(&payload).unwrap(), expected);
+    }
+
+    #[test]
     fn control_requests_and_responses_roundtrip_all_variants() {
         let allow_list = NetworkPolicy::DomainAllowList {
             rules: vec![
