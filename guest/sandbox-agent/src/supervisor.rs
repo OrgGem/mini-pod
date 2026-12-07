@@ -634,7 +634,7 @@ fn supervise_spawned_unix(
         });
         let wait_join = s.spawn(move || {
             let code = match child.wait() {
-                Ok(status) => status.code(),
+                Ok(status) => exit_code_of(status),
                 Err(_) => None,
             };
             control.mark_child_exited(code);
@@ -829,6 +829,15 @@ fn wait_after_kill(
             }
         }
     }
+}
+
+/// Exit code of a reaped child, reporting a signal death as `128 + signal` like a POSIX shell
+/// and the Docker API do (e.g. 139 for SIGSEGV, 137 for SIGKILL), so a crash is not mistaken for
+/// a missing status. Kills done by the supervisor itself are still reported as `None`.
+#[cfg(unix)]
+fn exit_code_of(status: std::process::ExitStatus) -> Option<i32> {
+    use std::os::unix::process::ExitStatusExt;
+    status.code().or_else(|| status.signal().map(|signal| 128 + signal))
 }
 
 fn emit_final_exec_exit(
@@ -1231,6 +1240,20 @@ pub(crate) fn expand_scoped_proc_closure(
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn exit_code_of_reports_signal_deaths_as_128_plus_signal() {
+        let status = |script: &str| {
+            Command::new("/bin/sh")
+                .args(["-c", script])
+                .status()
+                .expect("spawn sh")
+        };
+        assert_eq!(exit_code_of(status("exit 3")), Some(3));
+        assert_eq!(exit_code_of(status("kill -SEGV $$")), Some(128 + libc::SIGSEGV));
+        assert_eq!(exit_code_of(status("kill -KILL $$")), Some(128 + libc::SIGKILL));
+    }
+
     fn sample_container_spec() -> ExecSpec {
         let mut env = BTreeMap::new();
         env.insert("FOO".to_owned(), "bar=baz".to_owned());
@@ -1530,7 +1553,7 @@ mod tests {
         let started = Instant::now();
         thread::scope(|s| {
             s.spawn(|| {
-                let code = child.wait().ok().and_then(|status| status.code());
+                let code = child.wait().ok().and_then(exit_code_of);
                 control.mark_child_exited(code);
             });
             wait_deadline_and_completion(&control, None, &outbound, StreamId(77), &output_stop);
