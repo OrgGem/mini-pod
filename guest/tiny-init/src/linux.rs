@@ -20,6 +20,9 @@ const SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_secs(3);
 const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(20);
 /// Upper bound on one idle wait for a signal; `SIGCHLD` normally ends it much sooner.
 const IDLE_SIGNAL_WAIT: Duration = Duration::from_secs(1);
+/// How long to wait for processes to be reaped after `SIGKILL` before powering off anyway
+/// (a process stuck in uninterruptible sleep never dies).
+const SIGKILL_REAP_TIMEOUT: Duration = Duration::from_secs(2);
 const EXT4_SUPERBLOCK_OFFSET: u64 = 1024;
 const EXT4_SUPERBLOCK_LEN: usize = 1024;
 /// Device slack below this is not worth a full `e2fsck -f` + `resize2fs` pass at boot.
@@ -62,6 +65,8 @@ pub(crate) fn run() -> ExitCode {
 
     if is_pid1 {
         eprintln!("[tiny-init] shutting down guest (exit code {code})");
+        terminate_remaining_processes();
+        remount_root_read_only();
         power_off();
     }
 
@@ -643,7 +648,7 @@ fn wait_for_reaper_signal(wait_set: &libc::sigset_t) {
 
 fn reap_with_signals_blocked(agent_pid: libc::pid_t, wait_set: &libc::sigset_t) -> i32 {
     let mut shutdown_deadline: Option<Instant> = None;
-    let mut sigkill_sent = false;
+    let mut sigkill_sent_at: Option<Instant> = None;
     let mut agent_exit_code: Option<i32> = None;
 
     while agent_exit_code.is_none() {
@@ -673,10 +678,19 @@ fn reap_with_signals_blocked(agent_pid: libc::pid_t, wait_set: &libc::sigset_t) 
                 eprintln!("[tiny-init] waitpid(WNOHANG) failed during shutdown: {err}");
                 break;
             }
-            if !sigkill_sent && Instant::now() >= deadline {
-                send_signal_to_group(agent_pid, libc::SIGKILL);
-                sigkill_sent = true;
-                continue;
+            match sigkill_sent_at {
+                None if Instant::now() >= deadline => {
+                    send_signal_to_group(agent_pid, libc::SIGKILL);
+                    sigkill_sent_at = Some(Instant::now());
+                    continue;
+                }
+                Some(sent) if sent.elapsed() >= SIGKILL_REAP_TIMEOUT => {
+                    eprintln!(
+                        "[tiny-init] agent {agent_pid} not reaped {SIGKILL_REAP_TIMEOUT:?} after SIGKILL; giving up"
+                    );
+                    break;
+                }
+                _ => {}
             }
             thread::sleep(SHUTDOWN_POLL_INTERVAL);
         } else {
@@ -812,6 +826,64 @@ fn chroot_dot() -> io::Result<()> {
         ));
     }
     Ok(())
+}
+
+/// Sends `SIGTERM`, then `SIGKILL`, to every process left after the agent exited (Podman's
+/// `conmon`, containers, detached daemons) and reaps them, so nothing still writes to the disk
+/// at power-off. Only PID 1 may call this: `kill(-1, ..)` reaches every process it can signal.
+fn terminate_remaining_processes() {
+    // SAFETY: `getpid` takes no arguments.
+    if unsafe { libc::getpid() } != 1 {
+        return;
+    }
+    for (sig, wait) in [
+        (libc::SIGTERM, SHUTDOWN_GRACE_PERIOD),
+        (libc::SIGKILL, SIGKILL_REAP_TIMEOUT),
+    ] {
+        // SAFETY: as PID 1, `kill(-1, sig)` signals every other process; PID 1 itself is spared.
+        if unsafe { libc::kill(-1, sig) } != 0 {
+            // `ESRCH`: no process is left.
+            break;
+        }
+        if reap_all_until(Instant::now() + wait) {
+            break;
+        }
+    }
+    drain_zombies();
+}
+
+/// Reaps children until none is left (`true`) or `deadline` passes (`false`).
+fn reap_all_until(deadline: Instant) -> bool {
+    loop {
+        let mut status: libc::c_int = 0;
+        // SAFETY: `waitpid(-1, &mut status, WNOHANG)` reaps any exited child without blocking.
+        let pid = unsafe { libc::waitpid(-1, &mut status, libc::WNOHANG) };
+        if pid > 0 {
+            continue;
+        }
+        if pid == -1 {
+            let err = io::Error::last_os_error();
+            if err.raw_os_error() == Some(libc::EINTR) {
+                continue;
+            }
+            return err.raw_os_error() == Some(libc::ECHILD);
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        thread::sleep(SHUTDOWN_POLL_INTERVAL);
+    }
+}
+
+/// Remounts the root filesystem's superblock read-only so the ext4 disk behind `/` and the
+/// writable bind mounts is clean at power-off instead of needing journal replay.
+fn remount_root_read_only() {
+    // SAFETY: `sync` takes no arguments.
+    unsafe { libc::sync() };
+    // Without `MS_BIND`, a remount changes the superblock that every bind mount of the disk shares.
+    if let Err(err) = mount_raw(None, "/", None, libc::MS_REMOUNT | libc::MS_RDONLY, None, false) {
+        eprintln!("[tiny-init] warning: read-only remount of / before power-off failed: {err}");
+    }
 }
 
 fn power_off() {
@@ -1180,5 +1252,78 @@ mod tests {
         }
 
         assert_forked_child_exits_zero(tester, "pending shutdown signal test");
+    }
+
+    #[test]
+    fn reaper_gives_up_when_the_agent_is_never_reaped_after_sigkill() {
+        // SAFETY: the children use only raw libc calls, the reaper and `_exit`.
+        let tester = unsafe { libc::fork() };
+        assert!(tester >= 0, "fork tester failed");
+        if tester == 0 {
+            // A child in its own group keeps `waitpid(WNOHANG)` returning 0 and is never
+            // signalled; the "agent" pid is not a child at all, so it can never be reaped,
+            // standing in for an agent stuck in uninterruptible sleep.
+            let bystander = unsafe { libc::fork() };
+            if bystander < 0 {
+                unsafe { libc::_exit(10) };
+            }
+            if bystander == 0 {
+                unsafe { libc::setpgid(0, 0) };
+                sleep_ms_async_signal_safe(30_000);
+                unsafe { libc::_exit(0) };
+            }
+            let never_reaped: libc::pid_t = 0x3FFF_FFF0;
+
+            SHUTDOWN_REQUESTED.store(true, Ordering::Release);
+            let started = Instant::now();
+            let code = reap_until_agent_exits(never_reaped);
+            let elapsed = started.elapsed();
+            unsafe {
+                libc::kill(bystander, libc::SIGKILL);
+                libc::waitpid(bystander, std::ptr::null_mut(), 0);
+            }
+            if elapsed > SHUTDOWN_GRACE_PERIOD + SIGKILL_REAP_TIMEOUT + Duration::from_secs(3) {
+                unsafe { libc::_exit(11) };
+            }
+            if code != 1 {
+                unsafe { libc::_exit(12) };
+            }
+            unsafe { libc::_exit(0) };
+        }
+
+        assert_forked_child_exits_zero(tester, "SIGKILL reap timeout test");
+    }
+
+    #[test]
+    fn reap_all_until_reports_whether_every_child_was_reaped() {
+        // SAFETY: the children use only raw libc calls and `_exit`.
+        let tester = unsafe { libc::fork() };
+        assert!(tester >= 0, "fork tester failed");
+        if tester == 0 {
+            let quick = unsafe { libc::fork() };
+            if quick == 0 {
+                unsafe { libc::_exit(0) };
+            }
+            if !reap_all_until(Instant::now() + Duration::from_secs(5)) {
+                unsafe { libc::_exit(10) };
+            }
+            let slow = unsafe { libc::fork() };
+            if slow == 0 {
+                sleep_ms_async_signal_safe(30_000);
+                unsafe { libc::_exit(0) };
+            }
+            if reap_all_until(Instant::now() + Duration::from_millis(100)) {
+                unsafe { libc::_exit(11) };
+            }
+            unsafe {
+                libc::kill(slow, libc::SIGKILL);
+            }
+            if !reap_all_until(Instant::now() + Duration::from_secs(5)) {
+                unsafe { libc::_exit(12) };
+            }
+            unsafe { libc::_exit(0) };
+        }
+
+        assert_forked_child_exits_zero(tester, "reap_all_until test");
     }
 }
