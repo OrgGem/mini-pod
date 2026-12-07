@@ -20,6 +20,11 @@ use crate::OutboundQueue;
 pub(crate) const DEFAULT_NO_PROXY: &str = "localhost,127.0.0.1,::1,10.88.0.1";
 const EGRESS_OPEN_ACK_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_WAKE_TIMEOUT: Duration = Duration::from_millis(500);
+/// Most guest egress connections relayed at once. Each one holds a thread and up to
+/// `MAX_TUNNEL_STDIN_BUFFER_BYTES` of host-to-guest data, so this bounds agent memory.
+// shortcut: fixed cap of 64 (about 128 MiB of buffered host data at most); upgrade trigger:
+// workloads that legitimately need more parallel proxy connections, or a per-sandbox budget.
+const MAX_GUEST_EGRESS_CONNECTIONS: usize = 64;
 
 /// Returns the HTTP proxy URL reachable from guest processes and `podman system service`.
 pub(crate) fn guest_proxy_url(port: u16) -> String {
@@ -132,14 +137,24 @@ impl EgressProxyManager {
             }
         }
 
-        if let Some(prev) = guard.take() {
-            self.active_port.store(0, Ordering::Release);
-            drop(guard);
-            self.teardown_listener(prev);
+        // Bind before tearing down a working listener so a failed rebind keeps the old proxy.
+        let std_listener = match TcpListener::bind((bind_ip, proxy_port)) {
+            Ok(listener) => listener,
+            Err(err)
+                if err.kind() == io::ErrorKind::AddrInUse
+                    && guard.as_ref().is_some_and(|prev| prev.bound_port == proxy_port) =>
+            {
+                // The old listener holds this port itself (bind address changed): release it first.
+                self.take_and_teardown(guard);
+                guard = self.listener.lock().unwrap_or_else(|e| e.into_inner());
+                TcpListener::bind((bind_ip, proxy_port))?
+            }
+            Err(err) => return Err(ProtocolError::Io(err)),
+        };
+        if guard.is_some() {
+            self.take_and_teardown(guard);
             guard = self.listener.lock().unwrap_or_else(|e| e.into_inner());
         }
-
-        let std_listener = TcpListener::bind((bind_ip, proxy_port))?;
         let bound_port = std_listener.local_addr()?.port();
         if bound_port == 0 {
             return Err(ProtocolError::Io(io::Error::new(
@@ -163,6 +178,7 @@ impl EgressProxyManager {
                     loop_outbound,
                     loop_tunnels,
                     loop_seq,
+                    MAX_GUEST_EGRESS_CONNECTIONS,
                 )
             })
             .map_err(ProtocolError::Io)?;
@@ -191,6 +207,15 @@ impl EgressProxyManager {
             self.teardown_listener(prev);
         } else {
             self.close_guest_egress_tunnels();
+        }
+    }
+
+    fn take_and_teardown(&self, mut guard: std::sync::MutexGuard<'_, Option<ActiveListener>>) {
+        self.active_port.store(0, Ordering::Release);
+        let prev = guard.take();
+        drop(guard);
+        if let Some(prev) = prev {
+            self.teardown_listener(prev);
         }
     }
 
@@ -244,6 +269,7 @@ fn run_accept_loop(
     outbound: Arc<OutboundQueue>,
     active_tunnels: Arc<Mutex<HashMap<StreamId, Arc<ActiveTunnel>>>>,
     next_stream_seq: Arc<AtomicU32>,
+    max_connections: usize,
 ) -> Vec<JoinHandle<()>> {
     let mut relay_threads = Vec::new();
     loop {
@@ -253,6 +279,14 @@ fn run_accept_loop(
                 if stop.load(Ordering::Acquire) || outbound.is_closed() {
                     drop(stream);
                     break;
+                }
+                if relay_threads.len() >= max_connections {
+                    reap_finished(&mut relay_threads);
+                }
+                if relay_threads.len() >= max_connections {
+                    // Refuse instead of queueing: the client sees the connection close at once.
+                    drop(stream);
+                    continue;
                 }
                 if let Some(handle) =
                     spawn_egress_connection(stream, &outbound, &active_tunnels, &next_stream_seq)
@@ -555,5 +589,67 @@ mod tests {
             "rejected EgressOpen must clear aborted_streams entry: {:?}",
             st.aborted_streams
         );
+    }
+
+    #[test]
+    fn failed_rebind_keeps_the_working_listener() {
+        let outbound = Arc::new(OutboundQueue::new());
+        let active_tunnels = Arc::new(Mutex::new(HashMap::new()));
+        let manager = EgressProxyManager::new(Arc::clone(&outbound), Arc::clone(&active_tunnels));
+        let port = manager.configure_on(Ipv4Addr::LOCALHOST, true, 0).unwrap();
+
+        // A workload already holds the port the host asks for next.
+        let squatter = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let taken = squatter.local_addr().unwrap().port();
+        assert!(manager.configure_on(Ipv4Addr::LOCALHOST, true, taken).is_err());
+
+        assert_eq!(manager.active_proxy_port(), Some(port));
+        let _client = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let open = outbound.pop_for_writer().expect("old listener still relays");
+        assert_eq!(open.decode_message().unwrap(), Message::EgressOpen);
+        manager.shutdown();
+    }
+
+    #[test]
+    fn accept_loop_refuses_connections_above_the_cap() {
+        let outbound = Arc::new(OutboundQueue::new());
+        let active_tunnels = Arc::new(Mutex::new(HashMap::new()));
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let stop = Arc::new(AtomicBool::new(false));
+        let accept = {
+            let (stop, outbound, tunnels) =
+                (Arc::clone(&stop), Arc::clone(&outbound), Arc::clone(&active_tunnels));
+            thread::spawn(move || {
+                run_accept_loop(listener, stop, outbound, tunnels, Arc::new(AtomicU32::new(1)), 2)
+            })
+        };
+
+        let _first = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let _second = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        for _ in 0..2 {
+            let open = outbound.pop_for_writer().unwrap();
+            assert_eq!(open.decode_message().unwrap(), Message::EgressOpen);
+        }
+
+        let mut third = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        third.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut buf = [0u8; 1];
+        assert!(
+            matches!(third.read(&mut buf), Ok(0) | Err(_)),
+            "connection above the cap must be closed"
+        );
+        assert_eq!(active_tunnels.lock().unwrap().len(), 2);
+
+        stop.store(true, Ordering::Release);
+        let _ = TcpStream::connect(("127.0.0.1", port));
+        let relays = accept.join().unwrap();
+        let handles: Vec<_> = active_tunnels.lock().unwrap().drain().map(|(_, h)| h).collect();
+        for handle in handles {
+            handle.close(&outbound);
+        }
+        for relay in relays {
+            relay.join().unwrap();
+        }
     }
 }

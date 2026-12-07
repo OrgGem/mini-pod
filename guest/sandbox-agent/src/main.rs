@@ -763,23 +763,26 @@ fn serve_session_with_initial_stdout_credit<R: Read + Send, W: Write + Send>(
                         )));
                         break;
                     }
-                    match egress_proxy.configure(enable_egress_proxy, proxy_port) {
+                    // A failed configure is reported as `proxy_port: 0`, which the host treats as
+                    // that call failing; the session and any listener that still works stay up.
+                    let bound_port = match egress_proxy.configure(enable_egress_proxy, proxy_port) {
                         Ok(bound_port) => {
                             podman.set_proxy_port((bound_port > 0).then_some(bound_port));
-                            if let Err(err) = outbound.push_message(
-                                StreamId(0),
-                                &Message::ConfigureNetworkAck {
-                                    proxy_port: bound_port,
-                                },
-                            ) {
-                                session_res = Err(err);
-                                break;
-                            }
+                            bound_port
                         }
                         Err(err) => {
-                            session_res = Err(err);
-                            break;
+                            eprintln!("[sandbox-agent] ConfigureNetwork failed: {err}");
+                            0
                         }
+                    };
+                    if let Err(err) = outbound.push_message(
+                        StreamId(0),
+                        &Message::ConfigureNetworkAck {
+                            proxy_port: bound_port,
+                        },
+                    ) {
+                        session_res = Err(err);
+                        break;
                     }
                 }
                 Message::ConnectAck => {
@@ -2589,6 +2592,38 @@ mod tests {
         assert_eq!(pong.decode_message().unwrap(), Message::Pong { seq: 77 });
 
         server.join().unwrap();
+        shutdown_test_session(host_rx, host_tx, agent);
+    }
+
+    #[test]
+    fn serve_session_reports_failed_configure_network_as_port_zero_and_stays_up() {
+        use std::net::TcpListener;
+
+        // A workload already holds the proxy port the host asks for.
+        let squatter = TcpListener::bind(("0.0.0.0", 0)).unwrap();
+        let proxy_port = squatter.local_addr().unwrap().port();
+
+        let (mut host_rx, mut host_tx, agent) = start_test_session();
+        send_message(
+            &mut host_tx,
+            StreamId(0),
+            &Message::ConfigureNetwork {
+                enable_egress_proxy: true,
+                proxy_port,
+            },
+        )
+        .unwrap();
+        let ack = read_frame(&mut host_rx).unwrap();
+        assert_eq!(
+            ack.decode_message().unwrap(),
+            Message::ConfigureNetworkAck { proxy_port: 0 }
+        );
+
+        send_message(&mut host_tx, StreamId(0), &Message::Ping { seq: 31 }).unwrap();
+        let pong = read_frame(&mut host_rx).unwrap();
+        assert_eq!(pong.decode_message().unwrap(), Message::Pong { seq: 31 });
+
+        drop(squatter);
         shutdown_test_session(host_rx, host_tx, agent);
     }
 
