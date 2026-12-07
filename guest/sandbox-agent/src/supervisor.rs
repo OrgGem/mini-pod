@@ -852,7 +852,7 @@ fn emit_final_exec_exit(
     outbound.enqueue_exec_exit_after_data(stream_id, &exit_msg)
 }
 
-fn emit_pre_spawn_failure(
+pub(crate) fn emit_pre_spawn_failure(
     outbound: &OutboundQueue,
     stream_id: StreamId,
     code: i32,

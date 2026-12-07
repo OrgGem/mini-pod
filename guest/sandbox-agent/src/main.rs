@@ -33,6 +33,9 @@ const VIRTIO_PORT_CANDIDATES: [&str; 2] =
     ["/dev/virtio-ports/org.minipod.agent.0", "/dev/vport0p1"];
 /// Counts Linux tasks (threads included) across the workload and its descendants.
 const GUEST_EXEC_PIDS_MAX: u32 = 128;
+/// Most execs the agent runs at once; each costs four threads and its stream buffers. Twice the
+/// host's per-sandbox cap, so an exec the host already saw finish never races a new one here.
+const MAX_ACTIVE_EXECS: usize = 64;
 const PORT_OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 const PORT_OPEN_POLL_INTERVAL: Duration = Duration::from_millis(50);
 
@@ -517,6 +520,27 @@ fn serve_session_with_initial_stdout_credit<R: Read + Send, W: Write + Send>(
                         StreamChannel::Stderr,
                         INITIAL_STREAM_CREDIT_BYTES,
                     );
+                    let running = active_execs.lock().unwrap_or_else(|e| e.into_inner()).len();
+                    if running >= MAX_ACTIVE_EXECS {
+                        // Reject this exec only; report it off the reader thread like any exec.
+                        let worker_outbound = outbound.clone();
+                        workers.push(scope.spawn(move || {
+                            let message = format!(
+                                "sandbox-agent: too many concurrent execs (limit {MAX_ACTIVE_EXECS})\n"
+                            );
+                            if let Err(err) = supervisor::emit_pre_spawn_failure(
+                                &worker_outbound,
+                                stream_id,
+                                125,
+                                message.as_bytes(),
+                                stderr_budget_bytes,
+                            ) {
+                                eprintln!("[sandbox-agent] exec stream {stream_id} transport error: {err}");
+                            }
+                            worker_outbound.clear_stream(stream_id);
+                        }));
+                        continue;
+                    }
                     let (handle, stdin_rx) = ActiveExec::new(stream_id);
                     active_execs
                         .lock()
@@ -1320,6 +1344,40 @@ mod tests {
         assert_eq!(ack.decode_message().unwrap(), Message::Shutdown);
         drop(host_tx);
         agent.join().expect("agent thread did not panic").unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exec_start_above_the_concurrency_cap_is_rejected_without_ending_the_session() {
+        let (mut host_rx, mut host_tx, agent) = start_test_session();
+        // `cat` waits on stdin, so these execs stay running and produce no frames.
+        for id in 1..=MAX_ACTIVE_EXECS as u32 {
+            send_message(&mut host_tx, StreamId(id), &guest_exec_start(shell_cmd("cat"))).unwrap();
+        }
+        let over = StreamId(MAX_ACTIVE_EXECS as u32 + 1);
+        send_message(&mut host_tx, over, &guest_exec_start(shell_cmd("cat"))).unwrap();
+        let (_stdout, stderr, stdout_eof, stderr_eof, exit) =
+            collect_exec_response(&mut host_rx, over);
+        assert!(matches!(exit, Message::ExecExit { code: Some(125), .. }));
+        assert!(stdout_eof && stderr_eof);
+        assert!(String::from_utf8_lossy(&stderr).contains("too many concurrent execs"));
+
+        send_message(&mut host_tx, StreamId(0), &Message::Ping { seq: 64 }).unwrap();
+        assert_eq!(
+            read_frame(&mut host_rx).unwrap().decode_message().unwrap(),
+            Message::Pong { seq: 64 }
+        );
+
+        for id in 1..=MAX_ACTIVE_EXECS as u32 {
+            send_message(&mut host_tx, StreamId(id), &Message::ExecCancel).unwrap();
+        }
+        let mut exited = 0;
+        while exited < MAX_ACTIVE_EXECS {
+            if let Message::ExecExit { .. } = read_frame(&mut host_rx).unwrap().decode_message().unwrap() {
+                exited += 1;
+            }
+        }
+        shutdown_test_session(host_rx, host_tx, agent);
     }
 
     #[test]

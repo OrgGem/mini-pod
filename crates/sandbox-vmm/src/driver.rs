@@ -48,6 +48,11 @@ const MAX_OUTBOUND_CONTROL_QUEUE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_OUTBOUND_DATA_QUEUE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_STREAM_INBOUND_BUFFER_BYTES: usize = 2 * 1024 * 1024;
 const MAX_ACTIVE_GUEST_EGRESS_STREAMS: usize = 64;
+/// Most execs one sandbox runs at once. Each costs guest agent threads and buffers; the guest
+/// enforces a higher cap of its own so an exec that just finished here never races a new one there.
+// shortcut: fixed 32 per sandbox; upgrade trigger: a workload that needs more parallel execs, or a
+// per-sandbox setting in `SandboxSpec` (needs a BRD change).
+const MAX_ACTIVE_EXECS_PER_SANDBOX: usize = 32;
 const EGRESS_ACCEPT_CHANNEL_CAPACITY: usize = 64;
 const DEFAULT_EGRESS_PROXY_PORT: u16 = 3128;
 /// Upper bound for configured QEMU timeouts so `Instant::now() + timeout` can never overflow.
@@ -1162,6 +1167,15 @@ impl VmSessionPort for QemuVmSession {
 
         {
             let mut ops = lock_unpoisoned(&self.ops);
+            let active_execs = ops
+                .values()
+                .filter(|handler| matches!(handler, StreamHandler::Exec { .. }))
+                .count();
+            if active_execs >= MAX_ACTIVE_EXECS_PER_SANDBOX {
+                return Err(SandboxError::AdmissionRejected(format!(
+                    "sandbox already runs {active_execs} execs (limit {MAX_ACTIVE_EXECS_PER_SANDBOX})"
+                )));
+            }
             ops.insert(
                 stream_id,
                 StreamHandler::Exec {
@@ -4321,6 +4335,97 @@ mod tests {
             .expect("stalled wait_exit must resolve immediately after force_kill");
         assert!(matches!(stalled_exit, Err(SandboxError::Transport(_))));
 
+        guest_thread.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn exec_stream_caps_concurrent_execs_per_sandbox_and_frees_a_slot_on_exit() {
+        let listener = AgentIpcEndpoint::bind_temp("drv-exec-cap").unwrap();
+        let sock_path = listener.socket_path().to_path_buf();
+        let (finish_first_tx, finish_first_rx) = std::sync::mpsc::channel::<()>();
+
+        // Fake guest: reads the capped number of ExecStarts without answering, then finishes the
+        // first exec on request and keeps reading until the host goes away.
+        let guest_thread = thread::spawn(move || {
+            let mut client = IpcStream::connect(&sock_path).unwrap();
+            let mut started = Vec::new();
+            while started.len() < MAX_ACTIVE_EXECS_PER_SANDBOX {
+                let frame = read_frame(&mut client).unwrap();
+                if let Ok(Message::ExecStart { .. }) = frame.decode_message() {
+                    started.push(frame.header.stream_id);
+                }
+            }
+            if finish_first_rx.recv().is_err() {
+                return;
+            }
+            let sid = started[0];
+            for message in [
+                Message::StreamData {
+                    channel: StreamChannel::Stdout,
+                    eof: true,
+                    data: Vec::new(),
+                },
+                Message::StreamData {
+                    channel: StreamChannel::Stderr,
+                    eof: true,
+                    data: Vec::new(),
+                },
+                Message::ExecExit {
+                    code: Some(0),
+                    timed_out: false,
+                    stdout_truncated: false,
+                    stderr_truncated: false,
+                },
+            ] {
+                write_frame(&mut client, &Frame::from_message(sid, &message).unwrap()).unwrap();
+            }
+            while read_frame(&mut client).is_ok() {}
+        });
+
+        let host_stream = listener.accept_timeout(Duration::from_secs(2)).unwrap();
+        let session = QemuVmSession::from_test_stream(host_stream, Duration::from_secs(2)).unwrap();
+        let request = || ExecRequest {
+            target: ExecTarget::Guest,
+            argv: vec!["sleep".into()],
+            env: BTreeMap::new(),
+            cwd: None,
+            user: None,
+            deadline: Duration::from_secs(30),
+            stdout_budget_bytes: 4096,
+            stderr_budget_bytes: 4096,
+        };
+
+        let mut running = Vec::new();
+        for _ in 0..MAX_ACTIVE_EXECS_PER_SANDBOX {
+            running.push(session.exec_stream(request()).await.unwrap());
+        }
+        assert!(matches!(
+            session.exec_stream(request()).await,
+            Err(SandboxError::AdmissionRejected(_))
+        ));
+
+        // Finishing one exec frees its slot.
+        finish_first_tx.send(()).unwrap();
+        let mut first = running.remove(0);
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let extra = loop {
+            match session.exec_stream(request()).await {
+                Ok(stream) => break stream,
+                Err(SandboxError::AdmissionRejected(_)) if std::time::Instant::now() < deadline => {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+                Err(err) => panic!("exec after a slot was freed failed: {err}"),
+            }
+        };
+        let exit = tokio::time::timeout(Duration::from_secs(2), first.wait_exit())
+            .await
+            .expect("first exec exit")
+            .unwrap();
+        assert_eq!(exit.code, Some(0));
+
+        drop(extra);
+        drop(running);
+        session.force_kill().await.unwrap();
         guest_thread.join().unwrap();
     }
 
