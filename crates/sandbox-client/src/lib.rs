@@ -4,6 +4,7 @@
 
 pub mod client;
 pub mod console;
+mod endpoint;
 // Only OS peer-identity calls (Win32 token APIs, `geteuid`) may use `unsafe`.
 #[allow(unsafe_code)]
 mod peer;
@@ -15,6 +16,7 @@ pub use client::{
     ControlEndpoint, ControlStream, SandboxClient, DEFAULT_MAX_COPY_BYTES,
     DEFAULT_MAX_COPY_ENTRIES,
 };
+pub use endpoint::default_control_endpoint_with;
 pub use safe_tar::{extract_tar_bytes_safely, pack_path_to_tar_bytes};
 pub use wire::{
     decode_base64, encode_base64, read_control_frame, write_control_frame, ControlRequest,

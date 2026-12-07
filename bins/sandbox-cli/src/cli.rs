@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use sandbox_client::console::format_network_short;
+use sandbox_client::default_control_endpoint_with;
 use sandbox_client::{ClientOutputKind, ControlEndpoint, SandboxClient};
 use sandbox_core::{
     normalize_egress_domain, AccelerationPolicy, DestroyStatus, EgressRule, EnforcementLevel,
@@ -1340,128 +1341,6 @@ where
     })
 }
 
-/// Computes the platform owner-local default [`ControlEndpoint`] using the provided env lookup.
-pub fn default_control_endpoint_with<F>(get_env: &F) -> Result<ControlEndpoint, SandboxError>
-where
-    F: Fn(&str) -> Option<String>,
-{
-    if let Some(ep) = get_env("MINIPOD_ENDPOINT").and_then(|v| {
-        let t = v.trim();
-        (!t.is_empty()).then(|| t.to_owned())
-    }) {
-        return ControlEndpoint::parse(&ep);
-    }
-
-    #[cfg(windows)]
-    {
-        let sanitized = get_env("USERNAME")
-            .map(|u| {
-                u.trim()
-                    .chars()
-                    .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-                    .take(48)
-                    .collect::<String>()
-                    .trim_matches('.')
-                    .to_owned()
-            })
-            .unwrap_or_default();
-        let pipe_name = if sanitized.is_empty() {
-            "minipod-sandboxd".to_owned()
-        } else {
-            format!("minipod-sandboxd-{sanitized}")
-        };
-        ControlEndpoint::parse(&format!(r"\\.\pipe\{pipe_name}"))
-    }
-
-    #[cfg(unix)]
-    {
-        const MAX_UNIX_SOCK_BYTES: usize = 103;
-        if let Some(xdg) = get_env("XDG_RUNTIME_DIR").and_then(|v| {
-            let t = v.trim();
-            (!t.is_empty()).then(|| t.to_owned())
-        }) {
-            let candidate = PathBuf::from(xdg).join("minipod").join("ctl.sock");
-            if is_valid_short_unix_socket(&candidate, MAX_UNIX_SOCK_BYTES) {
-                return Ok(ControlEndpoint::UnixSocket(candidate));
-            }
-        }
-
-        let uid = current_unix_uid()?;
-        let temp_candidate = std::env::temp_dir()
-            .join(format!("minipod-{uid}"))
-            .join("ctl.sock");
-        if is_valid_short_unix_socket(&temp_candidate, MAX_UNIX_SOCK_BYTES) {
-            return Ok(ControlEndpoint::UnixSocket(temp_candidate));
-        }
-
-        Ok(ControlEndpoint::UnixSocket(PathBuf::from(format!(
-            "/tmp/minipod-{uid}/ctl.sock"
-        ))))
-    }
-}
-
-#[cfg(unix)]
-fn is_valid_short_unix_socket(path: &Path, max_bytes: usize) -> bool {
-    path.to_str().is_some_and(|s| {
-        !s.is_empty()
-            && s.len() <= max_bytes
-            && !s.contains('\0')
-            && !s.contains(',')
-            && !s.contains("..")
-    })
-}
-
-#[cfg(unix)]
-fn current_unix_uid() -> Result<u32, SandboxError> {
-    use std::fs::{self, OpenOptions};
-    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    #[cfg(target_os = "linux")]
-    if let Ok(meta) = fs::metadata("/proc/self") {
-        return Ok(meta.uid());
-    }
-
-    static SEQ: AtomicU64 = AtomicU64::new(0);
-    struct ProbeCleanup(PathBuf);
-    impl Drop for ProbeCleanup {
-        fn drop(&mut self) {
-            let _ = fs::remove_file(&self.0);
-        }
-    }
-
-    let tmp_dir = std::env::temp_dir();
-    for _ in 0..8 {
-        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-        let probe_path = tmp_dir.join(format!("mp-cli-uid-{}-{seq}", std::process::id()));
-        match OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&probe_path)
-        {
-            Ok(file) => {
-                let _cleanup = ProbeCleanup(probe_path);
-                let meta = file.metadata().map_err(|err| {
-                    SandboxError::Internal(format!("failed to read UID probe metadata: {err}"))
-                })?;
-                return Ok(meta.uid());
-            }
-            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(err) => {
-                return Err(SandboxError::Internal(format!(
-                    "failed to determine current UID via temp probe '{}': {err}",
-                    probe_path.display()
-                )));
-            }
-        }
-    }
-
-    Err(SandboxError::Internal(
-        "exhausted retries while creating UID probe file".to_owned(),
-    ))
-}
-
 /// Executes a parsed [`ParsedCli`] command through [`SandboxClient`] and returns the process exit code.
 pub async fn execute_cli(parsed: ParsedCli) -> Result<u8, SandboxError> {
     let client = SandboxClient::new(parsed.endpoint);
@@ -1791,7 +1670,6 @@ fn enforcement_str(level: EnforcementLevel) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
 
     fn args(items: &[&str]) -> Vec<String> {
         items.iter().map(|s| (*s).to_owned()).collect()
@@ -2200,35 +2078,6 @@ mod tests {
                 },
             }
         );
-    }
-
-    #[test]
-    fn default_endpoint_matches_daemon_conventions() {
-        let mut env_map = HashMap::new();
-        env_map.insert(
-            "MINIPOD_ENDPOINT",
-            if cfg!(windows) {
-                r"\\.\pipe\custom-ep".to_owned()
-            } else {
-                "/tmp/custom-ep.sock".to_owned()
-            },
-        );
-        let ep = default_control_endpoint_with(&|k| env_map.get(k).cloned()).unwrap();
-        if cfg!(windows) {
-            assert_eq!(
-                ep,
-                ControlEndpoint::NamedPipe(r"\\.\pipe\custom-ep".to_owned())
-            );
-        } else {
-            assert_eq!(
-                ep,
-                ControlEndpoint::UnixSocket(PathBuf::from("/tmp/custom-ep.sock"))
-            );
-        }
-
-        // Empty MINIPOD_ENDPOINT falls back to OS default.
-        let fallback = default_control_endpoint_with(&no_env).unwrap();
-        fallback.validate().unwrap();
     }
 
     #[tokio::test]
