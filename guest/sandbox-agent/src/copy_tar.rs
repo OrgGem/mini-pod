@@ -3,11 +3,13 @@
 //! Enforces strict path traversal & entry-type invariants:
 //! - Rejects `..`, non-UTF-8/NUL/backslash tar paths, absolute tar entries, symlinks,
 //!   hardlinks, FIFOs, sockets, device nodes, and Windows reparse points.
-//! - Walks existing destination and source path components individually to forbid
-//!   traversing existing symlinks (`O_NOFOLLOW` on Unix file opens).
+//! - Walks destination and source path components individually through [`SafeDir`], which on
+//!   Linux holds each directory open so a component swapped for a symlink mid-copy is never
+//!   followed (`O_NOFOLLOW` on every final component).
 //! - Enforces `max_bytes` on both wire tar stream length and extracted/emitted content.
 
 use std::collections::{HashMap, HashSet};
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -148,8 +150,8 @@ fn execute_copy_in_with_limits(
     rx: mpsc::Receiver<CopyInItem>,
     outbound: &Arc<OutboundQueue>,
 ) -> Result<u64, String> {
-    let dst_root = validate_absolute_guest_path(dst_guest)?;
-    ensure_dir_no_symlink(&dst_root, true)?;
+    let dst_root_path = validate_absolute_guest_path(dst_guest)?;
+    let dst_root = SafeDir::open_absolute(&dst_root_path, true)?;
 
     let mut reader = CopyInReader::new(stream_id, max_bytes, rx, outbound);
     let mut extracted_bytes: u64 = 0;
@@ -187,7 +189,7 @@ fn execute_copy_in_with_limits(
             match entry_type {
                 tar::EntryType::Directory => {
                     if let Some(rel) = rel_path {
-                        create_relative_dir_no_symlink(&dst_root, &rel)?;
+                        dst_root.descend(&rel, true)?;
                     }
                 }
                 tar::EntryType::Regular => {
@@ -208,10 +210,13 @@ fn execute_copy_in_with_limits(
                         ));
                     }
 
-                    let file_path = prepare_parent_dirs_no_symlink(&dst_root, &rel)?;
-                    let parent_dir = file_path.parent().unwrap_or(&dst_root);
+                    let file_name = rel
+                        .file_name()
+                        .ok_or_else(|| format!("tar entry '{}' has no filename", rel.display()))?;
+                    let file_path = dst_root_path.join(&rel);
+                    let parent_dir = dst_root.descend(rel.parent().unwrap_or(Path::new("")), true)?;
                     let mode = entry.header().mode().unwrap_or(0o644) & 0o777;
-                    validate_extract_destination_no_symlink(&file_path)?;
+                    validate_extract_destination_no_symlink(&parent_dir.join(file_name), &file_path)?;
                     let mut staged = StagedGuestExtractFile::create(parent_dir)?;
 
                     let mut copied: u64 = 0;
@@ -246,7 +251,7 @@ fn execute_copy_in_with_limits(
                     extracted_bytes = extracted_bytes
                         .checked_add(copied)
                         .ok_or_else(|| "copy_in extracted byte count overflow".to_owned())?;
-                    staged.commit(&file_path, mode)?;
+                    staged.commit(file_name, mode)?;
                 }
                 tar::EntryType::Symlink => {
                     return Err(format!(
@@ -406,9 +411,9 @@ enum PlannedEntry {
         rel: PathBuf,
         meta: fs::Metadata,
     },
+    /// `rel` is relative to the directory the archive is built from.
     File {
         rel: PathBuf,
-        disk_path: PathBuf,
         lstat_meta: fs::Metadata,
     },
 }
@@ -438,10 +443,17 @@ fn execute_copy_out_with_limits(
     outbound: &Arc<OutboundQueue>,
 ) -> Result<u64, String> {
     let src_path = validate_absolute_guest_path(src_guest)?;
-    ensure_existing_path_no_symlink(&src_path)?;
-
-    let root_meta = fs::symlink_metadata(&src_path)
-        .map_err(|err| format!("failed to inspect '{}': {err}", src_path.display()))?;
+    let src_name = src_path.file_name();
+    let src_parent = match src_name {
+        Some(_) => SafeDir::open_absolute(src_path.parent().unwrap_or(Path::new("/")), false)?,
+        None => SafeDir::open_absolute(&src_path, false)?,
+    };
+    let root_meta = match src_name {
+        Some(name) => fs::symlink_metadata(src_parent.join(name)),
+        // The source is the filesystem root, already opened as a directory.
+        None => fs::metadata(&src_parent.access),
+    }
+    .map_err(|err| format!("failed to inspect '{}': {err}", src_path.display()))?;
     if is_symlink_or_reparse(&root_meta) {
         return Err(format!(
             "copy_out source '{}' is a symlink or reparse point",
@@ -452,12 +464,12 @@ fn execute_copy_out_with_limits(
     let mut plan = Vec::new();
     let mut min_tar_bytes = TAR_TRAILER_BYTES;
 
-    if root_meta.is_file() {
+    // Directory the archive is built from: planned `rel` paths are relative to it.
+    let base = if root_meta.is_file() {
         if max_entries == 0 || max_depth == 0 {
             return Err("copy_out source exceeds entry or depth budget".to_owned());
         }
-        let name = src_path
-            .file_name()
+        let name = src_name
             .ok_or_else(|| format!("copy_out source '{}' has no filename", src_path.display()))?;
         let file_bytes = padded_tar_blocks(root_meta.len())?;
         min_tar_bytes = min_tar_bytes
@@ -466,29 +478,34 @@ fn execute_copy_out_with_limits(
             .ok_or_else(|| "copy_out archive size overflow".to_owned())?;
         plan.push(PlannedEntry::File {
             rel: PathBuf::from(name),
-            disk_path: src_path,
             lstat_meta: root_meta,
         });
+        src_parent
     } else if root_meta.is_dir() {
+        let src_dir = match src_name {
+            Some(name) => src_parent.step(name, false)?,
+            None => src_parent,
+        };
         let limits = GuestWalkLimits {
             max_bytes,
             max_entries,
             max_depth,
         };
         collect_dir_plan_with_limits(
-            &src_path,
+            &src_dir,
             Path::new(""),
             1,
             &mut plan,
             &mut min_tar_bytes,
             limits,
         )?;
+        src_dir
     } else {
         return Err(format!(
             "copy_out source '{}' is not a regular file or directory",
             src_path.display()
         ));
-    }
+    };
 
     if min_tar_bytes > max_bytes {
         return Err(format!(
@@ -523,12 +540,13 @@ fn execute_copy_out_with_limits(
                         .append_data(&mut header, &rel, io::empty())
                         .map_err(|err| format!("failed packing dir '{}': {err}", rel.display()))?;
                 }
-                PlannedEntry::File {
-                    rel,
-                    disk_path,
-                    lstat_meta,
-                } => {
-                    let mut file = open_source_file_no_symlink(&disk_path)?;
+                PlannedEntry::File { rel, lstat_meta } => {
+                    let disk_path = base.shown.join(&rel);
+                    let file_name = rel
+                        .file_name()
+                        .ok_or_else(|| format!("copy_out entry '{}' has no filename", rel.display()))?;
+                    let dir = base.descend(rel.parent().unwrap_or(Path::new("")), false)?;
+                    let mut file = open_source_file_no_symlink(&dir.join(file_name), &disk_path)?;
                     let meta = file.metadata().map_err(|err| {
                         format!("failed to stat '{}': {err}", disk_path.display())
                     })?;
@@ -568,15 +586,16 @@ fn execute_copy_out_with_limits(
 }
 
 fn collect_dir_plan_with_limits(
-    disk_dir: &Path,
+    dir: &SafeDir,
     rel_prefix: &Path,
     segment_depth: usize,
     plan: &mut Vec<PlannedEntry>,
     min_tar_bytes: &mut u64,
     limits: GuestWalkLimits,
 ) -> Result<(), String> {
+    let disk_dir = &dir.shown;
     let mut children = Vec::new();
-    for entry_res in fs::read_dir(disk_dir)
+    for entry_res in fs::read_dir(&dir.access)
         .map_err(|err| format!("failed reading directory '{}': {err}", disk_dir.display()))?
     {
         let entry = entry_res
@@ -606,13 +625,13 @@ fn collect_dir_plan_with_limits(
             ));
         }
         let name = child.file_name();
-        let disk_path = child.path();
+        let disk_path = dir.shown_join(&name);
         let rel_path = if rel_prefix.as_os_str().is_empty() {
             PathBuf::from(&name)
         } else {
             rel_prefix.join(&name)
         };
-        let meta = fs::symlink_metadata(&disk_path)
+        let meta = fs::symlink_metadata(dir.join(&name))
             .map_err(|err| format!("failed to inspect '{}': {err}", disk_path.display()))?;
 
         if is_symlink_or_reparse(&meta) {
@@ -637,7 +656,7 @@ fn collect_dir_plan_with_limits(
                 meta,
             });
             collect_dir_plan_with_limits(
-                &disk_path,
+                &dir.step(&name, false)?,
                 &rel_path,
                 segment_depth + 1,
                 plan,
@@ -658,7 +677,6 @@ fn collect_dir_plan_with_limits(
             }
             plan.push(PlannedEntry::File {
                 rel: rel_path,
-                disk_path,
                 lstat_meta: meta,
             });
         } else {
@@ -785,143 +803,162 @@ fn validate_absolute_guest_path(raw: &str) -> Result<PathBuf, String> {
     Ok(path.to_path_buf())
 }
 
-fn ensure_dir_no_symlink(path: &Path, create_missing: bool) -> Result<(), String> {
-    let mut cur = PathBuf::new();
-    let mut saw_normal = false;
-    for comp in path.components() {
-        match comp {
-            Component::Prefix(p) => cur.push(p.as_os_str()),
-            Component::RootDir => cur.push(comp.as_os_str()),
-            Component::CurDir => {}
-            Component::ParentDir => {
-                return Err(format!("copy path '{}' must not contain '..'", path.display()));
-            }
-            Component::Normal(part) => {
-                saw_normal = true;
-                step_dir_no_symlink(&mut cur, part, create_missing)?;
-            }
-        }
-    }
-    if !saw_normal {
-        let meta = fs::symlink_metadata(&cur)
-            .map_err(|err| format!("failed to inspect '{}': {err}", cur.display()))?;
-        if is_symlink_or_reparse(&meta) || !meta.is_dir() {
-            return Err(format!("path '{}' is not a safe directory", cur.display()));
-        }
-    }
-    Ok(())
+/// A directory reached one component at a time without following symlinks.
+///
+/// On Linux it keeps the directory open and names children through `/proc/self/fd/<fd>/`, so a
+/// parent that a workload swaps for a symlink after it was checked cannot redirect later opens,
+/// creates, renames or listings: only the final component is resolved again, and every caller
+/// either `lstat`s it or opens it with `O_NOFOLLOW`. Other targets build this module only for
+/// host-side tests and keep using the plain path.
+struct SafeDir {
+    #[cfg(target_os = "linux")]
+    _handle: File,
+    /// Path through which children are reached.
+    access: PathBuf,
+    /// The directory's real path, for error messages.
+    shown: PathBuf,
 }
 
-fn ensure_existing_path_no_symlink(path: &Path) -> Result<(), String> {
-    let mut cur = PathBuf::new();
-    let components: Vec<_> = path.components().collect();
-    let last_normal_idx = components
-        .iter()
-        .rposition(|c| matches!(c, Component::Normal(_)));
-
-    for (idx, comp) in components.into_iter().enumerate() {
-        match comp {
-            Component::Prefix(p) => cur.push(p.as_os_str()),
-            Component::RootDir => cur.push(comp.as_os_str()),
-            Component::CurDir => {}
-            Component::ParentDir => {
-                return Err(format!("copy path '{}' must not contain '..'", path.display()));
-            }
-            Component::Normal(part) => {
-                cur.push(part);
-                let meta = fs::symlink_metadata(&cur)
-                    .map_err(|err| format!("failed to inspect '{}': {err}", cur.display()))?;
-                if is_allowed_macos_root_symlink(&cur, &meta) {
-                    continue;
+impl SafeDir {
+    /// Opens an absolute directory path, refusing symlinked components and creating missing
+    /// ones when `create_missing` is set.
+    fn open_absolute(path: &Path, create_missing: bool) -> Result<Self, String> {
+        let mut dir: Option<Self> = None;
+        let mut start = PathBuf::new();
+        for comp in path.components() {
+            match comp {
+                Component::Prefix(_) | Component::RootDir => start.push(comp.as_os_str()),
+                Component::CurDir => {}
+                Component::ParentDir => {
+                    return Err(format!("copy path '{}' must not contain '..'", path.display()));
                 }
-                if is_symlink_or_reparse(&meta) {
-                    return Err(format!(
-                        "path component '{}' is a symlink or reparse point",
-                        cur.display()
-                    ));
-                }
-                if Some(idx) != last_normal_idx && !meta.is_dir() {
-                    return Err(format!(
-                        "intermediate path component '{}' is not a directory",
-                        cur.display()
-                    ));
+                Component::Normal(part) => {
+                    let parent = match dir.take() {
+                        Some(parent) => parent,
+                        None => Self::pin(start.clone(), start.clone())?,
+                    };
+                    dir = Some(parent.step(part, create_missing)?);
                 }
             }
+        }
+        match dir {
+            Some(dir) => Ok(dir),
+            None => Self::pin(start.clone(), start),
         }
     }
-    Ok(())
-}
 
-fn step_dir_no_symlink(cur: &mut PathBuf, part: &std::ffi::OsStr, create_missing: bool) -> Result<(), String> {
-    cur.push(part);
-    match fs::symlink_metadata(&*cur) {
-        Ok(meta) => {
-            if is_allowed_macos_root_symlink(cur, &meta) {
-                return Ok(());
-            }
-            if is_symlink_or_reparse(&meta) {
-                return Err(format!(
-                    "path component '{}' is a symlink or reparse point",
-                    cur.display()
-                ));
-            }
-            if !meta.is_dir() {
-                return Err(format!(
-                    "path component '{}' exists and is not a directory",
-                    cur.display()
-                ));
-            }
-            Ok(())
-        }
-        Err(err) if err.kind() == io::ErrorKind::NotFound => {
-            if !create_missing {
-                return Err(format!("directory '{}' does not exist", cur.display()));
-            }
-            match fs::create_dir(&*cur) {
-                Ok(()) => Ok(()),
-                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-                    let meta = fs::symlink_metadata(&*cur).map_err(|meta_err| {
-                        format!("failed to inspect '{}': {meta_err}", cur.display())
-                    })?;
-                    if is_symlink_or_reparse(&meta) || !meta.is_dir() {
+    /// Path of child `name`, safe to use only with operations that do not follow it.
+    fn join(&self, name: &OsStr) -> PathBuf {
+        self.access.join(name)
+    }
+
+    fn shown_join(&self, name: &OsStr) -> PathBuf {
+        self.shown.join(name)
+    }
+
+    /// Enters subdirectory `part`, refusing a symlink and creating it when `create_missing` is set.
+    fn step(&self, part: &OsStr, create_missing: bool) -> Result<Self, String> {
+        let access = self.join(part);
+        let shown = self.shown_join(part);
+        match fs::symlink_metadata(&access) {
+            Ok(meta) => {
+                if !is_allowed_macos_root_symlink(&shown, &meta) {
+                    if is_symlink_or_reparse(&meta) {
                         return Err(format!(
-                            "path component '{}' is not a safe directory",
-                            cur.display()
+                            "path component '{}' is a symlink or reparse point",
+                            shown.display()
                         ));
                     }
-                    Ok(())
+                    if !meta.is_dir() {
+                        return Err(format!(
+                            "path component '{}' exists and is not a directory",
+                            shown.display()
+                        ));
+                    }
                 }
-                Err(e) => Err(format!("failed to create directory '{}': {e}", cur.display())),
+            }
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                if !create_missing {
+                    return Err(format!("directory '{}' does not exist", shown.display()));
+                }
+                match fs::create_dir(&access) {
+                    Ok(()) => {}
+                    // Created concurrently: `pin` still refuses anything but a real directory.
+                    Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+                    Err(e) => {
+                        return Err(format!(
+                            "failed to create directory '{}': {e}",
+                            shown.display()
+                        ))
+                    }
+                }
+            }
+            Err(err) => return Err(format!("failed to inspect '{}': {err}", shown.display())),
+        }
+        Self::pin(access, shown)
+    }
+
+    /// Enters the relative directory `rel` (empty for this directory itself).
+    fn descend(&self, rel: &Path, create_missing: bool) -> Result<Self, String> {
+        let mut dir = self.try_clone()?;
+        for comp in rel.components() {
+            match comp {
+                Component::Normal(part) => dir = dir.step(part, create_missing)?,
+                Component::CurDir => {}
+                _ => return Err(format!("invalid relative directory path '{}'", rel.display())),
             }
         }
-        Err(err) => Err(format!("failed to inspect '{}': {err}", cur.display())),
+        Ok(dir)
     }
-}
 
-fn create_relative_dir_no_symlink(root: &Path, rel: &Path) -> Result<PathBuf, String> {
-    let mut cur = root.to_path_buf();
-    for comp in rel.components() {
-        match comp {
-            Component::Normal(part) => step_dir_no_symlink(&mut cur, part, true)?,
-            Component::CurDir => {}
-            _ => return Err(format!("invalid relative directory path '{}'", rel.display())),
+    #[cfg(target_os = "linux")]
+    fn pin(access: PathBuf, shown: PathBuf) -> Result<Self, String> {
+        use std::os::unix::fs::OpenOptionsExt;
+        // `O_NOFOLLOW` refuses a final component swapped for a symlink after the caller checked it.
+        let handle = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(&access)
+            .map_err(|err| format!("failed to open directory '{}': {err}", shown.display()))?;
+        Ok(Self::from_handle(handle, shown))
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn pin(access: PathBuf, shown: PathBuf) -> Result<Self, String> {
+        let meta = fs::metadata(&access)
+            .map_err(|err| format!("failed to inspect '{}': {err}", shown.display()))?;
+        if !meta.is_dir() {
+            return Err(format!("path '{}' is not a safe directory", shown.display()));
+        }
+        Ok(Self { access, shown })
+    }
+
+    #[cfg(target_os = "linux")]
+    fn from_handle(handle: File, shown: PathBuf) -> Self {
+        use std::os::fd::AsRawFd;
+        let access = PathBuf::from(format!("/proc/self/fd/{}", handle.as_raw_fd()));
+        Self {
+            _handle: handle,
+            access,
+            shown,
         }
     }
-    Ok(cur)
-}
 
-fn prepare_parent_dirs_no_symlink(root: &Path, rel: &Path) -> Result<PathBuf, String> {
-    let file_name = rel
-        .file_name()
-        .ok_or_else(|| format!("tar entry '{}' has no filename", rel.display()))?;
-    let mut cur = match rel.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => {
-            create_relative_dir_no_symlink(root, parent)?
-        }
-        _ => root.to_path_buf(),
-    };
-    cur.push(file_name);
-    Ok(cur)
+    #[cfg(target_os = "linux")]
+    fn try_clone(&self) -> Result<Self, String> {
+        let handle = self._handle.try_clone().map_err(|err| {
+            format!("failed to duplicate directory handle '{}': {err}", self.shown.display())
+        })?;
+        Ok(Self::from_handle(handle, self.shown.clone()))
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn try_clone(&self) -> Result<Self, String> {
+        Ok(Self {
+            access: self.access.clone(),
+            shown: self.shown.clone(),
+        })
+    }
 }
 
 /// Defense in depth only: every copy-in archive was already accepted by the host's stricter
@@ -981,17 +1018,20 @@ fn validate_tar_entry_path(
     }
 }
 
+/// A temporary file created next to its destination and renamed over it on commit. It owns the
+/// destination's [`SafeDir`], so the create and the rename both stay inside that directory.
 struct StagedGuestExtractFile {
-    tmp_path: PathBuf,
+    dir: SafeDir,
+    tmp_name: OsString,
     file: Option<File>,
     armed: bool,
 }
 
 impl StagedGuestExtractFile {
-    fn create(parent_dir: &Path) -> Result<Self, String> {
+    fn create(dir: SafeDir) -> Result<Self, String> {
         for _ in 0..16 {
             let seq = NEXT_GUEST_STAGE_SEQ.fetch_add(1, Ordering::Relaxed);
-            let tmp_path = parent_dir.join(format!(
+            let tmp_name = OsString::from(format!(
                 ".minipod-extract-{}-{seq}.tmp",
                 std::process::id()
             ));
@@ -1009,10 +1049,11 @@ impl StagedGuestExtractFile {
                 const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
                 opts.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
             }
-            match opts.open(&tmp_path) {
+            match opts.open(dir.join(&tmp_name)) {
                 Ok(file) => {
                     return Ok(Self {
-                        tmp_path,
+                        dir,
+                        tmp_name,
                         file: Some(file),
                         armed: true,
                     });
@@ -1021,14 +1062,14 @@ impl StagedGuestExtractFile {
                 Err(err) => {
                     return Err(format!(
                         "failed to create staged extraction file '{}': {err}",
-                        tmp_path.display()
+                        dir.shown_join(&tmp_name).display()
                     ));
                 }
             }
         }
         Err(format!(
             "exhausted temporary extraction filenames in '{}'",
-            parent_dir.display()
+            dir.shown.display()
         ))
     }
 
@@ -1042,21 +1083,22 @@ impl StagedGuestExtractFile {
         }
     }
 
-    fn commit(mut self, dst_path: &Path, mode: u32) -> Result<(), String> {
+    fn commit(mut self, name: &OsStr, mode: u32) -> Result<(), String> {
         if let Some(file) = self.file.take() {
             apply_safe_file_mode(&file, mode)?;
             file.sync_data().map_err(|err| {
                 format!(
                     "failed to sync staged extraction file '{}': {err}",
-                    self.tmp_path.display()
+                    self.dir.shown_join(&self.tmp_name).display()
                 )
             })?;
         }
-        validate_extract_destination_no_symlink(dst_path)?;
-        fs::rename(&self.tmp_path, dst_path).map_err(|err| {
+        let dst_shown = self.dir.shown_join(name);
+        validate_extract_destination_no_symlink(&self.dir.join(name), &dst_shown)?;
+        fs::rename(self.dir.join(&self.tmp_name), self.dir.join(name)).map_err(|err| {
             format!(
                 "failed to commit extracted file '{}': {err}",
-                dst_path.display()
+                dst_shown.display()
             )
         })?;
         self.armed = false;
@@ -1068,30 +1110,32 @@ impl Drop for StagedGuestExtractFile {
     fn drop(&mut self) {
         self.file.take();
         if self.armed {
-            let _ = fs::remove_file(&self.tmp_path);
+            let _ = fs::remove_file(self.dir.join(&self.tmp_name));
         }
     }
 }
 
-fn validate_extract_destination_no_symlink(path: &Path) -> Result<(), String> {
+/// Checks the existing destination entry at `path` (displayed as `shown`) before replacing it.
+fn validate_extract_destination_no_symlink(path: &Path, shown: &Path) -> Result<(), String> {
+    let path_display = shown;
     match fs::symlink_metadata(path) {
         Ok(meta) => {
             if is_symlink_or_reparse(&meta) {
                 return Err(format!(
                     "destination target '{}' is a symlink or reparse point",
-                    path.display()
+                    path_display.display()
                 ));
             }
             if meta.is_dir() {
                 return Err(format!(
                     "destination target '{}' is an existing directory",
-                    path.display()
+                    path_display.display()
                 ));
             }
             if !meta.file_type().is_file() {
                 return Err(format!(
                     "destination target '{}' is a non-regular filesystem node",
-                    path.display()
+                    path_display.display()
                 ));
             }
             #[cfg(unix)]
@@ -1101,18 +1145,18 @@ fn validate_extract_destination_no_symlink(path: &Path) -> Result<(), String> {
                     return Err(format!(
                         "refusing to overwrite hardlinked file (nlink={}) at '{}'",
                         meta.nlink(),
-                        path.display()
+                        path_display.display()
                     ));
                 }
             }
             Ok(())
         }
         Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(err) => Err(format!("failed to inspect '{}': {err}", path.display())),
+        Err(err) => Err(format!("failed to inspect '{}': {err}", path_display.display())),
     }
 }
 
-fn open_source_file_no_symlink(path: &Path) -> Result<File, String> {
+fn open_source_file_no_symlink(path: &Path, shown: &Path) -> Result<File, String> {
     let mut opts = OpenOptions::new();
     opts.read(true);
     #[cfg(unix)]
@@ -1129,7 +1173,7 @@ fn open_source_file_no_symlink(path: &Path) -> Result<File, String> {
         opts.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
     }
     opts.open(path)
-        .map_err(|err| format!("failed to open '{}' for read: {err}", path.display()))
+        .map_err(|err| format!("failed to open '{}' for read: {err}", shown.display()))
 }
 
 fn verify_guest_opened_regular_matches(
@@ -1392,7 +1436,7 @@ mod tests {
             .expect("invoke mkfifo");
         assert!(status.success(), "mkfifo must succeed");
 
-        let opened = open_source_file_no_symlink(&fifo_path).expect("O_NONBLOCK open returns immediately");
+        let opened = open_source_file_no_symlink(&fifo_path, &fifo_path).expect("O_NONBLOCK open returns immediately");
         let fifo_meta = opened.metadata().unwrap();
         let err = verify_guest_opened_regular_matches(&fifo_path, &regular_meta, &fifo_meta)
             .unwrap_err();
@@ -1467,5 +1511,57 @@ mod tests {
         )
         .unwrap_err();
         assert!(err_slash.contains("must not end with '/'"), "got {err_slash}");
+    }
+
+    /// A parent directory swapped for a symlink after `SafeDir` opened it must not redirect
+    /// later creates, renames or listings (the copy-in / copy-out race).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn safe_dir_keeps_using_the_opened_directory_after_a_symlink_swap() {
+        let tmp = LocalTempDir::new("safedir-swap");
+        let work = tmp.0.join("work");
+        let outside = tmp.0.join("outside");
+        fs::create_dir_all(work.join("d")).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("secret"), b"root-only").unwrap();
+
+        let root = SafeDir::open_absolute(&work, false).unwrap();
+        let d = root.step(OsStr::new("d"), false).unwrap();
+
+        // The workload moves `d` away and points `d` at a directory outside the copy root.
+        fs::rename(work.join("d"), work.join("d.moved")).unwrap();
+        std::os::unix::fs::symlink(&outside, work.join("d")).unwrap();
+
+        // Copy-in: the staged create and the rename land in the opened directory.
+        let mut staged = StagedGuestExtractFile::create(d).unwrap();
+        staged.write_all(b"payload").unwrap();
+        staged.commit(OsStr::new("passwd"), 0o644).unwrap();
+        assert_eq!(fs::read(work.join("d.moved/passwd")).unwrap(), b"payload");
+        assert!(!outside.join("passwd").exists());
+
+        // Copy-out: listing the opened directory never shows the symlink target's files.
+        let d = root.step(OsStr::new("d.moved"), false).unwrap();
+        fs::rename(work.join("d.moved"), work.join("d.gone")).unwrap();
+        let _ = fs::remove_file(work.join("d.moved"));
+        std::os::unix::fs::symlink(&outside, work.join("d.moved")).unwrap();
+        let mut plan = Vec::new();
+        let mut min_tar_bytes = TAR_TRAILER_BYTES;
+        let limits = GuestWalkLimits {
+            max_bytes: u64::MAX,
+            max_entries: 100,
+            max_depth: 8,
+        };
+        collect_dir_plan_with_limits(&d, Path::new(""), 1, &mut plan, &mut min_tar_bytes, limits)
+            .unwrap();
+        let rels: Vec<_> = plan
+            .iter()
+            .map(|entry| match entry {
+                PlannedEntry::Dir { rel, .. } | PlannedEntry::File { rel, .. } => rel.clone(),
+            })
+            .collect();
+        assert_eq!(rels, vec![PathBuf::from("passwd")]);
+
+        // Re-entering a component that is now a symlink is refused.
+        assert!(root.step(OsStr::new("d"), false).is_err());
     }
 }
