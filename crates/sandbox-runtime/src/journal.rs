@@ -230,6 +230,16 @@ impl JournalStore {
     /// Scans `journals/` for startup reconciliation: sweeps leftover crash `*.tmp*` staging files
     /// and isolates per-file `.journal` corruption so valid sibling orphans still reconcile.
     pub(crate) fn scan_for_reconciliation(&self) -> Result<ReconciliationScan, SandboxError> {
+        self.scan_records(true)
+    }
+
+    /// Like [`Self::scan_for_reconciliation`] but leaves `.tmp` files alone, so it is safe while
+    /// sandboxes are being journaled (a `.tmp` may be a record mid-commit, not a stale leftover).
+    pub(crate) fn scan_committed_records(&self) -> Result<ReconciliationScan, SandboxError> {
+        self.scan_records(false)
+    }
+
+    fn scan_records(&self, remove_stale_tmp: bool) -> Result<ReconciliationScan, SandboxError> {
         if !self.check_root_exists_and_safe()? {
             return Ok(ReconciliationScan {
                 records: Vec::new(),
@@ -251,7 +261,9 @@ impl JournalStore {
             };
             let path = entry.path();
             if is_journal_tmp_file_name(file_name) {
-                let _ = remove_file_idempotent(&path);
+                if remove_stale_tmp {
+                    let _ = remove_file_idempotent(&path);
+                }
                 continue;
             }
             let Some(stem) = file_name.strip_suffix(JOURNAL_EXT) else {

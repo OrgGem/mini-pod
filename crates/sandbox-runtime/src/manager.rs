@@ -45,6 +45,9 @@ use crate::{is_symlink_or_reparse, map_fs_error, RuntimeManager};
 const MAX_GUEST_PATH_BYTES: usize = 4096;
 const EGRESS_PROXY_PORT: u16 = 3128;
 const MAX_CONCURRENT_EGRESS_STREAMS: usize = 64;
+/// Most destroys the background sweeper runs at once, so one VM that is slow to shut down does
+/// not hold up reclaiming the others.
+const SWEEP_DESTROY_CONCURRENCY: usize = 4;
 
 /// Configuration for [`LocalRuntimeManager`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -686,6 +689,7 @@ impl LocalRuntimeManager {
                 };
                 let _ = mgr.sweep_expired_leases().await;
                 let _ = mgr.enforce_resource_budgets().await;
+                let _ = mgr.retry_pending_cleanups().await;
             }
         });
 
@@ -966,14 +970,7 @@ impl LocalRuntimeManager {
         };
 
         for record in scan.records {
-            let is_live = {
-                let active = lock_unpoisoned(&self.active);
-                active.contains_key(&record.sandbox_id)
-                    || self.warm_pool.contains_live_id(&record.sandbox_id)
-                    || self.is_in_flight_spawn(&record.sandbox_id)
-                    || lock_unpoisoned(&self.in_flight_destroys).contains_key(&record.sandbox_id)
-            };
-            if is_live {
+            if self.is_tracked_sandbox(&record.sandbox_id) {
                 continue;
             }
 
@@ -1033,6 +1030,58 @@ impl LocalRuntimeManager {
         Ok(report)
     }
 
+    /// True while this manager owns `id` (active, warm, spawning or being destroyed), so its
+    /// journal must not be reconciled from outside.
+    fn is_tracked_sandbox(&self, id: &SandboxId) -> bool {
+        lock_unpoisoned(&self.active).contains_key(id)
+            || self.warm_pool.contains_live_id(id)
+            || self.is_in_flight_spawn(id)
+            || lock_unpoisoned(&self.in_flight_destroys).contains_key(id)
+    }
+
+    /// Retries removing files left behind by destroys that ended with
+    /// [`DestroyStatus::ProcessExited`] (journal `Destroying`, no process). Before this, only
+    /// startup reconciliation retried them, so a long-running daemon kept that garbage until
+    /// restart. Makes one removal attempt per record and returns how many records were cleared.
+    pub async fn retry_pending_cleanups(&self) -> usize {
+        let journal = self.journal.clone();
+        let Ok(Ok(scan)) =
+            tokio::task::spawn_blocking(move || journal.scan_committed_records()).await
+        else {
+            return 0;
+        };
+        let mut cleared = 0usize;
+        for record in scan.records {
+            if record.state != JournalLifecycleState::Destroying
+                || record.pid.is_some()
+                || self.is_tracked_sandbox(&record.sandbox_id)
+            {
+                continue;
+            }
+            self.remove_overlay_artifacts(&record.artifact_paths).await;
+            match cleanup_artifacts_with_backoff(&record.artifact_paths, 1, Duration::ZERO).await {
+                DestroyStatus::AllResourcesCleaned => {
+                    if self.remove_journal_async(record.sandbox_id).await.is_ok() {
+                        cleared += 1;
+                    }
+                }
+                DestroyStatus::ProcessExited {
+                    remaining_artifacts,
+                } => {
+                    if remaining_artifacts != record.artifact_paths {
+                        let _ = self
+                            .write_journal_async(JournalRecord {
+                                artifact_paths: remaining_artifacts,
+                                ..record
+                            })
+                            .await;
+                    }
+                }
+            }
+        }
+        cleared
+    }
+
     /// Destroys all active sandboxes whose lease TTL has elapsed or whose VM has already exited,
     /// so a crashed VM releases its admission permit and bundle guard instead of holding them
     /// until the lease runs out. Returns the swept count.
@@ -1066,13 +1115,7 @@ impl LocalRuntimeManager {
             })
             .collect();
 
-        let mut swept = 0usize;
-        for (id, reason) in ended {
-            if self.destroy_with_reason(&id, reason).await.is_ok() {
-                swept += 1;
-            }
-        }
-        swept
+        self.destroy_many(ended).await
     }
 
     /// Reaps active sandboxes whose physical host storage or live RSS exceeds their configured
@@ -1142,13 +1185,7 @@ impl LocalRuntimeManager {
             }
         }
 
-        let mut reaped = 0usize;
-        for (id, reason) in breached_ids {
-            if self.destroy_with_reason(&id, reason).await.is_ok() {
-                reaped += 1;
-            }
-        }
-        reaped
+        self.destroy_many(breached_ids).await
     }
 
     async fn measure_sandbox_storage_bytes(
@@ -2777,6 +2814,43 @@ impl RuntimeManager for LocalRuntimeManager {
 }
 
 impl LocalRuntimeManager {
+    /// Destroys `targets` with at most [`SWEEP_DESTROY_CONCURRENCY`] in flight and returns how
+    /// many succeeded.
+    async fn destroy_many(&self, targets: Vec<(SandboxId, TerminationReason)>) -> usize {
+        use std::future::Future;
+        use std::pin::Pin;
+        use std::task::Poll;
+
+        type DestroyFuture<'a> = Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
+        let mut pending = targets.into_iter();
+        let mut in_flight: Vec<DestroyFuture<'_>> = Vec::new();
+        let mut succeeded = 0usize;
+        loop {
+            while in_flight.len() < SWEEP_DESTROY_CONCURRENCY {
+                let Some((id, reason)) = pending.next() else {
+                    break;
+                };
+                in_flight.push(Box::pin(async move {
+                    self.destroy_with_reason(&id, reason).await.is_ok()
+                }));
+            }
+            if in_flight.is_empty() {
+                return succeeded;
+            }
+            let (index, ok) = std::future::poll_fn(|cx| {
+                for (index, destroy) in in_flight.iter_mut().enumerate() {
+                    if let Poll::Ready(ok) = destroy.as_mut().poll(cx) {
+                        return Poll::Ready((index, ok));
+                    }
+                }
+                Poll::Pending
+            })
+            .await;
+            drop(in_flight.swap_remove(index));
+            succeeded += usize::from(ok);
+        }
+    }
+
     /// [`RuntimeManager::destroy`], recording `reason` for a sandbox that was still active.
     async fn destroy_with_reason(
         &self,
@@ -3557,6 +3631,7 @@ mod tests {
         copy_out_archive: Mutex<Vec<u8>>,
         egress_enabled_port: Mutex<Option<u16>>,
         egress_tx: Mutex<Option<tokio::sync::mpsc::Sender<TunnelStream>>>,
+        shutdown_delay_ms: AtomicU64,
     }
 
     struct MockVmSession {
@@ -3703,6 +3778,10 @@ mod tests {
 
         async fn graceful_shutdown(&self, _timeout: Duration) -> Result<bool, SandboxError> {
             *lock_unpoisoned(&self.state.graceful_calls) += 1;
+            let delay_ms = self.state.shutdown_delay_ms.load(Ordering::Acquire);
+            if delay_ms > 0 {
+                tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+            }
             if self.state.graceful_succeeds {
                 self.state.alive.store(false, Ordering::Release);
                 Ok(true)
@@ -3799,6 +3878,7 @@ mod tests {
                 (None, None)
             };
             let sess_state = Arc::new(MockSessionState {
+                shutdown_delay_ms: AtomicU64::new(0),
                 alive: AtomicBool::new(true),
                 dropped_count: AtomicU64::new(0),
                 rss_bytes: AtomicU64::new(64 * 1024 * 1024),
@@ -4167,6 +4247,75 @@ mod tests {
         log.record(&last, TerminationReason::Destroyed);
         assert_eq!(log.order.len(), MAX_REMEMBERED_TERMINATIONS);
         assert_eq!(log.reasons[&last], TerminationReason::Destroyed);
+    }
+
+    #[tokio::test]
+    async fn retry_pending_cleanups_clears_leftovers_of_finished_destroys_only() {
+        let tmp = TestTempDir::new("mgr-retry-cleanup");
+        let overlay = Arc::new(MockOverlayStore::default());
+        let vm = Arc::new(MockVmRuntime::new(true));
+        let mgr = LocalRuntimeManager::new(base_config(tmp.path().to_path_buf()), overlay, vm)
+            .unwrap();
+
+        let leftover_record = |name: &str, file: &Path, pid: Option<u32>| JournalRecord {
+            sandbox_id: SandboxId::new(name),
+            state: JournalLifecycleState::Destroying,
+            pid,
+            start_token: pid.map(u64::from),
+            artifact_paths: vec![file.to_path_buf()],
+            expires_at_unix_ms: 0,
+        };
+        let finished = tmp.path().join("finished-leftover.bin");
+        let in_flight = tmp.path().join("in-flight-leftover.bin");
+        let with_process = tmp.path().join("process-leftover.bin");
+        for file in [&finished, &in_flight, &with_process] {
+            fs::write(file, b"left behind").unwrap();
+        }
+        mgr.journal.write_record(&leftover_record("sbx-finished", &finished, None)).unwrap();
+        // A `.tmp` journal may be a record mid-commit: the periodic pass must not delete it.
+        let pending_tmp = mgr.journal.root_dir().join("sbx-committing.journal.tmp");
+        fs::write(&pending_tmp, b"partial").unwrap();
+        mgr.journal.write_record(&leftover_record("sbx-in-flight", &in_flight, None)).unwrap();
+        mgr.journal
+            .write_record(&leftover_record("sbx-process", &with_process, Some(4242)))
+            .unwrap();
+        let (tx, _rx) = watch::channel(false);
+        lock_unpoisoned(&mgr.in_flight_destroys).insert(SandboxId::new("sbx-in-flight"), tx);
+
+        assert_eq!(mgr.retry_pending_cleanups().await, 1);
+        assert!(!finished.exists());
+        assert!(mgr.journal.load_record(&SandboxId::new("sbx-finished")).unwrap().is_none());
+        // A destroy still in flight and a record with a process are left to their owners.
+        assert!(in_flight.exists());
+        assert!(with_process.exists());
+        assert!(pending_tmp.exists());
+        assert_eq!(mgr.retry_pending_cleanups().await, 0);
+    }
+
+    #[tokio::test]
+    async fn sweeper_destroys_expired_sandboxes_concurrently() {
+        let tmp = TestTempDir::new("mgr-sweep-concurrent");
+        let overlay = Arc::new(MockOverlayStore::default());
+        let vm = Arc::new(MockVmRuntime::new(true));
+        let mgr = LocalRuntimeManager::new(base_config(tmp.path().to_path_buf()), overlay, vm.clone())
+            .unwrap();
+
+        let mut ids = Vec::new();
+        for _ in 0..SWEEP_DESTROY_CONCURRENCY {
+            ids.push(mgr.spawn(valid_spec(Duration::from_millis(50))).await.unwrap().id);
+        }
+        for session in &lock_unpoisoned(&vm.state).sessions {
+            session.shutdown_delay_ms.store(400, Ordering::Release);
+        }
+        tokio::time::sleep(Duration::from_millis(80)).await;
+
+        let started = Instant::now();
+        assert_eq!(mgr.sweep_expired_leases().await, SWEEP_DESTROY_CONCURRENCY);
+        // One at a time this would take 4 x 400 ms.
+        assert!(started.elapsed() < Duration::from_millis(1200), "{:?}", started.elapsed());
+        for id in &ids {
+            assert_eq!(mgr.termination_reason(id), Some(TerminationReason::LeaseExpired));
+        }
     }
 
     #[tokio::test]
@@ -7133,6 +7282,7 @@ mod tests {
                     start_token: 9100 + n,
                     artifacts: Vec::new(),
                     state: Arc::new(MockSessionState {
+                        shutdown_delay_ms: AtomicU64::new(0),
                         alive: AtomicBool::new(true),
                         dropped_count: AtomicU64::new(0),
                         rss_bytes,
