@@ -18,6 +18,8 @@ const DEVICE_WAIT_TIMEOUT: Duration = Duration::from_secs(5);
 const DEVICE_POLL_INTERVAL: Duration = Duration::from_millis(50);
 const SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_secs(3);
 const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(20);
+/// Upper bound on one idle wait for a signal; `SIGCHLD` normally ends it much sooner.
+const IDLE_SIGNAL_WAIT: Duration = Duration::from_secs(1);
 const EXT4_SUPERBLOCK_OFFSET: u64 = 1024;
 const EXT4_SUPERBLOCK_LEN: usize = 1024;
 /// Device slack below this is not worth a full `e2fsck -f` + `resize2fs` pass at boot.
@@ -583,11 +585,63 @@ fn install_signal_handlers() -> io::Result<()> {
     Ok(())
 }
 
-/// Reaps all exited children and reparented orphans with 0% idle CPU until `agent_pid` exits.
+/// Reaps all exited children and reparented orphans with near 0% idle CPU until `agent_pid` exits.
 ///
 /// Forwards `SIGTERM` (then `SIGKILL` after [`SHUTDOWN_GRACE_PERIOD`]) to the agent's process
 /// group when a shutdown signal arrives, and drains any remaining zombies before returning.
+///
+/// `SIGTERM`, `SIGINT` and `SIGCHLD` stay blocked while reaping and are taken with
+/// `sigtimedwait`, so a shutdown signal that arrives between the shutdown check and the wait
+/// stays pending instead of being lost while the wait blocks.
 pub(crate) fn reap_until_agent_exits(agent_pid: libc::pid_t) -> i32 {
+    let (wait_set, saved_mask) = match block_reaper_signals() {
+        Ok(masks) => masks,
+        Err(err) => {
+            eprintln!("[tiny-init] failed to block reaper signals: {err}");
+            return 1;
+        }
+    };
+    let code = reap_with_signals_blocked(agent_pid, &wait_set);
+    // SAFETY: restores the signal mask saved by `block_reaper_signals` on this thread.
+    unsafe { libc::pthread_sigmask(libc::SIG_SETMASK, &saved_mask, std::ptr::null_mut()) };
+    code
+}
+
+/// Blocks the signals the reaper waits for; returns that set and the previous mask.
+fn block_reaper_signals() -> io::Result<(libc::sigset_t, libc::sigset_t)> {
+    // SAFETY: both sets are zero-initialized and then set up by `sigemptyset`/`sigaddset` before
+    // `pthread_sigmask` reads `wait_set` and writes the previous mask into `saved_mask`.
+    unsafe {
+        let mut wait_set: libc::sigset_t = std::mem::zeroed();
+        let mut saved_mask: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&mut wait_set);
+        for sig in [libc::SIGTERM, libc::SIGINT, libc::SIGCHLD] {
+            libc::sigaddset(&mut wait_set, sig);
+        }
+        let rc = libc::pthread_sigmask(libc::SIG_BLOCK, &wait_set, &mut saved_mask);
+        if rc != 0 {
+            return Err(io::Error::from_raw_os_error(rc));
+        }
+        Ok((wait_set, saved_mask))
+    }
+}
+
+/// Waits until `SIGCHLD`, `SIGTERM` or `SIGINT` is pending (or [`IDLE_SIGNAL_WAIT`] passes) and
+/// records a shutdown request. The signals in `wait_set` must be blocked.
+fn wait_for_reaper_signal(wait_set: &libc::sigset_t) {
+    // SAFETY: `timespec` is zero-initialized before its fields are set; `sigtimedwait` reads the
+    // blocked `wait_set` and accepts a null `siginfo_t` pointer.
+    let sig = unsafe {
+        let mut timeout: libc::timespec = std::mem::zeroed();
+        timeout.tv_sec = IDLE_SIGNAL_WAIT.as_secs() as _;
+        libc::sigtimedwait(wait_set, std::ptr::null_mut(), &timeout)
+    };
+    if sig == libc::SIGTERM || sig == libc::SIGINT {
+        SHUTDOWN_REQUESTED.store(true, Ordering::Release);
+    }
+}
+
+fn reap_with_signals_blocked(agent_pid: libc::pid_t, wait_set: &libc::sigset_t) -> i32 {
     let mut shutdown_deadline: Option<Instant> = None;
     let mut sigkill_sent = false;
     let mut agent_exit_code: Option<i32> = None;
@@ -627,13 +681,17 @@ pub(crate) fn reap_until_agent_exits(agent_pid: libc::pid_t) -> i32 {
             thread::sleep(SHUTDOWN_POLL_INTERVAL);
         } else {
             let mut status: libc::c_int = 0;
-            // SAFETY: `waitpid(-1, &mut status, 0)` blocks at 0% CPU until any child exits or
-            // a signal handler registered without `SA_RESTART` interrupts it with `EINTR`.
-            let pid = unsafe { libc::waitpid(-1, &mut status, 0) };
+            // SAFETY: `waitpid(-1, &mut status, WNOHANG)` reaps any exited child without blocking.
+            let pid = unsafe { libc::waitpid(-1, &mut status, libc::WNOHANG) };
             if pid > 0 {
                 if pid == agent_pid {
                     agent_exit_code = Some(wait_status_to_exit_code(status));
                 }
+                continue;
+            }
+            if pid == 0 {
+                // Children are running: sleep until one exits or a shutdown signal is pending.
+                wait_for_reaper_signal(wait_set);
                 continue;
             }
             let err = io::Error::last_os_error();
@@ -1075,5 +1133,52 @@ mod tests {
         }
 
         assert_forked_child_exits_zero(pid, "ensure_standard_fds_open test");
+    }
+
+    #[test]
+    fn reaper_honors_a_shutdown_signal_already_pending_when_it_waits() {
+        // Run in a forked subprocess so the blocked mask and raised signal stay out of the runner.
+        // SAFETY: the children use only raw libc calls, the reaper and `_exit`.
+        let tester = unsafe { libc::fork() };
+        assert!(tester >= 0, "fork tester failed");
+        if tester == 0 {
+            let agent = unsafe { libc::fork() };
+            if agent < 0 {
+                unsafe { libc::_exit(10) };
+            }
+            if agent == 0 {
+                unsafe { libc::setpgid(0, 0) };
+                sleep_ms_async_signal_safe(20_000);
+                unsafe { libc::_exit(0) };
+            }
+
+            if install_signal_handlers().is_err() {
+                unsafe { libc::_exit(11) };
+            }
+            // A SIGTERM that is pending (not yet handled) when the reaper starts waiting: the old
+            // blocking `waitpid` slept through it until the agent exited on its own.
+            unsafe {
+                let mut set: libc::sigset_t = std::mem::zeroed();
+                libc::sigemptyset(&mut set);
+                libc::sigaddset(&mut set, libc::SIGTERM);
+                libc::pthread_sigmask(libc::SIG_BLOCK, &set, std::ptr::null_mut());
+                libc::raise(libc::SIGTERM);
+            }
+            if SHUTDOWN_REQUESTED.load(Ordering::Acquire) {
+                unsafe { libc::_exit(12) };
+            }
+
+            let started = Instant::now();
+            let code = reap_until_agent_exits(agent);
+            if started.elapsed() > Duration::from_secs(10) {
+                unsafe { libc::_exit(13) };
+            }
+            if code != 128 + libc::SIGTERM {
+                unsafe { libc::_exit(14) };
+            }
+            unsafe { libc::_exit(0) };
+        }
+
+        assert_forked_child_exits_zero(tester, "pending shutdown signal test");
     }
 }
