@@ -21,6 +21,21 @@ const STREAM_READ_CHUNK_BYTES: usize = 64 * 1024;
 const MAX_CONTAINER_TARGET_BYTES: usize = 128;
 #[cfg(not(unix))]
 const NON_UNIX_WAIT_POLL_INTERVAL: Duration = Duration::from_millis(10);
+/// How long the supervisor waits for the leader and both output pipes after its first kill
+/// before it stops reading pipes that a process outside the tracked tree still holds open.
+const POST_KILL_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
+/// How often the kill is repeated while waiting for the killed tree to drain.
+const POST_KILL_REKILL_INTERVAL: Duration = Duration::from_millis(250);
+
+/// An exec output pipe. On Unix it exposes its descriptor so reads can be abandoned.
+#[cfg(unix)]
+trait OutputPipe: Read + std::os::fd::AsRawFd {}
+#[cfg(unix)]
+impl<T: Read + std::os::fd::AsRawFd> OutputPipe for T {}
+#[cfg(not(unix))]
+trait OutputPipe: Read {}
+#[cfg(not(unix))]
+impl<T: Read> OutputPipe for T {}
 
 pub(crate) struct ExecSpec {
     #[cfg_attr(not(unix), allow(dead_code))]
@@ -172,6 +187,13 @@ fn take_kill_target_locked(state: &mut ExecState) -> Option<KillTarget> {
     if state.killed_by_supervisor {
         return None;
     }
+    let target = kill_target_locked(state)?;
+    state.killed_by_supervisor = true;
+    Some(target)
+}
+
+/// The kill target while the execution is still active, ignoring whether it was already killed.
+fn kill_target_locked(state: &ExecState) -> Option<KillTarget> {
     let still_active = !state.child_exited || !state.stdout_done || !state.stderr_done;
     if !still_active {
         return None;
@@ -180,14 +202,11 @@ fn take_kill_target_locked(state: &mut ExecState) -> Option<KillTarget> {
     {
         let pgid = state.pgid?;
         let scope = state.exec_scope.as_ref()?.clone();
-        state.killed_by_supervisor = true;
         Some((pgid, scope))
     }
     #[cfg(not(unix))]
     {
-        let handle = state.child_handle.as_ref()?.clone();
-        state.killed_by_supervisor = true;
-        Some(handle)
+        state.child_handle.clone()
     }
 }
 
@@ -592,6 +611,7 @@ fn supervise_spawned_unix(
 ) -> Result<(), sandbox_protocol::ProtocolError> {
     let control = &handle.control;
     let stdin_stop = &AtomicBool::new(false);
+    let output_stop = &AtomicBool::new(false);
     thread::scope(|s| {
         let stdin_join =
             s.spawn(move || pump_stdin(child_stdin, stdin_rx, outbound, stream_id, stdin_stop));
@@ -603,6 +623,7 @@ fn supervise_spawned_unix(
                 outbound,
                 stream_id,
                 control,
+                output_stop,
             );
         });
         let stderr_join = s.spawn(move || {
@@ -613,6 +634,7 @@ fn supervise_spawned_unix(
                 outbound,
                 stream_id,
                 control,
+                output_stop,
             );
         });
         let wait_join = s.spawn(move || {
@@ -623,7 +645,7 @@ fn supervise_spawned_unix(
             control.mark_child_exited(code);
         });
 
-        wait_deadline_and_completion(control, deadline_at, outbound, stream_id);
+        wait_deadline_and_completion(control, deadline_at, outbound, stream_id, output_stop);
 
         let _ = stdout_join.join();
         let _ = stderr_join.join();
@@ -655,6 +677,7 @@ fn supervise_spawned_non_unix(
 ) -> Result<(), sandbox_protocol::ProtocolError> {
     let control = &handle.control;
     let stdin_stop = &AtomicBool::new(false);
+    let output_stop = &AtomicBool::new(false);
     thread::scope(|s| {
         let stdin_join =
             s.spawn(move || pump_stdin(child_stdin, stdin_rx, outbound, stream_id, stdin_stop));
@@ -666,6 +689,7 @@ fn supervise_spawned_non_unix(
                 outbound,
                 stream_id,
                 control,
+                output_stop,
             );
         });
         let stderr_join = s.spawn(move || {
@@ -676,6 +700,7 @@ fn supervise_spawned_non_unix(
                 outbound,
                 stream_id,
                 control,
+                output_stop,
             );
         });
         let wait_join = s.spawn(move || {
@@ -705,7 +730,7 @@ fn supervise_spawned_non_unix(
             }
         });
 
-        wait_deadline_and_completion(control, deadline_at, outbound, stream_id);
+        wait_deadline_and_completion(control, deadline_at, outbound, stream_id, output_stop);
 
         let _ = stdout_join.join();
         let _ = stderr_join.join();
@@ -724,14 +749,19 @@ fn wait_deadline_and_completion(
     deadline_at: Option<Instant>,
     outbound: &OutboundQueue,
     stream_id: StreamId,
+    output_stop: &AtomicBool,
 ) {
     let mut state = control.state.lock().unwrap_or_else(|e| e.into_inner());
     loop {
         if state.child_exited && state.stdout_done && state.stderr_done {
-            break;
+            return;
         }
         if state.stdout_truncated || state.stderr_truncated || state.cancelled {
             outbound.abort_stream(stream_id);
+        }
+        if state.killed_by_supervisor {
+            // Cancel or output truncation already killed the tree.
+            break;
         }
         if let Some(deadline) = deadline_at {
             let now = Instant::now();
@@ -746,10 +776,6 @@ fn wait_deadline_and_completion(
                     execute_kill(t);
                 }
                 state = control.state.lock().unwrap_or_else(|e| e.into_inner());
-                // After killing, wait until child exit and both output pipes finish closing.
-                while !(state.child_exited && state.stdout_done && state.stderr_done) {
-                    state = control.cv.wait(state).unwrap_or_else(|e| e.into_inner());
-                }
                 break;
             }
             let (next_state, _) = control
@@ -759,6 +785,44 @@ fn wait_deadline_and_completion(
             state = next_state;
         } else {
             state = control.cv.wait(state).unwrap_or_else(|e| e.into_inner());
+        }
+    }
+    drop(state);
+    wait_after_kill(control, stream_id, output_stop, POST_KILL_DRAIN_TIMEOUT);
+}
+
+/// After a kill, waits a bounded time for the leader and both pipes, repeating the kill to catch
+/// processes forked meanwhile. A pipe still open after `drain_timeout` is held by a process
+/// outside the tracked tree, so the readers are told to stop instead of hanging the exec and
+/// its session.
+fn wait_after_kill(
+    control: &ExecControl,
+    stream_id: StreamId,
+    output_stop: &AtomicBool,
+    drain_timeout: Duration,
+) {
+    let give_up_at = Instant::now() + drain_timeout;
+    let mut state = control.state.lock().unwrap_or_else(|e| e.into_inner());
+    while !(state.child_exited && state.stdout_done && state.stderr_done) {
+        let now = Instant::now();
+        if now >= give_up_at {
+            eprintln!(
+                "[sandbox-agent] exec stream {stream_id}: output still open {drain_timeout:?} after kill; abandoning pipes"
+            );
+            output_stop.store(true, Ordering::Release);
+            return;
+        }
+        let (next_state, wait) = control
+            .cv
+            .wait_timeout(state, POST_KILL_REKILL_INTERVAL.min(give_up_at - now))
+            .unwrap_or_else(|e| e.into_inner());
+        state = next_state;
+        if wait.timed_out() {
+            if let Some(target) = kill_target_locked(&state) {
+                drop(state);
+                execute_kill(target);
+                state = control.state.lock().unwrap_or_else(|e| e.into_inner());
+            }
         }
     }
 }
@@ -865,22 +929,23 @@ fn write_stdin_chunk(
     stdin.write_all(data).is_ok() && stdin.flush().is_ok()
 }
 
-fn pump_output<R: Read>(
+fn pump_output<R: OutputPipe>(
     pipe: Option<R>,
     channel: StreamChannel,
     budget_bytes: u64,
     outbound: &OutboundQueue,
     stream_id: StreamId,
     control: &ExecControl,
+    stop: &AtomicBool,
 ) {
     if let Some(mut reader) = pipe {
         let mut buf = vec![0u8; STREAM_READ_CHUNK_BYTES];
         let mut sent: u64 = 0;
 
         loop {
-            let n = match reader.read(&mut buf) {
-                Ok(0) => break,
-                Ok(n) => n,
+            let n = match read_output_chunk(&mut reader, &mut buf, stop) {
+                Ok(None | Some(0)) => break,
+                Ok(Some(n)) => n,
                 Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
                 Err(_) => break,
             };
@@ -907,6 +972,25 @@ fn pump_output<R: Read>(
 
     let _ = outbound.send_stream_eof(stream_id, channel);
     control.mark_pipe_done(channel);
+}
+
+#[cfg(unix)]
+fn read_output_chunk<R: OutputPipe>(
+    reader: &mut R,
+    buf: &mut [u8],
+    stop: &AtomicBool,
+) -> io::Result<Option<usize>> {
+    supervisor_unix::read_until_stopped(reader, buf, stop)
+}
+
+// Non-Unix builds exist only for host-side tests; a blocked read there is not abandoned.
+#[cfg(not(unix))]
+fn read_output_chunk<R: OutputPipe>(
+    reader: &mut R,
+    buf: &mut [u8],
+    _stop: &AtomicBool,
+) -> io::Result<Option<usize>> {
+    reader.read(buf).map(Some)
 }
 
 /// Resolves numeric `uid[:gid]` or `/etc/passwd` + `/etc/group` entries into `(uid, gid)`.
@@ -1371,5 +1455,41 @@ mod tests {
         assert!(!tracked.contains_key(&150));
         assert_eq!(tracked.get(&201), Some(&1005));
         assert_eq!(tracked.get(&202), Some(&1010));
+    }
+
+    #[test]
+    fn wait_after_kill_stops_readers_when_pipes_stay_open_after_kill() {
+        let control = ExecControl::new();
+        {
+            let mut state = control.state.lock().unwrap();
+            state.killed_by_supervisor = true;
+            state.child_exited = true;
+            state.stderr_done = true;
+            // stdout stays open, as when an escaped process still holds the pipe.
+        }
+        let output_stop = AtomicBool::new(false);
+        let started = Instant::now();
+        wait_after_kill(&control, StreamId(1), &output_stop, Duration::from_millis(300));
+        assert!(output_stop.load(Ordering::Acquire), "readers must be told to stop");
+        assert!(started.elapsed() < Duration::from_secs(3), "wait must be bounded");
+    }
+
+    #[test]
+    fn wait_after_kill_returns_without_stopping_readers_once_pipes_close() {
+        let control = Arc::new(ExecControl::new());
+        control.state.lock().unwrap().killed_by_supervisor = true;
+        let closer = {
+            let control = Arc::clone(&control);
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(50));
+                control.mark_child_exited(Some(0));
+                control.mark_pipe_done(StreamChannel::Stdout);
+                control.mark_pipe_done(StreamChannel::Stderr);
+            })
+        };
+        let output_stop = AtomicBool::new(false);
+        wait_after_kill(&control, StreamId(1), &output_stop, Duration::from_secs(10));
+        closer.join().unwrap();
+        assert!(!output_stop.load(Ordering::Acquire));
     }
 }

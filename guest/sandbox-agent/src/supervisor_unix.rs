@@ -299,8 +299,43 @@ fn is_pid_in_container_cgroup(pid: i32) -> bool {
     cg.contains("libpod-") || cg.contains("machine.slice") || cg.contains("/container")
 }
 
-/// How long a stalled stdin write sleeps between checks of its stop flag.
-const STDIN_STOP_POLL_MS: libc::c_int = 50;
+/// How long a stalled stdin write or an idle output read sleeps between checks of its stop flag.
+const PIPE_STOP_POLL_MS: libc::c_int = 50;
+
+/// Reads one chunk from an exec output pipe, abandoning the read once `stop` is set so a pipe
+/// held open by a process that escaped the kill (left the cgroup, then `setsid` + double fork)
+/// cannot block exec teardown. Returns `Ok(None)` when the read was abandoned.
+#[allow(unsafe_code)]
+pub(crate) fn read_until_stopped<R: io::Read + AsRawFd>(
+    reader: &mut R,
+    buf: &mut [u8],
+    stop: &AtomicBool,
+) -> io::Result<Option<usize>> {
+    let fd = reader.as_raw_fd();
+    loop {
+        if stop.load(AtomicOrdering::Acquire) {
+            return Ok(None);
+        }
+        let mut pfd = libc::pollfd {
+            fd,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: polls the single descriptor owned by `reader` for readability.
+        let rc = unsafe { libc::poll(&mut pfd, 1, PIPE_STOP_POLL_MS) };
+        if rc < 0 {
+            let err = io::Error::last_os_error();
+            if err.kind() == io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(err);
+        }
+        if rc > 0 {
+            // Readable, hung up or errored: this `read` returns data, EOF or the error at once.
+            return reader.read(buf).map(Some);
+        }
+    }
+}
 
 /// Writes all of `data` to an exec's stdin pipe in non-blocking mode, abandoning the write once
 /// `stop` is set so a pipe nobody drains (for example a background process that inherited stdin
@@ -336,7 +371,7 @@ pub(crate) fn write_stdin_until_stopped(
                     revents: 0,
                 };
                 // SAFETY: polls the single descriptor owned by `stdin` for writability.
-                unsafe { libc::poll(&mut pfd, 1, STDIN_STOP_POLL_MS) };
+                unsafe { libc::poll(&mut pfd, 1, PIPE_STOP_POLL_MS) };
             }
             Err(_) => return false,
         }
@@ -501,16 +536,29 @@ fn has_verified_group_survivors(pgid: u32, min_starttime: u64) -> bool {
     if pgid_i32 <= 1 {
         return false;
     }
-    if let Some(leader) = read_proc_stat_entry(pgid_i32) {
-        if leader.state != 'Z' && (min_starttime == 0 || leader.starttime >= min_starttime) {
-            return true;
-        }
+    let leader = read_proc_stat_entry(pgid_i32);
+    if leader_pid_reused(leader.as_ref(), min_starttime) {
+        return false;
+    }
+    if leader.is_some_and(|l| l.state != 'Z') {
+        return true;
     }
     snapshot_proc_table().into_iter().any(|e| {
         e.state != 'Z'
             && (e.pgrp == pgid_i32 || e.session == pgid_i32)
             && e.starttime >= min_starttime
     })
+}
+
+/// True when the process now holding the leader's pid is not the leader recorded at spawn.
+///
+/// `leader_starttime` is the leader's exact `/proc/<pid>/stat` starttime (0 when it could not be
+/// read). Linux never reuses a pid while it is still some live process's process group or
+/// session id, so once the pid is reused every process with `pgrp`/`session` equal to it belongs
+/// to the newcomer, not to this execution.
+#[cfg(any(target_os = "linux", test))]
+fn leader_pid_reused(current: Option<&ProcStatEntry>, leader_starttime: u64) -> bool {
+    leader_starttime != 0 && current.is_some_and(|e| e.starttime != leader_starttime)
 }
 
 #[cfg(target_os = "linux")]
@@ -548,7 +596,11 @@ fn refresh_tracked_closure(
     }
 
     if let Ok(root_pid) = i32::try_from(pgid) {
-        if root_pid > 1 && root_pid != self_pid {
+        let current_leader = table.iter().find(|e| e.pid == root_pid);
+        // shortcut: if the leader and every original group member are gone and a newcomer took the
+        // pid, made itself a group leader and exited, its group still matches here; only the
+        // cgroup scope tells them apart. Upgrade trigger: a guest exec without a cgroup scope.
+        if root_pid > 1 && root_pid != self_pid && !leader_pid_reused(current_leader, min_starttime) {
             for entry in &table {
                 if entry.pid != self_pid
                     && entry.starttime >= min_starttime
@@ -1048,5 +1100,46 @@ mod tests {
             |pid| pid != outside_cgroup.pid,
         );
         assert_eq!(found, vec![(4205, 550), (4206, 551)]);
+    }
+
+    #[test]
+    fn read_until_stopped_abandons_a_pipe_whose_writer_stays_open() {
+        let (mut reader, mut writer) = io::pipe().expect("create pipe");
+        let stop = AtomicBool::new(false);
+        let mut buf = [0u8; 16];
+
+        std::io::Write::write_all(&mut writer, b"hi").unwrap();
+        assert_eq!(read_until_stopped(&mut reader, &mut buf, &stop).unwrap(), Some(2));
+
+        // The writer stays open and silent: only the stop flag can end this read.
+        let started = std::time::Instant::now();
+        thread::scope(|s| {
+            s.spawn(|| {
+                thread::sleep(Duration::from_millis(100));
+                stop.store(true, AtomicOrdering::Release);
+            });
+            assert_eq!(read_until_stopped(&mut reader, &mut buf, &stop).unwrap(), None);
+        });
+        assert!(started.elapsed() < Duration::from_secs(2));
+
+        stop.store(false, AtomicOrdering::Release);
+        drop(writer);
+        assert_eq!(read_until_stopped(&mut reader, &mut buf, &stop).unwrap(), Some(0));
+    }
+
+    #[test]
+    fn leader_pid_reused_only_when_a_different_process_holds_the_pid() {
+        let entry = |starttime| ProcStatEntry {
+            pid: 4242,
+            state: 'S',
+            ppid: 1,
+            pgrp: 4242,
+            session: 4242,
+            starttime,
+        };
+        assert!(!leader_pid_reused(Some(&entry(100)), 100), "same leader");
+        assert!(leader_pid_reused(Some(&entry(250)), 100), "newer process took the pid");
+        assert!(!leader_pid_reused(None, 100), "leader already reaped, pid free");
+        assert!(!leader_pid_reused(Some(&entry(250)), 0), "leader starttime unknown");
     }
 }
