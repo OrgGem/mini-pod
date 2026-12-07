@@ -6,6 +6,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use sandbox_client::console::format_network_short;
 use sandbox_client::{ClientOutputKind, ControlEndpoint, SandboxClient};
 use sandbox_core::{
     normalize_egress_domain, AccelerationPolicy, DestroyStatus, EgressRule, EnforcementLevel,
@@ -1777,15 +1778,6 @@ fn print_json(val: &Value) {
         "{}",
         serde_json::to_string_pretty(val).unwrap_or_else(|_| val.to_string())
     );
-}
-
-pub(crate) fn format_network_short(network: &NetworkPolicy) -> String {
-    match network {
-        NetworkPolicy::Isolated => "isolated".to_owned(),
-        NetworkPolicy::InternetOnly => "internet".to_owned(),
-        NetworkPolicy::DomainAllowList { rules } => format!("allowlist({})", rules.len()),
-        NetworkPolicy::Unrestricted => "unrestricted".to_owned(),
-    }
 }
 
 fn enforcement_str(level: EnforcementLevel) -> &'static str {

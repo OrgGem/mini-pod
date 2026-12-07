@@ -1,6 +1,6 @@
 //! Interactive terminal UI (`sandbox-cli tui`) for sandbox VM and guest Podman container management.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::io::{self, IsTerminal};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,17 +19,17 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Cell, Clear, Paragraph, Row, Table, TableState, Wrap};
 use ratatui::{Frame, Terminal};
+use sandbox_client::console::{
+    build_exec_req, format_network_short, parse_podman_ps_tsv, podman_ps_argv,
+    sanitize_terminal_text, ContainerRow, SpawnPreset,
+};
 use sandbox_client::{ControlEndpoint, DaemonStatusInfo, SandboxClient, SandboxSummaryInfo};
 use sandbox_core::safe_tar::{apply_open_no_follow, is_symlink_or_reparse};
-use sandbox_core::{
-    AccelerationPolicy, ExecRequest, ExecTarget, IsolationMode, NetworkPolicy, ResourceBudget,
-    SandboxError, SandboxId, SandboxSpec,
-};
+use sandbox_core::{ExecTarget, SandboxError, SandboxId};
 use serde_json::{json, Map, Value};
 use tokio::io::AsyncReadExt;
 use tokio::sync::mpsc;
 
-use crate::cli::format_network_short;
 use crate::compose::{
     compose_up_in_sandbox, docker_http_error, docker_json_request, extract_inspected_host_ports,
     format_container_list_ports, insert_port_bindings_json, load_compose_spec_from_path,
@@ -41,7 +41,6 @@ use crate::image_build::{build_image_in_sandbox, validate_image_tag, ImageBuildS
 // shortcut: cap TUI output buffer at 500 lines, add disk transcript export if full history is needed
 const MAX_OUTPUT_LINES: usize = 500;
 const DEFAULT_RENEW_SECS: u64 = 300;
-const EXEC_BUDGET_BYTES: u64 = 1024 * 1024;
 const IMAGE_STREAM_CHUNK_BYTES: usize = 64 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,99 +65,6 @@ impl FocusPane {
             Self::Containers => Self::Sandboxes,
             Self::Output => Self::Containers,
         }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SpawnPreset {
-    WarmIsolated,
-    ContainerIsolated,
-    ContainerInternet,
-}
-
-impl SpawnPreset {
-    pub const ALL: [Self; 3] = [
-        Self::WarmIsolated,
-        Self::ContainerIsolated,
-        Self::ContainerInternet,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::WarmIsolated => {
-                "[1] Warm-Pool Isolated  (1 vCPU, 256 MiB RAM, 512 MiB disk, 300s TTL)"
-            }
-            Self::ContainerIsolated => {
-                "[2] Container Isolated  (2 vCPU, 768 MiB RAM, 1024 MiB disk, air-gapped)"
-            }
-            Self::ContainerInternet => {
-                "[3] Container Internet  (2 vCPU, 768 MiB RAM, 1024 MiB disk, HostEgressProxy)"
-            }
-        }
-    }
-
-    pub fn to_spec(self) -> SandboxSpec {
-        match self {
-            Self::WarmIsolated => SandboxSpec {
-                isolation: IsolationMode::VmRequired,
-                acceleration: AccelerationPolicy::Preferred,
-                network: NetworkPolicy::Isolated,
-                budget: ResourceBudget {
-                    guest_vcpus: 1,
-                    host_cpu_quota_Millicores: None,
-                    guest_ram_mb: 256,
-                    host_rss_budget_mb: Some(512),
-                    virtual_disk_mb: 512,
-                    host_storage_budget_mb: 1024,
-                },
-                lease_ttl: Duration::from_secs(300),
-            },
-            Self::ContainerIsolated => SandboxSpec {
-                isolation: IsolationMode::VmRequired,
-                acceleration: AccelerationPolicy::Preferred,
-                network: NetworkPolicy::Isolated,
-                budget: ResourceBudget {
-                    guest_vcpus: 2,
-                    host_cpu_quota_Millicores: None,
-                    guest_ram_mb: 768,
-                    host_rss_budget_mb: Some(1024),
-                    virtual_disk_mb: 1024,
-                    host_storage_budget_mb: 2048,
-                },
-                lease_ttl: Duration::from_secs(600),
-            },
-            Self::ContainerInternet => SandboxSpec {
-                isolation: IsolationMode::VmRequired,
-                acceleration: AccelerationPolicy::Preferred,
-                network: NetworkPolicy::InternetOnly,
-                budget: ResourceBudget {
-                    guest_vcpus: 2,
-                    host_cpu_quota_Millicores: None,
-                    guest_ram_mb: 768,
-                    host_rss_budget_mb: Some(1024),
-                    virtual_disk_mb: 1024,
-                    host_storage_budget_mb: 2048,
-                },
-                lease_ttl: Duration::from_secs(600),
-            },
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ContainerRow {
-    pub id: String,
-    pub name: String,
-    pub image: String,
-    pub state: String,
-    pub status: String,
-    pub ports: String,
-}
-
-impl ContainerRow {
-    pub fn is_running(&self) -> bool {
-        self.state.eq_ignore_ascii_case("running")
-            || self.status.to_ascii_lowercase().starts_with("up")
     }
 }
 
@@ -1227,89 +1133,6 @@ impl TuiApp {
             }
         }
     }
-}
-
-/// Parses tab-separated output from `podman ps -a --noheading --format "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.State}}\t{{.Status}}\t{{.Ports}}"`.
-pub fn parse_podman_ps_tsv(raw: &str) -> Vec<ContainerRow> {
-    let mut rows = Vec::new();
-    for line in raw.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        let mut parts = trimmed.splitn(6, '\t');
-        let id = parts.next().unwrap_or("").trim().to_owned();
-        if id.is_empty() {
-            continue;
-        }
-        let name_raw = parts.next().unwrap_or("").trim();
-        let name = if name_raw.is_empty() {
-            id.clone()
-        } else {
-            name_raw.to_owned()
-        };
-        let image = parts.next().unwrap_or("-").trim().to_owned();
-        let state = parts.next().unwrap_or("unknown").trim().to_owned();
-        let status = parts.next().unwrap_or("").trim().to_owned();
-        let ports_raw = parts.next().unwrap_or("").trim();
-        let ports = if ports_raw.is_empty() {
-            "-".to_owned()
-        } else {
-            ports_raw.to_owned()
-        };
-        rows.push(ContainerRow {
-            id: sanitize_terminal_text(&id),
-            name: sanitize_terminal_text(&name),
-            image: sanitize_terminal_text(&image),
-            state: sanitize_terminal_text(&state),
-            status: sanitize_terminal_text(&status),
-            ports: sanitize_terminal_text(&ports),
-        });
-    }
-    rows
-}
-
-/// Strips ANSI CSI/OSC/DCS/SOS/PM/APC escape sequences and raw C0/C1 control characters from untrusted text.
-pub fn sanitize_terminal_text(input: &str) -> String {
-    let mut out = String::with_capacity(input.len());
-    let mut chars = input.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '\x1b' {
-            match chars.peek().copied() {
-                Some('[') => {
-                    let _ = chars.next();
-                    for c in chars.by_ref() {
-                        if ('@'..='~').contains(&c) {
-                            break;
-                        }
-                    }
-                }
-                Some(']' | 'P' | 'X' | '^' | '_') => {
-                    let _ = chars.next();
-                    while let Some(c) = chars.next() {
-                        if c == '\x07' {
-                            break;
-                        }
-                        if c == '\x1b' && chars.peek() == Some(&'\\') {
-                            let _ = chars.next();
-                            break;
-                        }
-                    }
-                }
-                Some(_) => {
-                    let _ = chars.next();
-                }
-                None => {}
-            }
-            continue;
-        }
-        if ch == '\t' {
-            out.push_str("    ");
-        } else if ch == '\n' || (!matches!(ch, '\u{0080}'..='\u{009f}') && !ch.is_control()) {
-            out.push(ch);
-        }
-    }
-    out
 }
 
 /// Renders the complete TUI frame (used both by the live Crossterm loop and headless `TestBackend` tests).
@@ -2635,19 +2458,6 @@ fn dispatch_tui_command(
     }
 }
 
-fn build_exec_req(target: ExecTarget, argv: Vec<String>, deadline_secs: u64) -> ExecRequest {
-    ExecRequest {
-        target,
-        argv,
-        env: BTreeMap::new(),
-        cwd: None,
-        user: None,
-        deadline: Duration::from_secs(deadline_secs),
-        stdout_budget_bytes: EXEC_BUDGET_BYTES,
-        stderr_budget_bytes: EXEC_BUDGET_BYTES,
-    }
-}
-
 async fn query_podman_containers(
     client: &SandboxClient,
     sandbox_id: &SandboxId,
@@ -2672,18 +2482,7 @@ async fn query_podman_containers(
         }
     }
 
-    let req = build_exec_req(
-        ExecTarget::Guest,
-        vec![
-            "/usr/bin/podman".to_owned(),
-            "ps".to_owned(),
-            "-a".to_owned(),
-            "--noheading".to_owned(),
-            "--format".to_owned(),
-            "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.State}}\t{{.Status}}\t{{.Ports}}".to_owned(),
-        ],
-        20,
-    );
+    let req = build_exec_req(ExecTarget::Guest, podman_ps_argv(), 20);
     let out = client
         .exec_collect(sandbox_id, req)
         .await
@@ -3079,6 +2878,7 @@ fn send_exec_outcome(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sandbox_core::NetworkPolicy;
     use crossterm::event::KeyEventState;
     use ratatui::backend::TestBackend;
 
@@ -3114,23 +2914,6 @@ mod tests {
             docker_endpoint: None,
             allow_reaper_socket: false,
         }
-    }
-
-    #[test]
-    fn parses_podman_ps_tsv_and_detects_running_state() {
-        let raw = "\
-a1b2c3d4e5f6\tweb-api\tdocker.io/library/nginx:alpine\trunning\tUp 12 seconds\t0.0.0.0:8080->80/tcp
-f6e5d4c3b2a1\tjob-1\talpine:3.20\texited\tExited (0) 3 minutes ago\t
-";
-        let rows = parse_podman_ps_tsv(raw);
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0].name, "web-api");
-        assert!(rows[0].is_running());
-        assert_eq!(rows[0].ports, "0.0.0.0:8080->80/tcp");
-
-        assert_eq!(rows[1].name, "job-1");
-        assert!(!rows[1].is_running());
-        assert_eq!(rows[1].ports, "-");
     }
 
     #[test]
@@ -3308,8 +3091,5 @@ f6e5d4c3b2a1\tjob-1\talpine:3.20\texited\tExited (0) 3 minutes ago\t
                 "expected '{forbidden}' to be rejected"
             );
         }
-
-        let dirty = "ok\x1b[31mred\x1b[0m\x1b]52;c;cHdu\x07\x1bP1$q\x1b\\\x1b^pm\x07\u{0085}\u{009b}\x08\txin chào";
-        assert_eq!(sanitize_terminal_text(dirty), "okred    xin chào");
     }
 }
