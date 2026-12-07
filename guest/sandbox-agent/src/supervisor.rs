@@ -130,17 +130,12 @@ impl ExecControl {
         }
     }
 
+    /// Marks the execution cancelled. The kill runs on the exec's supervisor thread, never on
+    /// the caller (the session reader), because draining the killed tree can take seconds.
     fn trigger_cancel(&self) {
-        let kill_target = {
-            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            state.cancelled = true;
-            let target = take_kill_target_locked(&mut state);
-            self.cv.notify_all();
-            target
-        };
-        if let Some(target) = kill_target {
-            execute_kill(target);
-        }
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.cancelled = true;
+        self.cv.notify_all();
     }
 
     fn mark_truncated(&self, channel: StreamChannel) {
@@ -759,8 +754,17 @@ fn wait_deadline_and_completion(
         if state.stdout_truncated || state.stderr_truncated || state.cancelled {
             outbound.abort_stream(stream_id);
         }
+        if state.cancelled && !state.killed_by_supervisor {
+            let target = take_kill_target_locked(&mut state);
+            drop(state);
+            if let Some(t) = target {
+                execute_kill(t);
+            }
+            state = control.state.lock().unwrap_or_else(|e| e.into_inner());
+            break;
+        }
         if state.killed_by_supervisor {
-            // Cancel or output truncation already killed the tree.
+            // Output truncation, or a cancel that arrived during spawn, already killed the tree.
             break;
         }
         if let Some(deadline) = deadline_at {
@@ -1491,5 +1495,48 @@ mod tests {
         wait_after_kill(&control, StreamId(1), &output_stop, Duration::from_secs(10));
         closer.join().unwrap();
         assert!(!output_stop.load(Ordering::Acquire));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cancel_returns_at_once_and_the_supervisor_thread_kills_the_tree() {
+        let mut cmd = Command::new("/bin/sleep");
+        cmd.arg("30").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        supervisor_unix::configure_process_group(&mut cmd);
+        let mut child = cmd.spawn().expect("spawn sleep");
+        let pgid = child.id();
+        let scope = Arc::new(supervisor_unix::ExecScope::prepare(StreamId(77), false, None).unwrap());
+        scope.record_leader(pgid);
+
+        let control = ExecControl::new();
+        {
+            let mut state = control.state.lock().unwrap();
+            state.pgid = Some(pgid);
+            state.exec_scope = Some(Arc::clone(&scope));
+            state.stdout_done = true;
+            state.stderr_done = true;
+        }
+
+        control.trigger_cancel();
+        {
+            let state = control.state.lock().unwrap();
+            assert!(state.cancelled);
+            assert!(!state.killed_by_supervisor, "cancel must not kill on the caller's thread");
+        }
+        assert!(child.try_wait().unwrap().is_none(), "child still running after cancel returned");
+
+        let outbound = OutboundQueue::new();
+        let output_stop = AtomicBool::new(false);
+        let started = Instant::now();
+        thread::scope(|s| {
+            s.spawn(|| {
+                let code = child.wait().ok().and_then(|status| status.code());
+                control.mark_child_exited(code);
+            });
+            wait_deadline_and_completion(&control, None, &outbound, StreamId(77), &output_stop);
+        });
+        assert!(control.state.lock().unwrap().killed_by_supervisor);
+        assert!(started.elapsed() < Duration::from_secs(5));
+        scope.cleanup_after_reap(pgid);
     }
 }
