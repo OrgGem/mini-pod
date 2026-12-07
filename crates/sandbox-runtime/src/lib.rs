@@ -34,7 +34,7 @@ pub use journal::{
 };
 pub use manager::{
     validate_guest_path, ActiveSandboxSummary, LocalRuntimeManager, ReconciliationReport,
-    RuntimeManagerConfig,
+    RuntimeManagerConfig, TerminationReason,
 };
 pub use ports::{
     BundleReadGuard, DiskOverlayPort, PreBootJournalHook, PreparedOverlay, SandboxTunnelPort,

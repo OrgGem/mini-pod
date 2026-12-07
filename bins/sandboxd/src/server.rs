@@ -129,7 +129,7 @@ impl DaemonState {
         >::new()));
         let listener_map = Arc::clone(&docker_compat);
         let lock_map = Arc::clone(&docker_compat_locks);
-        runtime.register_destroy_listener(move |sandbox_id| {
+        runtime.register_destroy_listener(move |sandbox_id, _reason| {
             let removed = listener_map
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())

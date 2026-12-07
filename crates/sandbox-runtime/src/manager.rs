@@ -197,6 +197,58 @@ fn spawn_egress_acceptor(
     }
 }
 
+/// Why the runtime ended a sandbox. Kept for recently ended sandboxes so a later call that
+/// finds the sandbox gone can say why, instead of a bare "does not exist".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TerminationReason {
+    /// A caller asked for it (`destroy`, daemon shutdown, a disconnected unkeyed spawn).
+    Destroyed,
+    /// The lease TTL elapsed without renewal.
+    LeaseExpired,
+    /// The VM process exited on its own (crash, guest power-off).
+    VmExited,
+    /// Live host RSS went over the sandbox's host RSS budget.
+    HostRssBudgetExceeded,
+    /// Host storage (overlay, journal) went over the sandbox's host storage budget.
+    HostStorageBudgetExceeded,
+}
+
+impl std::fmt::Display for TerminationReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Destroyed => "destroyed on request",
+            Self::LeaseExpired => "lease expired",
+            Self::VmExited => "VM process exited",
+            Self::HostRssBudgetExceeded => "host RSS budget exceeded",
+            Self::HostStorageBudgetExceeded => "host storage budget exceeded",
+        })
+    }
+}
+
+/// Most recently ended sandboxes whose [`TerminationReason`] is remembered.
+// shortcut: in-memory, last 1024 terminations, lost on daemon restart; upgrade trigger: callers
+// need the reason across restarts (persist it in the journal tombstone).
+const MAX_REMEMBERED_TERMINATIONS: usize = 1024;
+
+#[derive(Default)]
+struct TerminationLog {
+    reasons: HashMap<SandboxId, TerminationReason>,
+    order: std::collections::VecDeque<SandboxId>,
+}
+
+impl TerminationLog {
+    fn record(&mut self, id: &SandboxId, reason: TerminationReason) {
+        if self.reasons.insert(id.clone(), reason).is_none() {
+            self.order.push_back(id.clone());
+            while self.order.len() > MAX_REMEMBERED_TERMINATIONS {
+                if let Some(oldest) = self.order.pop_front() {
+                    self.reasons.remove(&oldest);
+                }
+            }
+        }
+    }
+}
+
 /// Point-in-time summary of an active sandbox owned by [`LocalRuntimeManager`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActiveSandboxSummary {
@@ -292,6 +344,7 @@ pub struct LocalRuntimeManager {
     lifecycle_locks: Arc<Mutex<HashMap<SandboxId, Arc<tokio::sync::Mutex<()>>>>>,
     sweeper_abort: Mutex<Option<tokio::task::AbortHandle>>,
     destroy_listeners: Mutex<Vec<DestroyListener>>,
+    terminations: Mutex<TerminationLog>,
     #[cfg(test)]
     rss_handoff_hook: Arc<Mutex<Option<Arc<RssHandoffSyncHook>>>>,
     next_seq: AtomicU64,
@@ -310,7 +363,7 @@ struct RssHandoffSyncHook {
     armed: AtomicBool,
 }
 
-type DestroyListener = Arc<dyn Fn(&SandboxId) + Send + Sync>;
+type DestroyListener = Arc<dyn Fn(&SandboxId, TerminationReason) + Send + Sync>;
 
 impl Drop for LocalRuntimeManager {
     fn drop(&mut self) {
@@ -451,6 +504,7 @@ impl LocalRuntimeManager {
             lifecycle_locks: Arc::new(Mutex::new(HashMap::new())),
             sweeper_abort: Mutex::new(None),
             destroy_listeners: Mutex::new(Vec::new()),
+            terminations: Mutex::new(TerminationLog::default()),
             #[cfg(test)]
             rss_handoff_hook,
             next_seq: AtomicU64::new(1),
@@ -459,18 +513,33 @@ impl LocalRuntimeManager {
     }
 
     /// Registers a synchronous listener invoked whenever a sandbox is destroyed (including TTL
-    /// lease sweeps and resource-budget enforcement).
+    /// lease sweeps and resource-budget enforcement), with the reason it ended.
     pub fn register_destroy_listener<F>(&self, listener: F)
     where
-        F: Fn(&SandboxId) + Send + Sync + 'static,
+        F: Fn(&SandboxId, TerminationReason) + Send + Sync + 'static,
     {
         lock_unpoisoned(&self.destroy_listeners).push(Arc::new(listener));
     }
 
-    fn notify_destroy_listeners(&self, id: &SandboxId) {
+    fn notify_destroy_listeners(&self, id: &SandboxId, reason: TerminationReason) {
         let listeners: Vec<DestroyListener> = lock_unpoisoned(&self.destroy_listeners).clone();
         for listener in listeners {
-            listener(id);
+            listener(id, reason);
+        }
+    }
+
+    /// Why a recently ended sandbox was terminated, if it is still remembered.
+    pub fn termination_reason(&self, id: &SandboxId) -> Option<TerminationReason> {
+        lock_unpoisoned(&self.terminations).reasons.get(id).copied()
+    }
+
+    /// `NotFound` for a sandbox missing from the active map, naming why it ended when known.
+    fn sandbox_not_found(&self, id: &SandboxId) -> SandboxError {
+        match self.termination_reason(id) {
+            Some(reason) => {
+                SandboxError::NotFound(format!("sandbox '{id}' was terminated: {reason}"))
+            }
+            None => SandboxError::NotFound(format!("sandbox '{id}' does not exist")),
         }
     }
 
@@ -585,9 +654,10 @@ impl LocalRuntimeManager {
     pub fn sandbox_process_exited(&self, id: &SandboxId) -> Result<bool, SandboxError> {
         let session = {
             let active = lock_unpoisoned(&self.active);
-            active.get(id).map(|entry| Arc::clone(&entry.session)).ok_or_else(|| {
-                SandboxError::NotFound(format!("sandbox '{id}' does not exist"))
-            })?
+            active
+                .get(id)
+                .map(|entry| Arc::clone(&entry.session))
+                .ok_or_else(|| self.sandbox_not_found(id))?
         };
         session.confirmed_exited()
     }
@@ -982,15 +1052,23 @@ impl LocalRuntimeManager {
                 .collect()
         };
         // Probe liveness outside the `active` lock: `is_alive` takes the session's process lock.
-        let expired_ids: Vec<SandboxId> = candidates
+        // A dead VM is reported as such even when its lease also ran out: that is the root cause.
+        let ended: Vec<(SandboxId, TerminationReason)> = candidates
             .into_iter()
-            .filter(|(_, expired, session)| *expired || !session.is_alive())
-            .map(|(id, _, _)| id)
+            .filter_map(|(id, expired, session)| {
+                if !session.is_alive() {
+                    Some((id, TerminationReason::VmExited))
+                } else if expired {
+                    Some((id, TerminationReason::LeaseExpired))
+                } else {
+                    None
+                }
+            })
             .collect();
 
         let mut swept = 0usize;
-        for id in expired_ids {
-            if self.destroy(&id).await.is_ok() {
+        for (id, reason) in ended {
+            if self.destroy_with_reason(&id, reason).await.is_ok() {
                 swept += 1;
             }
         }
@@ -1035,7 +1113,7 @@ impl LocalRuntimeManager {
                 _ => false,
             };
             if rss_breached {
-                breached_ids.push(item.id);
+                breached_ids.push((item.id, TerminationReason::HostRssBudgetExceeded));
             } else {
                 storage_checks.push((
                     item.id,
@@ -1053,7 +1131,7 @@ impl LocalRuntimeManager {
                     let work_bytes = measure_dir_bytes(&work_dir).unwrap_or(0);
                     let journal_bytes = journal.record_disk_bytes(&id).unwrap_or(0);
                     if work_bytes.saturating_add(journal_bytes) > storage_limit_bytes {
-                        exceeded.push(id);
+                        exceeded.push((id, TerminationReason::HostStorageBudgetExceeded));
                     }
                 }
                 exceeded
@@ -1065,8 +1143,8 @@ impl LocalRuntimeManager {
         }
 
         let mut reaped = 0usize;
-        for id in breached_ids {
-            if self.destroy(&id).await.is_ok() {
+        for (id, reason) in breached_ids {
+            if self.destroy_with_reason(&id, reason).await.is_ok() {
                 reaped += 1;
             }
         }
@@ -1179,9 +1257,7 @@ impl LocalRuntimeManager {
             }
         }
 
-        Err(SandboxError::NotFound(format!(
-            "sandbox '{id}' does not exist"
-        )))
+        Err(self.sandbox_not_found(id))
     }
 
     fn get_active_session_for_op(
@@ -2587,9 +2663,8 @@ impl RuntimeManager for LocalRuntimeManager {
             })?;
             let mut active = lock_unpoisoned(&self.active);
             let Some(entry) = active.get_mut(id) else {
-                return Err(SandboxError::NotFound(format!(
-                    "sandbox '{id}' does not exist"
-                )));
+                drop(active);
+                return Err(self.sandbox_not_found(id));
             };
             if now >= entry.expires_at {
                 return Err(SandboxError::LeaseExpired(format!(
@@ -2697,6 +2772,17 @@ impl RuntimeManager for LocalRuntimeManager {
     }
 
     async fn destroy(&self, id: &SandboxId) -> Result<DestroyStatus, SandboxError> {
+        self.destroy_with_reason(id, TerminationReason::Destroyed).await
+    }
+}
+
+impl LocalRuntimeManager {
+    /// [`RuntimeManager::destroy`], recording `reason` for a sandbox that was still active.
+    async fn destroy_with_reason(
+        &self,
+        id: &SandboxId,
+        reason: TerminationReason,
+    ) -> Result<DestroyStatus, SandboxError> {
         let slot = self.acquire_destroy_slot(id).await;
         let lifecycle = self.acquire_lifecycle_lock(id).await;
 
@@ -2710,7 +2796,10 @@ impl RuntimeManager for LocalRuntimeManager {
                 return Ok(DestroyStatus::AllResourcesCleaned);
             }
         }
-        self.notify_destroy_listeners(id);
+        if removed_active.is_some() {
+            lock_unpoisoned(&self.terminations).record(id, reason);
+        }
+        self.notify_destroy_listeners(id, reason);
 
         let id_owned = id.clone();
         let manager_alive = Arc::clone(&self.alive);
@@ -4064,6 +4153,22 @@ mod tests {
         );
     }
 
+    #[test]
+    fn termination_log_forgets_the_oldest_reasons_past_its_cap() {
+        let mut log = TerminationLog::default();
+        for n in 0..=MAX_REMEMBERED_TERMINATIONS {
+            log.record(&SandboxId::new(format!("sb-{n}")), TerminationReason::LeaseExpired);
+        }
+        assert_eq!(log.reasons.len(), MAX_REMEMBERED_TERMINATIONS);
+        assert!(!log.reasons.contains_key(&SandboxId::new("sb-0")));
+        assert!(log.reasons.contains_key(&SandboxId::new(format!("sb-{MAX_REMEMBERED_TERMINATIONS}"))));
+        // Re-recording a remembered id updates its reason without adding a second entry.
+        let last = SandboxId::new(format!("sb-{MAX_REMEMBERED_TERMINATIONS}"));
+        log.record(&last, TerminationReason::Destroyed);
+        assert_eq!(log.order.len(), MAX_REMEMBERED_TERMINATIONS);
+        assert_eq!(log.reasons[&last], TerminationReason::Destroyed);
+    }
+
     #[tokio::test]
     async fn sweeper_reclaims_crashed_vm_before_its_lease_expires() {
         let tmp = TestTempDir::new("mgr-sweep-dead-vm");
@@ -4087,10 +4192,11 @@ mod tests {
         session.alive.store(false, Ordering::Release);
         assert_eq!(mgr.sweep_expired_leases().await, 1);
         assert!(mgr.list_active_sandboxes().is_empty());
-        assert!(matches!(
-            mgr.renew_lease(&crashed.id, Duration::from_secs(5)).await,
-            Err(SandboxError::NotFound(_))
-        ));
+        assert_eq!(mgr.termination_reason(&crashed.id), Some(TerminationReason::VmExited));
+        match mgr.renew_lease(&crashed.id, Duration::from_secs(5)).await {
+            Err(SandboxError::NotFound(msg)) => assert!(msg.contains("VM process exited"), "{msg}"),
+            other => panic!("expected NotFound with the termination reason, got {other:?}"),
+        }
 
         // The crashed VM's permit is back, so a new sandbox fits under max_concurrent_sandboxes=1.
         mgr.spawn(valid_spec(Duration::from_secs(60)))
@@ -4154,6 +4260,10 @@ mod tests {
         let swept = mgr.sweep_expired_leases().await;
         assert_eq!(swept, 1);
         assert_eq!(mgr.sweep_expired_leases().await, 0);
+        assert_eq!(
+            mgr.termination_reason(&short_lease.id),
+            Some(TerminationReason::LeaseExpired)
+        );
 
         // graceful_succeeds=false in MockVmRuntime triggered force_kill on short_lease.
         {
@@ -4628,6 +4738,10 @@ mod tests {
         fs::write(work_dir.join("bloated_overlay.bin"), vec![0xCDu8; 1_100_000]).unwrap();
         assert_eq!(mgr.enforce_resource_budgets().await, 1);
         assert!(!work_dir.exists());
+        assert_eq!(
+            mgr.termination_reason(&lease_storage.id),
+            Some(TerminationReason::HostStorageBudgetExceeded)
+        );
         assert!(matches!(
             mgr.renew_lease(&lease_storage.id, Duration::from_secs(10)).await,
             Err(SandboxError::NotFound(_))
@@ -4659,6 +4773,10 @@ mod tests {
         );
         assert_eq!(mgr.enforce_resource_budgets().await, 1);
         assert_eq!(mgr.sandbox_current_rss_bytes(&lease_rss.id), None);
+        assert_eq!(
+            mgr.termination_reason(&lease_rss.id),
+            Some(TerminationReason::HostRssBudgetExceeded)
+        );
         assert!(matches!(
             mgr.renew_lease(&lease_rss.id, Duration::from_secs(10)).await,
             Err(SandboxError::NotFound(_))
@@ -5940,7 +6058,10 @@ mod tests {
         let mgr_weak = Arc::downgrade(&mgr);
         let saw_still_active = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let saw_clone = Arc::clone(&saw_still_active);
-        mgr.register_destroy_listener(move |destroyed_id| {
+        let reasons = Arc::new(Mutex::new(Vec::new()));
+        let reasons_clone = Arc::clone(&reasons);
+        mgr.register_destroy_listener(move |destroyed_id, reason| {
+            reasons_clone.lock().unwrap().push(reason);
             if let Some(m) = mgr_weak.upgrade() {
                 if m.active_sandbox_network(destroyed_id).is_ok() {
                     saw_clone.store(true, Ordering::Release);
@@ -5954,6 +6075,11 @@ mod tests {
             !saw_still_active.load(Ordering::Acquire),
             "destroy listener ran before sandbox was removed from active map"
         );
+        assert_eq!(*reasons.lock().unwrap(), vec![TerminationReason::Destroyed]);
+        assert_eq!(mgr.termination_reason(&lease.id), Some(TerminationReason::Destroyed));
+        // A repeated destroy of the gone sandbox keeps the original reason.
+        mgr.destroy(&lease.id).await.unwrap();
+        assert_eq!(mgr.termination_reason(&lease.id), Some(TerminationReason::Destroyed));
     }
 
     #[tokio::test]
