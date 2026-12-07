@@ -9,6 +9,8 @@ use sandbox_core::{
     SandboxSpec,
 };
 
+use crate::ControlEndpoint;
+
 /// Per-stream output budget for console-issued exec requests.
 pub const EXEC_BUDGET_BYTES: u64 = 1024 * 1024;
 
@@ -217,6 +219,14 @@ pub fn build_exec_req(target: ExecTarget, argv: Vec<String>, deadline_secs: u64)
         stderr_budget_bytes: EXEC_BUDGET_BYTES,
     }
 }
+/// Endpoint as users type it: `unix:///path` or `\\.\pipe\name`.
+pub fn format_endpoint(endpoint: &ControlEndpoint) -> String {
+    match endpoint {
+        ControlEndpoint::UnixSocket(path) => format!("unix://{}", path.display()),
+        ControlEndpoint::NamedPipe(name) => name.clone(),
+    }
+}
+
 /// Short human label for a network policy (`isolated`, `internet`, `allowlist(N)`, `unrestricted`).
 pub fn format_network_short(network: &NetworkPolicy) -> String {
     match network {

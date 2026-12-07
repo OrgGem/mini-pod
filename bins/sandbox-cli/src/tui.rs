@@ -20,7 +20,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Cell, Clear, Paragraph, Row, Table, TableState, Wrap};
 use ratatui::{Frame, Terminal};
 use sandbox_client::console::{
-    build_exec_req, format_network_short, parse_podman_ps_tsv, podman_ps_argv,
+    build_exec_req, format_endpoint, format_network_short, parse_podman_ps_tsv, podman_ps_argv,
     sanitize_terminal_text, ContainerRow, SpawnPreset,
 };
 use sandbox_client::{ControlEndpoint, DaemonStatusInfo, SandboxClient, SandboxSummaryInfo};
@@ -1743,13 +1743,6 @@ fn install_panic_restore_hook() {
             prev(info);
         }));
     });
-}
-
-fn format_endpoint(ep: &sandbox_client::ControlEndpoint) -> String {
-    match ep {
-        sandbox_client::ControlEndpoint::UnixSocket(p) => format!("unix://{}", p.display()),
-        sandbox_client::ControlEndpoint::NamedPipe(s) => s.clone(),
-    }
 }
 
 /// Runs the interactive terminal dashboard until the user quits (`q` / `Ctrl+C`).

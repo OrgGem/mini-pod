@@ -1,5 +1,6 @@
 # Rust build output
 /target/
+/bins/sandbox-desktop/target/
 /dist/npm/
 /npm/node_modules/
 /npm/*.tgz

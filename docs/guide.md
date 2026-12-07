@@ -283,6 +283,19 @@ sandbox-cli tui --refresh-ms 500
 | `X` / `Del` | Containers | Force-remove the selected container (with `y/n` confirmation) |
 | `R` / `?` / `q` | Global | Force refresh / Toggle keyboard help / Quit cleanly |
 
+### 4.1c Desktop Console (`sandbox-desktop`, optional)
+
+`bins/sandbox-desktop` is a GPUI ([gpui-kit](https://github.com/longbridge/gpui-kit), pinned by git rev) window over the same owner-only control endpoint. It lists sandboxes (TTL, live/budget RSS, network, Docker endpoint), spawns the three TUI presets, renews (`+300s`), destroys after confirmation, streams `/bin/sh -c` commands in the guest or a container with cancel, and lists/starts/stops/removes guest Podman containers.
+
+It is excluded from the root workspace because gpui-kit needs Rust 1.100+; it has its own `Cargo.lock`. Windows builds need the MSVC toolchain plus Visual Studio Build Tools (C++ workload) and a Windows 10/11 SDK (`fxc.exe`); Linux needs the X11/Wayland/fontconfig development packages GPUI uses.
+
+```powershell
+cd bins\sandbox-desktop
+cargo +stable-x86_64-pc-windows-msvc run --release -- --endpoint \\.\pipe\minipod-sandboxd-<user>
+```
+
+Without `--endpoint` it uses `MINIPOD_ENDPOINT` or the same per-user default as `sandbox-cli`.
+
 ### 4.2 Spawn a Micro-VM Sandbox
 
 Choose resource budgets according to the host's reported enforcement.

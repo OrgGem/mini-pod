@@ -13,6 +13,8 @@ members = [
     "guest/tiny-init",
     "guest/sandbox-agent",
 ]
+# Desktop UI needs a newer toolchain (gpui-kit) and keeps its own lockfile.
+exclude = ["bins/sandbox-desktop"]
 
 [workspace.package]
 version = "0.1.4"
