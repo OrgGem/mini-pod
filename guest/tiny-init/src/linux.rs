@@ -12,7 +12,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::plan::{BootConfig, ETC_OVERLAY_OPTIONS, REQUIRED_MODULES, WRITABLE_BIND_MOUNTS};
+use crate::plan::{
+    BootConfig, ETC_OVERLAY_OPTIONS, NOSUID_NODEV_BIND_TARGETS, REQUIRED_MODULES,
+    WRITABLE_BIND_MOUNTS,
+};
 
 const DEVICE_WAIT_TIMEOUT: Duration = Duration::from_secs(5);
 const DEVICE_POLL_INTERVAL: Duration = Duration::from_millis(50);
@@ -231,7 +234,7 @@ fn switch_to_ro_root_with_overlay(root_dev: &str) -> io::Result<()> {
 
     for &(src, target) in WRITABLE_BIND_MOUNTS {
         mount_raw(Some(src), target, None, libc::MS_BIND, None, false)?;
-        if matches!(target, "/newroot/tmp" | "/newroot/var/tmp") {
+        if NOSUID_NODEV_BIND_TARGETS.contains(&target) {
             mount_raw(
                 None,
                 target,

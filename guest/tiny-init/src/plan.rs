@@ -61,6 +61,16 @@ pub const WRITABLE_BIND_MOUNTS: &[(&str, &str)] = &[
     ("/mnt/disk/rw/root", "/newroot/root"),
 ];
 
+/// Writable bind targets remounted `nosuid,nodev` so an exec cannot plant a setuid binary or a
+/// device node in user-writable storage. `/var/lib/containers` and `/var/lib/cni` stay as-is:
+/// Podman image layers legitimately carry setuid binaries (e.g. `su`, `ping`) for container use.
+pub const NOSUID_NODEV_BIND_TARGETS: &[&str] = &[
+    "/newroot/workspace",
+    "/newroot/tmp",
+    "/newroot/var/tmp",
+    "/newroot/root",
+];
+
 /// Parsed guest boot configuration derived from `/proc/cmdline`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BootConfig {
@@ -196,6 +206,13 @@ mod tests {
         for &(src, dst) in WRITABLE_BIND_MOUNTS {
             assert!(src.starts_with("/mnt/disk/rw/"));
             assert!(dst.starts_with("/newroot/"));
+        }
+
+        // Every user-writable target except Podman storage must be hardened.
+        for &(_, dst) in WRITABLE_BIND_MOUNTS {
+            let hardened = NOSUID_NODEV_BIND_TARGETS.contains(&dst);
+            let podman_storage = dst.starts_with("/newroot/var/lib/");
+            assert_eq!(hardened, !podman_storage, "unexpected hardening for {dst}");
         }
 
         for expected in [
