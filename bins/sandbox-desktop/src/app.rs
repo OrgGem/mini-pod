@@ -7,6 +7,7 @@ use std::time::Duration;
 use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _, DropdownButton};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::menu::PopupMenuItem;
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{
     h_flex, v_flex, ActiveTheme as _, Disableable as _, Sizable as _, WindowExt as _,
 };
@@ -66,6 +67,8 @@ pub struct DesktopApp {
     containers: Vec<ContainerRow>,
     selected_container: Option<String>,
     log: OutputLog,
+    /// Output pane scroll position; it follows new lines while the user is at the bottom.
+    output_scroll: ScrollHandle,
     /// Multi-line shell script: grows from one to three visible rows, then scrolls.
     command: Entity<TextareaState>,
     /// Present while an exec runs; sending on it cancels the remote process.
@@ -127,6 +130,7 @@ impl DesktopApp {
             containers: Vec::new(),
             selected_container: None,
             log,
+            output_scroll: ScrollHandle::new(),
             command,
             exec_cancel: None,
             refreshing: false,
@@ -945,16 +949,31 @@ impl DesktopApp {
                 .text_color(color)
                 .child(text.clone())
         });
-        v_flex()
-            .id("output")
+        // Follow new output only while already at the bottom, so reading older lines is not
+        // interrupted. A few pixels of slack absorb rounding in the last layout.
+        let scroll = &self.output_scroll;
+        if scroll.offset().y <= -scroll.max_offset().y + px(4.) {
+            scroll.scroll_to_bottom();
+        }
+        div()
+            .relative()
             .flex_1()
+            // Without min_h_0 the pane grows with its lines instead of scrolling.
+            .min_h_0()
             .w_full()
-            .p_2()
-            .text_xs()
             .bg(theme.secondary)
             .rounded_md()
-            .overflow_y_scroll()
-            .children(lines)
+            .child(
+                v_flex()
+                    .id("output")
+                    .size_full()
+                    .p_2()
+                    .text_xs()
+                    .overflow_y_scroll()
+                    .track_scroll(scroll)
+                    .children(lines),
+            )
+            .vertical_scrollbar(scroll)
     }
 }
 
@@ -1112,6 +1131,8 @@ impl DesktopApp {
     fn render_main(&self, cx: &mut Context<Self>) -> impl IntoElement {
         h_flex()
             .flex_1()
+            // Without min_h_0 this row grows with its content and the panes below never scroll.
+            .min_h_0()
             .items_start()
             .child(self.render_sandboxes(cx))
             .child(
