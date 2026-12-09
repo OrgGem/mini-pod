@@ -1,24 +1,29 @@
 //! The single desktop window: sandbox list, exec bar, guest Podman containers and an output pane.
 
 use std::future::Future;
+use std::path::PathBuf;
 use std::time::Duration;
 
-use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants as _, DropdownButton};
+use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::{
     h_flex, v_flex, ActiveTheme as _, Disableable as _, Sizable as _, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use sandbox_client::console::format_endpoint;
 use sandbox_client::console::{
     build_exec_req, format_network_short, parse_podman_ps_tsv, podman_ps_argv, ContainerRow,
     SpawnPreset,
 };
-use sandbox_client::{ClientOutputChunk, SandboxClient, SandboxSummaryInfo};
+use sandbox_client::{ClientOutputChunk, ControlEndpoint, SandboxClient, SandboxSummaryInfo};
 use sandbox_core::{ExecExitStatus, ExecRequest, ExecTarget, SandboxError, SandboxId};
 use tokio::runtime::Handle;
 use tokio::sync::mpsc;
 
+use crate::config::{self, DesktopConfig, FieldKind, FORM_FIELDS};
+use crate::daemon;
 use crate::model::{format_exit, format_rss, format_ttl, reselect, shell_argv, OutputLog, Tone};
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(2);
@@ -31,8 +36,28 @@ enum ExecEvent {
     Done(Result<ExecExitStatus, SandboxError>),
 }
 
+/// What `main` resolved before the window opened.
+pub struct Launch {
+    pub endpoint: ControlEndpoint,
+    /// `--endpoint` flag; it keeps priority over the saved endpoint after Settings are saved.
+    pub cli_endpoint: Option<ControlEndpoint>,
+    pub config: DesktopConfig,
+    /// `None` when no config directory could be found; Settings then apply for this run only.
+    pub config_path: Option<PathBuf>,
+    pub startup_notes: Vec<(Tone, String)>,
+    pub runtime: Handle,
+}
+
 pub struct DesktopApp {
     client: SandboxClient,
+    cli_endpoint: Option<ControlEndpoint>,
+    config: DesktopConfig,
+    config_path: Option<PathBuf>,
+    /// Open Settings form, one input per [`FORM_FIELDS`] row.
+    settings: Option<Vec<Entity<InputState>>>,
+    settings_error: Option<SharedString>,
+    /// PID of a `sandboxd` this window started and that has not exited yet.
+    daemon_pid: Option<u32>,
     runtime: Handle,
     endpoint_label: SharedString,
     daemon_status: SharedString,
@@ -41,7 +66,8 @@ pub struct DesktopApp {
     containers: Vec<ContainerRow>,
     selected_container: Option<String>,
     log: OutputLog,
-    command: Entity<InputState>,
+    /// Multi-line shell script: grows from one to three visible rows, then scrolls.
+    command: Entity<TextareaState>,
     /// Present while an exec runs; sending on it cancels the remote process.
     exec_cancel: Option<mpsc::Sender<()>>,
     refreshing: bool,
@@ -52,17 +78,22 @@ pub struct DesktopApp {
 }
 
 impl DesktopApp {
-    pub fn new(
-        client: SandboxClient,
-        runtime: Handle,
-        endpoint_label: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let command =
-            cx.new(|cx| InputState::new(window, cx).placeholder("Shell command, e.g. uname -a"));
+    pub fn new(launch: Launch, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let endpoint_label = format_endpoint(&launch.endpoint);
+        let command = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(1, 3)
+                .placeholder("Shell command or script (Ctrl+Enter to run), e.g. uname -a")
+        });
+        // Enter adds a line; Ctrl/Cmd+Enter runs in the guest.
         let on_enter = cx.subscribe_in(&command, window, |this, _, event, _, cx| {
-            if matches!(event, InputEvent::PressEnter { .. }) {
+            if matches!(
+                event,
+                InputEvent::PressEnter {
+                    secondary: true,
+                    ..
+                }
+            ) {
                 this.run_command(ExecTarget::Guest, cx);
             }
         });
@@ -73,13 +104,22 @@ impl DesktopApp {
             cx.background_executor().timer(REFRESH_INTERVAL).await;
         });
         let mut log = OutputLog::default();
+        for (tone, note) in &launch.startup_notes {
+            log.push(*tone, note);
+        }
         log.push(
             Tone::Info,
             &format!("Connecting to sandboxd at {endpoint_label}"),
         );
         Self {
-            client,
-            runtime,
+            client: SandboxClient::new(launch.endpoint),
+            cli_endpoint: launch.cli_endpoint,
+            config: launch.config,
+            config_path: launch.config_path,
+            settings: None,
+            settings_error: None,
+            daemon_pid: None,
+            runtime: launch.runtime,
             endpoint_label: endpoint_label.into(),
             daemon_status: "connecting…".into(),
             sandboxes: Vec::new(),
@@ -147,24 +187,250 @@ impl DesktopApp {
                         this.selected = reselect(this.selected.as_ref(), &sandboxes);
                         this.sandboxes = sandboxes;
                     }
+                    Err(_) if this.daemon_pid.is_some() && this.connected.is_none() => {
+                        // A daemon this window just started is still binding its endpoint.
+                        this.daemon_status = "starting sandboxd…".into();
+                    }
                     Err(err) => {
                         // Log only the transition so a stopped daemon does not flood the pane.
                         if this.connected != Some(false) {
                             this.log.push(
                                 Tone::Error,
                                 &format!(
-                                    "Cannot reach sandboxd at {}: {err}. Start `sandboxd serve` or pass --endpoint / MINIPOD_ENDPOINT; retrying every {}s.",
+                                    "Cannot reach sandboxd at {}: {err}. Use Start sandboxd (paths in Settings) or start `sandboxd serve` yourself; retrying every {}s.",
                                     this.endpoint_label,
                                     REFRESH_INTERVAL.as_secs()
                                 ),
                             );
+                            this.daemon_status = "disconnected".into();
                         }
                         this.connected = Some(false);
-                        this.daemon_status = "disconnected".into();
                         this.sandboxes.clear();
                         this.selected = None;
                     }
                 }
+            },
+        );
+    }
+
+    /// Forgets the last connection state so the next answer is logged, then polls right away.
+    fn reconnect(&mut self, cx: &mut Context<Self>) {
+        self.connected = None;
+        self.daemon_status = "connecting…".into();
+        self.log.push(
+            Tone::Info,
+            &format!("Connecting to sandboxd at {}", self.endpoint_label),
+        );
+        self.refresh(cx);
+        cx.notify();
+    }
+
+    fn switch_endpoint(&mut self, endpoint: ControlEndpoint, cx: &mut Context<Self>) {
+        if self.client.endpoint() != &endpoint {
+            self.endpoint_label = format_endpoint(&endpoint).into();
+            self.client = SandboxClient::new(endpoint);
+            self.sandboxes.clear();
+            self.selected = None;
+            self.containers.clear();
+            self.selected_container = None;
+        }
+        self.reconnect(cx);
+    }
+
+    fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let values = self.config.form_values();
+        let inputs = FORM_FIELDS
+            .iter()
+            .zip(values)
+            .map(|((_, hint, _), value)| {
+                cx.new(|cx| {
+                    InputState::new(window, cx)
+                        .placeholder(*hint)
+                        .default_value(value)
+                })
+            })
+            .collect();
+        self.settings = Some(inputs);
+        self.settings_error = None;
+        cx.notify();
+    }
+
+    fn save_settings(&mut self, cx: &mut Context<Self>) {
+        let Some(inputs) = &self.settings else { return };
+        let values: [String; FORM_FIELDS.len()] =
+            std::array::from_fn(|ix| inputs[ix].read(cx).value().to_string());
+        let config = match DesktopConfig::from_form_values(&values) {
+            Ok(config) => config,
+            Err(err) => {
+                self.settings_error = Some(err.into());
+                cx.notify();
+                return;
+            }
+        };
+        match &self.config_path {
+            Some(path) => match config::save(path, &config) {
+                Ok(()) => self
+                    .log
+                    .push(Tone::Info, &format!("Settings saved to {}", path.display())),
+                Err(err) => {
+                    self.settings_error = Some(err.into());
+                    cx.notify();
+                    return;
+                }
+            },
+            None => self.log.push(
+                Tone::Error,
+                "No config directory (APPDATA / HOME); settings apply to this window only",
+            ),
+        }
+        self.config = config;
+        self.settings = None;
+        self.settings_error = None;
+        match config::resolve_endpoint(self.cli_endpoint.clone(), &self.config, &|key| {
+            std::env::var(key).ok()
+        }) {
+            Ok(endpoint) => self.switch_endpoint(endpoint, cx),
+            Err(err) => self.log.push(Tone::Error, &format!("Endpoint: {err}")),
+        }
+        cx.notify();
+    }
+
+    fn browse(&mut self, ix: usize, kind: FieldKind, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(input) = self
+            .settings
+            .as_ref()
+            .and_then(|inputs| inputs.get(ix))
+            .cloned()
+        else {
+            return;
+        };
+        let picked = cx.prompt_for_paths(PathPromptOptions {
+            files: kind == FieldKind::File,
+            directories: kind == FieldKind::Directory,
+            multiple: false,
+            prompt: Some(FORM_FIELDS[ix].0.into()),
+        });
+        cx.spawn_in(window, async move |_, cx| {
+            if let Ok(Ok(Some(paths))) = picked.await {
+                if let Some(path) = paths.into_iter().next() {
+                    input
+                        .update_in(cx, |state, window, cx| {
+                            state.set_value(path.display().to_string(), window, cx)
+                        })
+                        .ok();
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn start_daemon(&mut self, cx: &mut Context<Self>) {
+        // Make the daemon listen exactly where this window connects.
+        let mut launch_config = self.config.clone();
+        if launch_config.endpoint.is_empty() {
+            launch_config.endpoint = self.endpoint_label.to_string();
+        }
+        let (exe, args) = match launch_config.daemon_command() {
+            Ok(command) => command,
+            Err(err) => {
+                self.log.push(
+                    Tone::Error,
+                    &format!("Cannot start sandboxd: {err}. Open Settings."),
+                );
+                cx.notify();
+                return;
+            }
+        };
+        let log_path = self
+            .config_path
+            .as_deref()
+            .map(daemon::log_path)
+            .unwrap_or_else(|| std::env::temp_dir().join("minipod-sandboxd.log"));
+        self.log.push(
+            Tone::Info,
+            &format!("Starting {} {}", exe.display(), args.join(" ")),
+        );
+        let mut child = match daemon::launch(&exe, &args, &log_path) {
+            Ok(child) => child,
+            Err(err) => {
+                self.log.push(Tone::Error, &err);
+                cx.notify();
+                return;
+            }
+        };
+        let pid = child.id();
+        self.daemon_pid = Some(pid);
+        self.log.push(
+            Tone::Info,
+            &format!(
+                "sandboxd started (pid {pid}); its output goes to {}",
+                log_path.display()
+            ),
+        );
+        let (exit_tx, mut exit_rx) = mpsc::channel::<(bool, String)>(1);
+        std::thread::Builder::new()
+            .name("sandboxd-wait".to_owned())
+            .spawn(move || {
+                let status = match child.wait() {
+                    Ok(status) => (status.success(), status.to_string()),
+                    Err(err) => (false, format!("unknown ({err})")),
+                };
+                let _ = exit_tx.blocking_send(status);
+            })
+            .ok();
+        let log_label = log_path.display().to_string();
+        cx.spawn(async move |this, cx| {
+            if let Some((success, status)) = exit_rx.recv().await {
+                this.update(cx, |this, cx| {
+                    if this.daemon_pid == Some(pid) {
+                        this.daemon_pid = None;
+                    }
+                    this.log.push(
+                        if success { Tone::Info } else { Tone::Error },
+                        &format!("sandboxd (pid {pid}) exited: {status}; see {log_label}"),
+                    );
+                    cx.notify();
+                })
+                .ok();
+            }
+        })
+        .detach();
+        self.reconnect(cx);
+    }
+
+    fn confirm_stop_daemon(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let view = cx.entity().downgrade();
+        let endpoint = self.endpoint_label.clone();
+        window.open_alert_dialog(cx, move |alert, _, _| {
+            let view = view.clone();
+            alert
+                .title(format!("Stop sandboxd at {endpoint}?"))
+                .description("The daemon shuts down; its sandboxes stop with it.")
+                .confirm()
+                .ok_text("Stop")
+                .ok_variant(ButtonVariant::Danger)
+                .on_ok(move |_, _, cx| {
+                    view.update(cx, |this, cx| this.stop_daemon(cx)).ok();
+                    true
+                })
+        });
+    }
+
+    fn stop_daemon(&mut self, cx: &mut Context<Self>) {
+        let client = self.client.clone();
+        self.call(
+            cx,
+            async move { client.shutdown().await },
+            |this, result, _| match result {
+                Ok(()) => {
+                    this.log.push(Tone::Info, "sandboxd acknowledged shutdown");
+                    // Stopped on purpose: show it as stopped instead of logging a connect error.
+                    this.connected = Some(false);
+                    this.daemon_status = "stopped".into();
+                    this.sandboxes.clear();
+                    this.selected = None;
+                }
+                Err(err) => this.log.push(Tone::Error, &format!("Stop failed: {err}")),
             },
         );
     }
@@ -438,22 +704,31 @@ impl DesktopApp {
         let toolbar = h_flex()
             .gap_1()
             .flex_wrap()
-            .children(
-                SpawnPreset::ALL
-                    .into_iter()
-                    .enumerate()
-                    .map(|(ix, preset)| {
-                        let label = ["Spawn warm", "Spawn container", "Spawn + internet"][ix];
-                        Button::new(SharedString::from(format!("spawn-{ix}")))
-                            .small()
-                            .label(label)
-                            .tooltip(preset.label())
-                            .disabled(!connected)
-                            .on_click(
-                                cx.listener(move |this, _, _, cx| this.spawn_sandbox(preset, cx)),
-                            )
-                    }),
-            )
+            .child({
+                let view = cx.entity().downgrade();
+                DropdownButton::new("spawn")
+                    .small()
+                    .disabled(!connected)
+                    .button(
+                        Button::new("spawn-default")
+                            .label("Spawn warm")
+                            .tooltip(SpawnPreset::WarmIsolated.label())
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.spawn_sandbox(SpawnPreset::WarmIsolated, cx)
+                            })),
+                    )
+                    .dropdown_menu(move |menu, _, _| {
+                        SpawnPreset::ALL.into_iter().fold(menu, |menu, preset| {
+                            let view = view.clone();
+                            menu.item(PopupMenuItem::new(preset.label()).on_click(
+                                move |_, _, cx| {
+                                    view.update(cx, |this, cx| this.spawn_sandbox(preset, cx))
+                                        .ok();
+                                },
+                            ))
+                        })
+                    })
+            })
             .child(
                 Button::new("renew")
                     .small()
@@ -535,7 +810,8 @@ impl DesktopApp {
         let ready = self.selected.is_some() && !running;
         h_flex()
             .gap_2()
-            .child(div().flex_1().child(Input::new(&self.command)))
+            .items_start()
+            .child(div().flex_1().child(Textarea::new(&self.command)))
             .child(
                 Button::new("run")
                     .primary()
@@ -704,31 +980,151 @@ impl Render for DesktopApp {
                             .child(format!("mini-pod · {}", self.endpoint_label)),
                     )
                     .child(
-                        div()
+                        h_flex()
                             .flex_none()
-                            .when(self.connected == Some(false), |status| {
-                                status.text_color(theme.danger)
-                            })
-                            .child(self.daemon_status.clone()),
+                            .gap_2()
+                            .child(
+                                div()
+                                    .when(self.connected == Some(false), |status| {
+                                        status.text_color(theme.danger)
+                                    })
+                                    .child(self.daemon_status.clone()),
+                            )
+                            .child(self.render_daemon_buttons(cx)),
+                    ),
+            )
+            .map(|root| match &self.settings {
+                Some(inputs) => root.child(self.render_settings(inputs, cx)),
+                None => root.child(self.render_main(cx)),
+            })
+    }
+}
+
+impl DesktopApp {
+    fn render_daemon_buttons(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let connected = self.connected == Some(true);
+        h_flex()
+            .gap_1()
+            .child(
+                Button::new("connect")
+                    .small()
+                    .label("Connect")
+                    .tooltip("Reconnect to the endpoint now")
+                    .on_click(cx.listener(|this, _, _, cx| this.reconnect(cx))),
+            )
+            .child(
+                Button::new("start-daemon")
+                    .small()
+                    .primary()
+                    .label("Start sandboxd")
+                    .disabled(connected || self.daemon_pid.is_some())
+                    .on_click(cx.listener(|this, _, _, cx| this.start_daemon(cx))),
+            )
+            .child(
+                Button::new("stop-daemon")
+                    .small()
+                    .label("Stop sandboxd")
+                    .disabled(!connected)
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.confirm_stop_daemon(window, cx)),
                     ),
             )
             .child(
+                Button::new("settings")
+                    .small()
+                    .label("Settings")
+                    .disabled(self.settings.is_some())
+                    .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
+            )
+    }
+
+    fn render_settings(
+        &self,
+        inputs: &[Entity<InputState>],
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let theme = cx.theme();
+        let location = match &self.config_path {
+            Some(path) => format!("Saved to {}", path.display()),
+            None => "No config directory found; settings apply to this window only".to_owned(),
+        };
+        let rows =
+            FORM_FIELDS
+                .iter()
+                .zip(inputs)
+                .enumerate()
+                .map(|(ix, ((label, _, kind), input))| {
+                    let kind = *kind;
+                    v_flex().gap_1().child(div().text_sm().child(*label)).child(
+                        h_flex()
+                            .gap_2()
+                            .child(div().flex_1().child(Input::new(input)))
+                            .when(kind != FieldKind::Text, |row| {
+                                row.child(
+                                    Button::new(SharedString::from(format!("browse-{ix}")))
+                                        .label("Browse…")
+                                        .on_click(cx.listener(move |this, _, window, cx| {
+                                            this.browse(ix, kind, window, cx)
+                                        })),
+                                )
+                            }),
+                    )
+                });
+        v_flex()
+            .id("settings")
+            .flex_1()
+            .overflow_y_scroll()
+            .p_4()
+            .gap_3()
+            .max_w(px(900.))
+            .child(div().text_lg().child("Settings"))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(theme.muted_foreground)
+                    .child(location),
+            )
+            .children(rows)
+            .when_some(self.settings_error.clone(), |form, err| {
+                form.child(div().text_color(theme.danger).child(err))
+            })
+            .child(
                 h_flex()
-                    .flex_1()
-                    .items_start()
-                    .child(self.render_sandboxes(cx))
+                    .gap_2()
                     .child(
-                        v_flex()
-                            .flex_1()
-                            // Without min_w_0 a long unwrapped output line widens this column.
-                            .min_w_0()
-                            .h_full()
-                            .gap_3()
-                            .p_2()
-                            .child(self.render_exec_bar(cx))
-                            .child(self.render_containers(cx))
-                            .child(self.render_output(cx)),
+                        Button::new("settings-save")
+                            .primary()
+                            .label("Save & connect")
+                            .on_click(cx.listener(|this, _, _, cx| this.save_settings(cx))),
+                    )
+                    .child(
+                        Button::new("settings-cancel")
+                            .label("Cancel")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.settings = None;
+                                this.settings_error = None;
+                                cx.notify();
+                            })),
                     ),
+            )
+    }
+
+    fn render_main(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        h_flex()
+            .flex_1()
+            .items_start()
+            .child(self.render_sandboxes(cx))
+            .child(
+                v_flex()
+                    .flex_1()
+                    // Without min_w_0 a long unwrapped output line widens this column.
+                    .min_w_0()
+                    .h_full()
+                    .gap_3()
+                    .p_2()
+                    .child(self.render_exec_bar(cx))
+                    .child(self.render_containers(cx))
+                    .child(self.render_output(cx)),
             )
     }
 }

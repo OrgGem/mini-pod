@@ -296,6 +296,10 @@ cargo +stable-x86_64-pc-windows-msvc run --release -- --endpoint \\.\pipe\minipo
 
 Without `--endpoint` it uses `MINIPOD_ENDPOINT` or the same per-user default as `sandbox-cli`.
 
+The header has **Connect** (reconnect now), **Start sandboxd**, **Stop sandboxd** (asks first; sends the control `Shutdown`) and **Settings**. Settings are saved to `%APPDATA%\minipod\desktop.json` (`$XDG_CONFIG_HOME/minipod/desktop.json`, default `~/.config`): the daemon endpoint plus the absolute paths **Start sandboxd** passes to `sandboxd serve` (executable, `--bundle-dir`, `--pub-key-file`, optional `--state-dir`, `--qemu-bin`, `--qemu-img-bin`) and `--warm-pool-size`. The started daemon writes to `sandboxd.log` next to that file and keeps running after the window closes. Endpoint precedence: `--endpoint`, then the saved endpoint, then `MINIPOD_ENDPOINT`, then the per-user default.
+
+**Spawn warm** spawns the warm-pool preset; its menu (▾) lists all three presets. The command box grows to three lines; **Ctrl+Enter** runs it in the guest through `/bin/sh -c`.
+
 ### 4.2 Spawn a Micro-VM Sandbox
 
 Choose resource budgets according to the host's reported enforcement.

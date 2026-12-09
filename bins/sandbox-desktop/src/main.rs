@@ -5,16 +5,24 @@
 //! `sandbox-client`; it never links the runtime, VMM or MCP crates.
 
 mod app;
+mod config;
+mod daemon;
 mod model;
 
 use std::process::ExitCode;
 
 use gpui_kit::{px, size, AppContext as _, TaskExt as _, WindowBounds, WindowOptions};
-use sandbox_client::{default_control_endpoint_with, ControlEndpoint, SandboxClient};
+use sandbox_client::ControlEndpoint;
+
+use crate::config::DesktopConfig;
+use crate::model::Tone;
 
 const USAGE: &str = "Usage: sandbox-desktop [--endpoint <URI>]
 
-  --endpoint <URI>  Local daemon endpoint (unix://... or npipe://...; env: MINIPOD_ENDPOINT)";
+  --endpoint <URI>  Local daemon endpoint (unix://... or npipe://...; env: MINIPOD_ENDPOINT)
+
+Settings (endpoint, how to start sandboxd) are saved in %APPDATA%\\minipod\\desktop.json
+(Windows) or $XDG_CONFIG_HOME/minipod/desktop.json (default ~/.config).";
 
 fn parse_endpoint(args: &[String]) -> Result<Option<ControlEndpoint>, String> {
     match args {
@@ -32,18 +40,31 @@ fn main() -> ExitCode {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
     }
-    let endpoint = match parse_endpoint(&args).and_then(|ep| match ep {
-        Some(ep) => Ok(ep),
-        None => default_control_endpoint_with(&|key| std::env::var(key).ok())
-            .map_err(|err| err.to_string()),
-    }) {
+    let cli_endpoint = match parse_endpoint(&args) {
         Ok(endpoint) => endpoint,
         Err(message) => {
             eprintln!("{message}");
             return ExitCode::from(2);
         }
     };
-    let endpoint_label = sandbox_client::console::format_endpoint(&endpoint);
+    let get_env = |key: &str| std::env::var(key).ok();
+    let mut startup_notes = Vec::new();
+    let config_path = config::config_path(&get_env);
+    let config = match config_path.as_deref().map(config::load) {
+        Some(Ok(Some(config))) => config,
+        Some(Ok(None)) | None => DesktopConfig::first_run(&get_env),
+        Some(Err(err)) => {
+            startup_notes.push((Tone::Error, format!("Ignoring settings: {err}")));
+            DesktopConfig::first_run(&get_env)
+        }
+    };
+    let endpoint = match config::resolve_endpoint(cli_endpoint.clone(), &config, &get_env) {
+        Ok(endpoint) => endpoint,
+        Err(message) => {
+            eprintln!("{message}");
+            return ExitCode::from(2);
+        }
+    };
 
     // sandbox-client spawns tokio tasks, so it needs a tokio runtime next to GPUI's executor.
     let runtime = match tokio::runtime::Builder::new_multi_thread()
@@ -58,8 +79,14 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let handle = runtime.handle().clone();
-    let client = SandboxClient::new(endpoint);
+    let launch = app::Launch {
+        endpoint,
+        cli_endpoint,
+        config,
+        config_path,
+        startup_notes,
+        runtime: runtime.handle().clone(),
+    };
 
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
@@ -71,7 +98,7 @@ fn main() -> ExitCode {
             };
             gpui_kit::open_window(options, cx, move |window, cx| {
                 window.set_window_title("mini-pod");
-                cx.new(|cx| app::DesktopApp::new(client, handle, endpoint_label, window, cx))
+                cx.new(|cx| app::DesktopApp::new(launch, window, cx))
             })
             .detach_and_log_err(cx);
         });
