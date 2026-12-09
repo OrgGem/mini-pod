@@ -45,6 +45,8 @@ pub struct DesktopApp {
     /// Present while an exec runs; sending on it cancels the remote process.
     exec_cancel: Option<mpsc::Sender<()>>,
     refreshing: bool,
+    /// Last known daemon reachability; `None` until the first refresh answers.
+    connected: Option<bool>,
     _refresh_loop: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
@@ -88,6 +90,7 @@ impl DesktopApp {
             command,
             exec_cancel: None,
             refreshing: false,
+            connected: None,
             _refresh_loop: refresh_loop,
             _subscriptions: vec![on_enter],
         }
@@ -131,6 +134,13 @@ impl DesktopApp {
                 this.refreshing = false;
                 match result {
                     Ok((status, sandboxes)) => {
+                        if this.connected != Some(true) {
+                            this.log.push(
+                                Tone::Info,
+                                &format!("Connected to sandboxd {}", status.version),
+                            );
+                        }
+                        this.connected = Some(true);
                         this.daemon_status =
                             format!("sandboxd {} · {} active", status.version, sandboxes.len())
                                 .into();
@@ -138,7 +148,19 @@ impl DesktopApp {
                         this.sandboxes = sandboxes;
                     }
                     Err(err) => {
-                        this.daemon_status = format!("disconnected: {err}").into();
+                        // Log only the transition so a stopped daemon does not flood the pane.
+                        if this.connected != Some(false) {
+                            this.log.push(
+                                Tone::Error,
+                                &format!(
+                                    "Cannot reach sandboxd at {}: {err}. Start `sandboxd serve` or pass --endpoint / MINIPOD_ENDPOINT; retrying every {}s.",
+                                    this.endpoint_label,
+                                    REFRESH_INTERVAL.as_secs()
+                                ),
+                            );
+                        }
+                        this.connected = Some(false);
+                        this.daemon_status = "disconnected".into();
                         this.sandboxes.clear();
                         this.selected = None;
                     }
@@ -412,6 +434,7 @@ impl DesktopApp {
     fn render_sandboxes(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let has_selection = self.selected.is_some();
+        let connected = self.connected == Some(true);
         let toolbar = h_flex()
             .gap_1()
             .flex_wrap()
@@ -425,6 +448,7 @@ impl DesktopApp {
                             .small()
                             .label(label)
                             .tooltip(preset.label())
+                            .disabled(!connected)
                             .on_click(
                                 cx.listener(move |this, _, _, cx| this.spawn_sandbox(preset, cx)),
                             )
@@ -481,6 +505,7 @@ impl DesktopApp {
 
         v_flex()
             .w(px(520.))
+            .flex_none()
             .h_full()
             .gap_2()
             .p_2()
@@ -638,11 +663,16 @@ impl DesktopApp {
                 Tone::Error => theme.danger,
             };
             // Output lines have no domain identity; the index only orders plain text children.
-            div().id(("out", ix)).text_color(color).child(text.clone())
+            div()
+                .id(("out", ix))
+                .w_full()
+                .text_color(color)
+                .child(text.clone())
         });
         v_flex()
             .id("output")
             .flex_1()
+            .w_full()
             .p_2()
             .text_xs()
             .bg(theme.secondary)
@@ -662,12 +692,25 @@ impl Render for DesktopApp {
             .child(
                 h_flex()
                     .justify_between()
+                    .gap_4()
                     .px_3()
                     .py_2()
                     .border_b_1()
                     .border_color(theme.border)
-                    .child(format!("mini-pod · {}", self.endpoint_label))
-                    .child(self.daemon_status.clone()),
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .child(format!("mini-pod · {}", self.endpoint_label)),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .when(self.connected == Some(false), |status| {
+                                status.text_color(theme.danger)
+                            })
+                            .child(self.daemon_status.clone()),
+                    ),
             )
             .child(
                 h_flex()
@@ -677,6 +720,8 @@ impl Render for DesktopApp {
                     .child(
                         v_flex()
                             .flex_1()
+                            // Without min_w_0 a long unwrapped output line widens this column.
+                            .min_w_0()
                             .h_full()
                             .gap_3()
                             .p_2()
