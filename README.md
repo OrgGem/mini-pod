@@ -8,7 +8,7 @@ boundary and Podman runs containers inside the guest.
 **Status, 2026-11-30:** [GitHub v0.1.3](https://github.com/OrgGem/mini-pod/releases/tag/v0.1.3)
 and [npm v0.1.3](https://www.npmjs.com/package/@orggem/mini-pod/v/0.1.3)
 are published. A clean Windows registry installation passed both CLI/daemon
-help checks. Workspace **0.1.4** is in release preparation. See
+help checks. Workspace **0.1.5** adds the desktop console to the GitHub host release archives. See
 [status and evidence](docs/status.md).
 
 ## Documentation

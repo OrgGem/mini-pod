@@ -5930,7 +5930,7 @@ dependencies = [
 
 [[package]]
 name = "sandbox-client"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "libc",
  "sandbox-core",
@@ -5941,14 +5941,14 @@ dependencies = [
 
 [[package]]
 name = "sandbox-core"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "tar",
 ]
 
 [[package]]
 name = "sandbox-desktop"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "gpui-kit",
  "sandbox-client",

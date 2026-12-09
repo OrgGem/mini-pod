@@ -1,6 +1,6 @@
 [package]
 name = "sandbox-desktop"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2021"
 # gpui-kit's pinned GPUI snapshot needs a newer toolchain than the core workspace (1.89),
 # so this crate is excluded from the root workspace and keeps its own lockfile.

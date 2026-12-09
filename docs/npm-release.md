@@ -38,7 +38,11 @@ Linux binaries require glibc and may require a sufficiently recent distribution;
 
 ## Publish subsequent releases
 
-Update the workspace and npm manifest versions together, then push the matching version tag. The release workflow builds all targets, uploads npm artifacts, publishes platform packages first, then the main package. Stable versions use npm's `latest` dist-tag; prereleases use `next`.
+Update the workspace, desktop and npm manifest versions together with both Cargo
+lockfiles, then push the matching version tag. The release workflow builds the
+desktop console for each host archive and uploads npm artifacts. It publishes
+platform packages first, then the main package. Stable versions use npm's
+`latest` dist-tag and prereleases use `next`.
 
 If publishing stops partway, some package versions may already exist while the main package was not published. Inspect npm and the artifacts before recovery; an existing version cannot be overwritten. Publish only the missing, matching tarballs with appropriate authorization, or release a new version. Never publish the main package without all five matching platform packages.
 

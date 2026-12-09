@@ -287,6 +287,10 @@ sandbox-cli tui --refresh-ms 500
 
 `bins/sandbox-desktop` is a GPUI ([gpui-kit](https://github.com/longbridge/gpui-kit), pinned by git rev) window over the same owner-only control endpoint. It lists sandboxes (TTL, live/budget RSS, network, Docker endpoint), spawns the three TUI presets, renews (`+300s`), destroys after confirmation, streams `/bin/sh -c` commands in the guest or a container with cancel, and lists/starts/stops/removes guest Podman containers.
 
+Starting with v0.1.5, GitHub host release archives include `sandbox-desktop`
+(`sandbox-desktop.exe` on Windows). Extract the matching host archive and run
+the binary from that directory. The npm distribution provides the CLI and daemon.
+
 It is excluded from the root workspace because gpui-kit needs Rust 1.100+; it has its own `Cargo.lock`. Windows builds need the MSVC toolchain plus Visual Studio Build Tools (C++ workload) and a Windows 10/11 SDK (`fxc.exe`); Linux needs the X11/Wayland/fontconfig development packages GPUI uses.
 
 ```powershell

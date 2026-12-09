@@ -27,23 +27,18 @@ jobs:
         include:
           - target: x86_64-pc-windows-msvc
             os: windows-latest
-            archive: zip
             bin_ext: .exe
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-            archive: tar.gz
+            os: ubuntu-24.04
             bin_ext: ""
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
-            archive: tar.gz
             bin_ext: ""
           - target: x86_64-apple-darwin
-            os: macos-latest
-            archive: tar.gz
+            os: macos-15-intel
             bin_ext: ""
           - target: aarch64-apple-darwin
-            os: macos-latest
-            archive: tar.gz
+            os: macos-15
             bin_ext: ""
     steps:
       - name: Checkout repository
@@ -58,6 +53,17 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
+          workspaces: |
+            .
+            bins/sandbox-desktop
+
+      - name: Install GPUI build dependencies on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ clang libfontconfig-dev libwayland-dev \
+            libwebkit2gtk-4.1-dev libxkbcommon-x11-dev libx11-xcb-dev \
+            libssl-dev libzstd-dev libasound2-dev libvulkan1 vulkan-validationlayers
 
       - name: Build release binaries (sandboxd, sandbox-cli, bundle-pack)
         shell: bash
@@ -68,6 +74,9 @@ jobs:
             -p sandbox-image \
             --bins
 
+      - name: Build desktop console
+        run: cargo build --locked --release --manifest-path bins/sandbox-desktop/Cargo.toml --target ${{ matrix.target }}
+
       - name: Smoke-test host binaries on native architecture
         shell: bash
         env:
@@ -75,12 +84,9 @@ jobs:
           BIN_EXT: ${{ matrix.bin_ext }}
         run: |
           set -euo pipefail
-          case "$TARGET:$(uname -m)" in
-            x86_64-apple-darwin:x86_64|aarch64-apple-darwin:arm64) ;;
-            *-apple-darwin:*) echo "Skipping non-native macOS target $TARGET"; exit 0 ;;
-          esac
           "target/$TARGET/release/sandbox-cli$BIN_EXT" --help
           "target/$TARGET/release/sandboxd$BIN_EXT" --help
+          "bins/sandbox-desktop/target/$TARGET/release/sandbox-desktop$BIN_EXT" --help
 
       - name: Package release archive (Unix)
         if: runner.os != 'Windows'
@@ -100,7 +106,8 @@ jobs:
           cp "target/${TARGET}/release/sandboxd" "${STAGE_DIR}/"
           cp "target/${TARGET}/release/sandbox-cli" "${STAGE_DIR}/"
           cp "target/${TARGET}/release/bundle-pack" "${STAGE_DIR}/"
-          chmod 0755 "${STAGE_DIR}/sandboxd" "${STAGE_DIR}/sandbox-cli" "${STAGE_DIR}/bundle-pack"
+          cp "bins/sandbox-desktop/target/${TARGET}/release/sandbox-desktop" "${STAGE_DIR}/"
+          chmod 0755 "${STAGE_DIR}/sandboxd" "${STAGE_DIR}/sandbox-cli" "${STAGE_DIR}/bundle-pack" "${STAGE_DIR}/sandbox-desktop"
           cp README.md BRD.md docs/release-candidate-v0.1.0.md "${STAGE_DIR}/"
 
           chmod 0755 "${STAGE_DIR}"
@@ -137,6 +144,7 @@ jobs:
           Copy-Item "target\$env:TARGET\release\sandboxd.exe" "$StageDir\"
           Copy-Item "target\$env:TARGET\release\sandbox-cli.exe" "$StageDir\"
           Copy-Item "target\$env:TARGET\release\bundle-pack.exe" "$StageDir\"
+          Copy-Item "bins\sandbox-desktop\target\$env:TARGET\release\sandbox-desktop.exe" "$StageDir\"
           Copy-Item "README.md", "BRD.md", "docs\release-candidate-v0.1.0.md" "$StageDir\"
 
           $ArchiveName = "$StageDir.zip"
@@ -171,22 +179,24 @@ jobs:
           package-manager-cache: false
       - name: Test npm packaging
         run: node --test npm/test/*.test.js
-      - name: Check workspace and npm versions
+      - name: Check workspace, desktop, and npm versions
         shell: bash
         run: |
           set -euo pipefail
-          cargo metadata --locked --no-deps --format-version 1 | node -e '
-            let json = "";
-            process.stdin.on("data", chunk => json += chunk);
-            process.stdin.on("end", () => {
-              const metadata = JSON.parse(json);
-              const versions = ["sandbox-cli", "sandboxd"].map(name => metadata.packages.find(pkg => pkg.name === name)?.version);
-              const expected = require("./npm/package.json").version;
-              if (versions.some(version => version !== expected)) {
-                console.error(`npm version ${expected} does not match Rust package versions ${versions.join(", ")}`);
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const packages = (...args) => JSON.parse(execFileSync(
+              "cargo", ["metadata", "--locked", "--no-deps", "--format-version", "1", ...args]
+            )).packages;
+            const rust = [...packages(), ...packages("--manifest-path", "bins/sandbox-desktop/Cargo.toml")];
+            const expected = require("./npm/package.json").version;
+            for (const name of ["sandbox-cli", "sandboxd", "sandbox-desktop"]) {
+              const actual = rust.find(pkg => pkg.name === name)?.version;
+              if (actual !== expected) {
+                console.error(`${name} version ${actual} does not match npm version ${expected}`);
                 process.exitCode = 1;
               }
-            });'
+            }'
       - name: Stage and pack main package
         shell: bash
         env:
