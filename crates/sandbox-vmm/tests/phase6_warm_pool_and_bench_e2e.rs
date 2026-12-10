@@ -1059,6 +1059,17 @@ async fn e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready(
     let mut container_spec = container_vm_spec(Duration::from_secs(180));
     let require_kvm = std::env::var("MINIPOD_REQUIRE_KVM").as_deref() == Ok("1");
     if require_kvm {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open("/dev/kvm")
+            .expect("benchmark account needs read/write access to /dev/kvm");
+        let available = sandbox_vmm::probe_available_accelerators_for_arch(
+            &fixtures.qemu_bin,
+            fixtures.arch,
+        )
+        .expect("probe QEMU accelerators");
+        eprintln!("QEMU {:?} accelerators: {available:?}", fixtures.qemu_bin);
         vm_spec.acceleration = AccelerationPolicy::Required;
         container_spec.acceleration = AccelerationPolicy::Required;
     }

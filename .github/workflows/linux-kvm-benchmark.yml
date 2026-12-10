@@ -16,9 +16,9 @@ jobs:
           test "$(uname -m)" = x86_64
           test -c /dev/kvm || { echo "::error::No /dev/kvm on this runner"; exit 1; }
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends acl qemu-system-x86 qemu-utils
-          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          python3 - <<'PY'
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils
+          sudo usermod -aG kvm "$(id -un)"
+          sg kvm -c 'python3 -' <<'PY'
           import fcntl, os
           with open("/dev/kvm", "rb+", buffering=0) as kvm:
               os.close(fcntl.ioctl(kvm, 0xAE01, 0))  # KVM_CREATE_VM
@@ -26,6 +26,7 @@ jobs:
           uname -srm
           lscpu
           qemu-system-x86_64 --version
+          qemu-system-x86_64 -accel help
       - name: Build signed x86_64 guest and offline OCI fixtures
         shell: pwsh
         run: |
@@ -38,8 +39,7 @@ jobs:
           MINIPOD_WRITE_BENCH_REPORT: '1'
           MINIPOD_REQUIRE_KVM: '1'
         run: |
-          cargo test --locked -p sandbox-vmm --test phase6_warm_pool_and_bench_e2e \
-            e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready -- --exact --nocapture
+          sg kvm -c 'cargo test --locked -p sandbox-vmm --test phase6_warm_pool_and_bench_e2e e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready -- --exact --nocapture'
           report=docs/benchmarks/phase6-linux-x86_64.md
           grep -Fq '**Accelerator:** kvm' "$report"
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
