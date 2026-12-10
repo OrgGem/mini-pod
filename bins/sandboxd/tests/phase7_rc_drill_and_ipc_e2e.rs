@@ -970,6 +970,13 @@ async fn e2e_rc_daemon_sdk_cli_mcp_and_incident_recovery_drill() {
     );
     assert_eq!(lease1.capabilities.egress_filter, EnforcementLevel::HardLimit);
 
+    let details = client1.inspect(&lease1.id).await.expect("inspect warm checkout");
+    assert_eq!(details["id"], lease1.id.as_str());
+    assert_eq!(details["spec"]["budget"]["guest_ram_mb"], 256);
+    assert_eq!(details["capabilities"]["egress_filter"], "HardLimit");
+    assert!(details["spec"]["lease_ttl"]["secs"].as_u64().unwrap() < 300);
+    assert!(details["accelerator"].is_string());
+
     let host_in = temp.path().join("sdk_in");
     let host_out = temp.path().join("sdk_out");
     fs::create_dir_all(&host_in).expect("create sdk_in");

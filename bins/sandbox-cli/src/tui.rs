@@ -1924,9 +1924,9 @@ fn dispatch_tui_command(
             tokio::spawn(async move {
                 let result = action.execute(&client, id.as_ref(), &values).await;
                 let refresh_containers = matches!(action, Action::Up | Action::Down | Action::Run);
-                let (tone, stdout, stderr) = match result {
-                    Ok(text) => (LogTone::Success, text, String::new()),
-                    Err(error) => (LogTone::Error, String::new(), error.to_string()),
+                let (tone, stdout, stderr, select_sandbox) = match result {
+                    Ok((text, spawned)) => (LogTone::Success, text, String::new(), spawned),
+                    Err(error) => (LogTone::Error, String::new(), error.to_string(), None),
                 };
                 let _ = tx.send(BgEvent::ActionFinished {
                     busy_done: true,
@@ -1935,7 +1935,7 @@ fn dispatch_tui_command(
                     stderr,
                     refresh_all: true,
                     refresh_containers_for: if refresh_containers { id } else { None },
-                    select_sandbox: None,
+                    select_sandbox,
                 });
             });
         }

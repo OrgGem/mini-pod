@@ -105,16 +105,16 @@ impl Action {
         client: &SandboxClient,
         selection: Option<&SandboxId>,
         values: &[String],
-    ) -> Result<String, SandboxError> {
+    ) -> Result<(String, Option<SandboxId>), SandboxError> {
         if self.fields().len() != values.len() || values.iter().any(|s| s.trim().is_empty()) {
             return Err(SandboxError::InvalidSpec("Fill in all fields".into()));
         }
         if self == Self::Doctor {
-            return Ok(format!("{:#}", client.doctor().await?));
+            return Ok((format!("{:#}", client.doctor().await?), None));
         }
         if self == Self::Spawn {
             let lease = client.spawn(custom_spec(values)?).await?;
-            return Ok(format!("Spawned {}", lease.id));
+            return Ok((format!("Spawned {}", lease.id), Some(lease.id)));
         }
         let id =
             selection.ok_or_else(|| SandboxError::InvalidSpec("Select a sandbox first".into()))?;
@@ -197,7 +197,7 @@ impl Action {
                 Ok(output)
             }
             Self::Spawn | Self::Doctor => unreachable!(),
-        }
+        }.map(|output| (output, None))
     }
 }
 

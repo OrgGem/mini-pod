@@ -4392,6 +4392,7 @@ mod tests {
 
         tokio::time::sleep(Duration::from_millis(45)).await;
 
+        assert!(matches!(mgr.inspect_sandbox(&short_lease.id), Err(SandboxError::LeaseExpired(_))));
         assert!(matches!(
             mgr.exec_stream(
                 &short_lease.id,

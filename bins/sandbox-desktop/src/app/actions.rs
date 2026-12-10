@@ -104,7 +104,10 @@ impl DesktopApp {
                     return;
                 }
                 match result {
-                    Ok(output) => {
+                    Ok((output, spawned)) => {
+                        if let Some(id) = spawned {
+                            this.select_sandbox(id, cx);
+                        }
                         this.log.push(Tone::Stdout, &output);
                         if matches!(
                             action,
