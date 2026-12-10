@@ -7,10 +7,12 @@ Tập trung vào Windows x64 và Linux x86_64 với Linux guest, dùng đường
 | Ưu tiên | Kết quả tại `cf60ac8` | Việc còn lại |
 | --- | --- | --- |
 | Windows x64 | QEMU/WHPX chạy đạt benchmark Phase 6. Trung vị 3 mẫu mỗi phép đo gồm cold spawn 1.275,98 ms, warm checkout 3,73 ms, container-ready cold 4.502,36 ms và warm 127,19 ms. | Kiểm tra riêng TCG khi cần chứng nhận đường giả lập. |
-| Linux x86_64 | Đã bỏ import Unix thừa trong CLI. Clippy và test của job Ubuntu đạt trên [CI](https://github.com/OrgGem/mini-pod/actions/runs/48483349821). | Chạy benchmark Phase 6 trên host Linux có KVM. Container Docker cục bộ thiếu `/dev/kvm`. |
+| Linux x86_64 | [CI Ubuntu](https://github.com/OrgGem/mini-pod/actions/runs/48483349821) đạt. Tại `9985877`, [benchmark QEMU/KVM](benchmarks/phase6-linux-x86_64-kvm.md) đạt trên GitHub-hosted Ubuntu 24.04. | Đo lại trên cùng cấu hình khi đánh giá hồi quy. |
 | Linux ARM64 | N0 còn mở theo mục 8. | Đo baseline cùng host trước N1-K. |
 
 Lệnh benchmark Windows dùng harness Phase 6 ở cuối mục 8 với biến môi trường `MINIPOD_REQUIRE_QEMU_TESTS=1`. SHA-256 của manifest x86_64 là `8d97fd6c0122d26782aa22bb124633182de46602f1c194bd353bfc7e0d52d0ba`.
+
+Chạy lại Linux bằng `gh workflow run linux-kvm-benchmark.yml --ref main`. Workflow tạo bundle dev và ảnh OCI trên runner, yêu cầu tăng tốc phần cứng cho cả VM thường và VM chạy Podman, kiểm tra từng session dùng KVM rồi lưu báo cáo và manifest. [Lượt đo 10/12/2026](https://github.com/OrgGem/mini-pod/actions/runs/48484483943) dùng QEMU 8.2.2 trên Intel Xeon 6975P-C, SHA-256 manifest `18b352736662d993d9d9bb4d80e7ec9c09d84753736a4177fda3c76d3a1e1d1c`. Mỗi chỉ số có 3 mẫu. Phần cứng runner có thể thay đổi giữa các lượt.
 
 **Mốc review ngày 04/12/2026.** Đã đối chiếu [Mini-pod](https://github.com/OrgGem/mini-pod/tree/8cb9eeb5a8ce47c53990a8e1888a5ab5c13f3c66) và [Kido](https://github.com/kido-sh/kido/tree/f7e7d4ec583e4b539569e0d9e88b90b71c05d3c1). Chưa có log native boot, benchmark ARM64, kiểm toán đầy đủ mã unsafe hoặc quyết định thông qua BRD mới.
 
