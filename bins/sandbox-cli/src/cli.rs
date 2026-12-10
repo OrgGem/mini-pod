@@ -1,8 +1,6 @@
 //! CLI argument parsing, environment defaults, and `SandboxClient` command dispatch.
 
 use std::collections::BTreeMap;
-#[cfg(unix)]
-use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
