@@ -1,8 +1,18 @@
 # Checkpoint thiết kế Native VMM cho Mini-pod
 
-**Trạng thái:** Đề xuất hậu MVP · **Ngày review:** 04/12/2026 · **Quyết định đề nghị:** thử nghiệm Linux guest ARM64 trên từng host trước khi mở rộng runtime công khai.
+## Phạm vi ưu tiên từ 10/12/2026
 
-**Điểm tiếp tục:** N0 trong bảng lộ trình. Đã đối chiếu mã nguồn Mini-pod tại `8cb9eeb5a8ce47c53990a8e1888a5ab5c13f3c66` và Kido tại `f7e7d4ec583e4b539569e0d9e88b90b71c05d3c1`. Chưa có log native boot, kết quả benchmark ARM64, kiểm toán đầy đủ mã unsafe hoặc quyết định thông qua BRD mới. Các ô nghiệm thu phía dưới đang mở. [Mini-pod tại mốc review](https://github.com/OrgGem/mini-pod/tree/8cb9eeb5a8ce47c53990a8e1888a5ab5c13f3c66) · [Kido tại mốc review](https://github.com/kido-sh/kido/tree/f7e7d4ec583e4b539569e0d9e88b90b71c05d3c1)
+Tập trung vào Windows x64 và Linux x86_64 với Linux guest, dùng đường chạy QEMU hiện có. Hai nền tảng này có thể nghiệm thu độc lập với thử nghiệm ARM64. Nhánh native tiếp theo là Linux ARM64 KVM. Hoãn N1-V, Darwin, snapshot/fork, tối ưu pool, VirtIO-FS và GPU. Các mục bên dưới lưu thiết kế dài hạn.
+
+| Ưu tiên | Kết quả tại `cf60ac8` | Việc còn lại |
+| --- | --- | --- |
+| Windows x64 | QEMU/WHPX chạy đạt benchmark Phase 6. Trung vị 3 mẫu mỗi phép đo gồm cold spawn 1.275,98 ms, warm checkout 3,73 ms, container-ready cold 4.502,36 ms và warm 127,19 ms. | Kiểm tra riêng TCG khi cần chứng nhận đường giả lập. |
+| Linux x86_64 | Đã bỏ import Unix thừa trong CLI. Clippy và test của job Ubuntu đạt trên [CI](https://github.com/OrgGem/mini-pod/actions/runs/48483349821). | Chạy benchmark Phase 6 trên host Linux có KVM. Container Docker cục bộ thiếu `/dev/kvm`. |
+| Linux ARM64 | N0 còn mở theo mục 8. | Đo baseline cùng host trước N1-K. |
+
+Lệnh benchmark Windows dùng harness Phase 6 ở cuối mục 8 với biến môi trường `MINIPOD_REQUIRE_QEMU_TESTS=1`. SHA-256 của manifest x86_64 là `8d97fd6c0122d26782aa22bb124633182de46602f1c194bd353bfc7e0d52d0ba`.
+
+**Mốc review ngày 04/12/2026.** Đã đối chiếu [Mini-pod](https://github.com/OrgGem/mini-pod/tree/8cb9eeb5a8ce47c53990a8e1888a5ab5c13f3c66) và [Kido](https://github.com/kido-sh/kido/tree/f7e7d4ec583e4b539569e0d9e88b90b71c05d3c1). Chưa có log native boot, benchmark ARM64, kiểm toán đầy đủ mã unsafe hoặc quyết định thông qua BRD mới.
 
 ## 1. Kết luận review
 
@@ -130,4 +140,4 @@ Một bộ contract chạy qua entrypoint thật của client/daemon. QEMU làm 
 
 Metadata dependency trực tiếp đã đối chiếu bằng `cargo metadata --locked --format-version 1 --filter-platform aarch64-unknown-linux-gnu --manifest-path vmm-linux/Cargo.toml`: `libc 0.2.191` (MIT OR Apache-2.0), `vm-fdt 0.3.0` (Apache-2.0 OR BSD-3-Clause), `kvm-bindings 0.14.2` (Apache-2.0), `kvm-ioctls 0.25.1` (Apache-2.0 OR MIT), `smoltcp 0.14.0` (0BSD, đường mạng upstream). Kiểm toán từng patch unsafe/FFI và SBOM phân phối vẫn mở.
 
-**Điểm tiếp tục.** Cần runner Linux ARM64 có KVM hoặc Mac Apple Silicon có VZ để thực hiện phần còn lại của N0. Trên host đạt probe, chuẩn bị bundle aarch64, public key và fixture echo-http đúng đường dẫn của Phase 6. Chạy `MINIPOD_REQUIRE_QEMU_TESTS=1 cargo test --locked -p sandbox-vmm --test phase6_warm_pool_and_bench_e2e e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready -- --nocapture`, lưu accelerator thực, OS, digest và số liệu cold/warm/container-ready. Chỉ sau baseline cùng host mới mở spike boot/handshake N1 tương ứng. [Harness Phase 6](../crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs)
+**Điểm tiếp tục cho N1-K.** Cần runner Linux ARM64 có KVM để thực hiện phần còn lại của N0. Trên host đạt probe, chuẩn bị bundle aarch64, public key và fixture echo-http đúng đường dẫn của Phase 6. Chạy `MINIPOD_REQUIRE_QEMU_TESTS=1 cargo test --locked -p sandbox-vmm --test phase6_warm_pool_and_bench_e2e e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready -- --nocapture`, lưu accelerator thực, OS, digest và số liệu cold/warm/container-ready. Chỉ sau baseline cùng host mới mở spike boot/handshake N1 tương ứng. [Harness Phase 6](../crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs)
