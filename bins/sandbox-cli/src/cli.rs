@@ -35,6 +35,7 @@ SUBCOMMANDS:
     status
     doctor [--smoke [--accel <required|preferred|software>]]
     list
+    inspect <SANDBOX_ID>
     tui [--refresh-ms <N>]
     spawn [OPTIONS]
         --operation-id <UUID> (idempotent request)
@@ -102,6 +103,7 @@ pub enum CliCommand {
     Status,
     Doctor { smoke: Option<SandboxSpec> },
     List,
+    Inspect(SandboxId),
     Tui {
         refresh_interval: Duration,
     },
@@ -321,6 +323,12 @@ where
                 id,
                 allow_reaper_socket,
             }
+        }
+        "inspect" => {
+            if check_help_in_rest(rest) {
+                return Ok(CliOutcome::Help(USAGE_TEXT));
+            }
+            CliCommand::Inspect(parse_single_id(rest, "inspect", &mut endpoint_raw, &mut json_output)?)
         }
         "destroy" => {
             if check_help_in_rest(rest) {
@@ -1352,6 +1360,11 @@ pub async fn execute_with_client(
 ) -> Result<u8, SandboxError> {
     match command {
         CliCommand::Doctor { smoke } => Box::pin(execute_doctor(client, json_mode, smoke)).await,
+        CliCommand::Inspect(id) => {
+            let details = client.inspect(&id).await?;
+            print_json(&details);
+            Ok(0)
+        }
         CliCommand::Status => {
             let info = client.status().await?;
             if json_mode {

@@ -209,6 +209,7 @@ impl SandboxSummaryInfo {
 pub enum ControlRequest {
     Status,
     Doctor,
+    Inspect { id: SandboxId },
     GetAccelerator {
         id: SandboxId,
     },
@@ -255,6 +256,7 @@ impl ControlRequest {
         match self {
             Self::Status => json!({ "type": "Status" }),
             Self::Doctor => json!({ "type": "Doctor" }),
+            Self::Inspect { id } => json!({ "type": "Inspect", "id": id.as_str() }),
             Self::GetAccelerator { id } => json!({ "type": "GetAccelerator", "id": id.as_str() }),
             Self::ListSandboxes => json!({ "type": "ListSandboxes" }),
             Self::Spawn { spec } => json!({
@@ -319,6 +321,9 @@ impl ControlRequest {
         match kind.as_str() {
             "Status" => Ok(Self::Status),
             "Doctor" => Ok(Self::Doctor),
+            "Inspect" => Ok(Self::Inspect {
+                id: SandboxId::new(req_string(obj, "id", "ControlRequest::Inspect")?),
+            }),
             "GetAccelerator" => Ok(Self::GetAccelerator {
                 id: SandboxId::new(req_string(obj, "id", "ControlRequest::GetAccelerator")?),
             }),
@@ -389,6 +394,11 @@ pub enum ControlResponse {
     Doctor {
         report: Value,
     },
+    Inspection {
+        spec: SandboxSpec,
+        capabilities: CapabilityReport,
+        accelerator: Option<String>,
+    },
     Accelerator {
         name: Option<String>,
     },
@@ -422,6 +432,12 @@ impl ControlResponse {
                 "status": info.to_json_value(),
             }),
             Self::Doctor { report } => json!({ "type": "Doctor", "report": report }),
+            Self::Inspection { spec, capabilities, accelerator } => json!({
+                "type": "Inspection",
+                "spec": encode_sandbox_spec(spec),
+                "capabilities": encode_capability_report(capabilities),
+                "accelerator": accelerator,
+            }),
             Self::Accelerator { name } => json!({ "type": "Accelerator", "name": name }),
             Self::SandboxList { sandboxes } => json!({
                 "type": "SandboxList",
@@ -480,6 +496,11 @@ impl ControlResponse {
                     report: report.clone(),
                 })
             }
+            "Inspection" => Ok(Self::Inspection {
+                spec: decode_sandbox_spec(req_field(obj, "spec", "Inspection")?)?,
+                capabilities: decode_capability_report(req_field(obj, "capabilities", "Inspection")?)?,
+                accelerator: opt_string(obj, "accelerator", "Inspection")?,
+            }),
             "Accelerator" => {
                 let value = req_field(obj, "name", "ControlResponse::Accelerator")?;
                 let name = match value {
@@ -1533,6 +1554,7 @@ mod tests {
         };
 
         let requests = [
+            ControlRequest::Inspect { id: SandboxId::new("sb-1") },
             ControlRequest::Status,
             ControlRequest::ListSandboxes,
             ControlRequest::Spawn {
@@ -1592,6 +1614,16 @@ mod tests {
         }
 
         let responses = [
+            ControlResponse::Inspection {
+                spec: sample_spec(NetworkPolicy::Isolated, true),
+                accelerator: Some("kvm".into()),
+                capabilities: CapabilityReport {
+                    cpu_quota: EnforcementLevel::HardLimit,
+                    host_rss: EnforcementLevel::BestEffort,
+                    host_storage: EnforcementLevel::BestEffort,
+                    egress_filter: EnforcementLevel::Unsupported,
+                },
+            },
             ControlResponse::Status(DaemonStatusInfo {
                 active_sandboxes: 3,
                 warm_ready_vms: 2,

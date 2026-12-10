@@ -1221,6 +1221,17 @@ async fn dispatch_unary_request(state: &DaemonState, req: ControlRequest) -> Con
                 ))),
             }
         }
+        ControlRequest::Inspect { id } => match state.runtime.inspect_sandbox(&id) {
+            Ok((spec, capabilities)) => match state.runtime.sandbox_accelerator(&id) {
+                Ok(name) => ControlResponse::Inspection {
+                    spec,
+                    capabilities,
+                    accelerator: name.map(str::to_owned),
+                },
+                Err(error) => ControlResponse::Error(error.into()),
+            },
+            Err(error) => ControlResponse::Error(error.into()),
+        },
         ControlRequest::GetAccelerator { id } => match state.runtime.sandbox_accelerator(&id) {
             Ok(name) => ControlResponse::Accelerator {
                 name: name.map(str::to_owned),

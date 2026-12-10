@@ -661,6 +661,19 @@ impl SandboxClient {
         }
     }
 
+    /// Reports effective limits and the remaining lease for a live VM.
+    pub async fn inspect(&self, id: &SandboxId) -> Result<serde_json::Value, SandboxError> {
+        match self.rpc(ControlRequest::Inspect { id: id.clone() }).await? {
+            response @ ControlResponse::Inspection { .. } => {
+                let mut value = response.to_json_value();
+                value.as_object_mut().unwrap().remove("type");
+                value["id"] = serde_json::json!(id.as_str());
+                Ok(value)
+            }
+            other => Err(unexpected_response("Inspect", &other)),
+        }
+    }
+
     /// Returns the actual accelerator reported by an active sandbox's driver.
     pub async fn sandbox_accelerator(&self, id: &SandboxId) -> Result<Option<String>, SandboxError> {
         match self

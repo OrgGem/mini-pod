@@ -267,6 +267,7 @@ pub struct ActiveSandboxSummary {
 }
 
 struct ActiveSandbox {
+    inspection: Option<(SandboxSpec, CapabilityReport)>,
     session: Arc<dyn VmSessionPort>,
     work_dir: PathBuf,
     overlay_path: PathBuf,
@@ -1305,6 +1306,18 @@ impl LocalRuntimeManager {
             .map(|(session, _, _, _)| session)
     }
 
+    /// Returns the admitted limits, current lease duration and effective enforcement.
+    pub fn inspect_sandbox(&self, id: &SandboxId) -> Result<(SandboxSpec, CapabilityReport), SandboxError> {
+        self.get_active_session_for_op(id)?;
+        let active = lock_unpoisoned(&self.active);
+        let entry = active.get(id).ok_or_else(|| SandboxError::NotFound(id.to_string()))?;
+        let (mut spec, capabilities) = entry.inspection.clone()
+            .ok_or_else(|| SandboxError::LeaseExpired(id.to_string()))?;
+        spec.lease_ttl = entry.expires_at.checked_duration_since(Instant::now())
+            .ok_or_else(|| SandboxError::LeaseExpired(id.to_string()))?;
+        Ok((spec, capabilities))
+    }
+
     /// Returns the driver-reported accelerator for a live, leased sandbox.
     pub fn sandbox_accelerator(&self, id: &SandboxId) -> Result<Option<&'static str>, SandboxError> {
         Ok(self.get_active_session_for_op(id)?.accelerator_name())
@@ -1758,6 +1771,7 @@ impl Drop for BootCancellationGuard {
                                 overlay_path.unwrap_or_else(|| work_dir.join("overlay.qcow2"));
                             let reserved_rss_mb = permit.demand().rss_mb;
                             let restored = ActiveSandbox {
+                                inspection: None,
                                 session,
                                 work_dir,
                                 overlay_path,
@@ -2295,6 +2309,7 @@ impl LocalRuntimeManager {
                 if let Some(permit) = _permit {
                     let reserved_rss_mb = permit.demand().rss_mb;
                     let restored = ActiveSandbox {
+                        inspection: None,
                         session,
                         work_dir,
                         overlay_path,
@@ -2446,6 +2461,7 @@ impl LocalRuntimeManager {
             let prev = active.insert(
                 sandbox_id.clone(),
                 ActiveSandbox {
+                    inspection: Some((spec.clone(), capabilities)),
                     session: booted.session,
                     work_dir: booted.work_dir,
                     overlay_path: booted.prepared.overlay_path,
@@ -2956,6 +2972,7 @@ async fn destroy_locked_with_deps(
     let (overlay_path_opt, artifacts, _permit_and_notify) =
         if let Some((entry, mut dying_rss)) = removed_active {
             let ActiveSandbox {
+                inspection: _,
                 session,
                 work_dir,
                 overlay_path,
@@ -3006,6 +3023,7 @@ async fn destroy_locked_with_deps(
             if let Err(err) = kill_res {
                 if session.is_alive() {
                     let restored = ActiveSandbox {
+                        inspection: None,
                         session,
                         work_dir,
                         overlay_path,
@@ -3408,6 +3426,7 @@ async fn dispose_warm_entry_with_deps(
     if kill_res.is_err() && session.is_alive() {
         let permit = permit_slot.take().expect("permit still held");
         let restored = ActiveSandbox {
+            inspection: None,
             session,
             work_dir,
             overlay_path,
@@ -6019,7 +6038,11 @@ mod tests {
         spec_b.network = NetworkPolicy::InternetOnly;
         spec_b.budget.host_rss_budget_mb = Some(768);
         spec_b.budget.host_storage_budget_mb = 2048;
-        let lease_b = mgr.spawn(spec_b).await.unwrap();
+        let lease_b = mgr.spawn(spec_b.clone()).await.unwrap();
+        let (details, capabilities) = mgr.inspect_sandbox(&lease_b.id).unwrap();
+        assert_eq!(details.budget, spec_b.budget);
+        assert_eq!(capabilities, lease_b.capabilities);
+        assert!(details.lease_ttl <= spec_b.lease_ttl);
 
         let listed = mgr.list_active_sandboxes();
         assert_eq!(listed.len(), 2);
