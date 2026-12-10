@@ -1578,11 +1578,11 @@ dependencies = [
  "ratatui",
  "renamore",
  "sandbox-client",
+ "sandbox-console",
  "sandbox-core",
  "sandbox-vmm",
  "serde_json",
  "tokio",
- "yaml-rust2",
 ]
 
 [[package]]
@@ -1594,6 +1594,17 @@ dependencies = [
  "serde_json",
  "tokio",
  "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "sandbox-console"
+version = "0.1.5"
+dependencies = [
+ "sandbox-client",
+ "sandbox-core",
+ "serde_json",
+ "tokio",
+ "yaml-rust2",
 ]
 
 [[package]]

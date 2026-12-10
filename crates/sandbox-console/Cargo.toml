@@ -1,0 +1,13 @@
+[package]
+name = "sandbox-console"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+sandbox-client = { workspace = true }
+sandbox-core = { workspace = true, features = ["safe-tar"] }
+tokio = { workspace = true, features = ["io-std"] }
+serde_json = { workspace = true }
+yaml-rust2 = "0.9"

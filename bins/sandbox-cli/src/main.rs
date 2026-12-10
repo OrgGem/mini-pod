@@ -2,9 +2,8 @@
 //! Layer 4 CLI composition root: user commands routed through `sandbox-client`.
 
 mod cli;
-mod compose;
+use sandbox_console::{compose, image_build};
 mod doctor;
-mod image_build;
 mod run;
 mod tui;
 

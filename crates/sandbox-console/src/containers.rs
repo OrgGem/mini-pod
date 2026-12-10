@@ -1,0 +1,400 @@
+use crate::compose::{
+    docker_http_error, docker_json_request, extract_inspected_host_ports,
+    format_container_list_ports, insert_port_bindings_json, parse_restart_policy_str,
+    parse_short_port, percent_encode_component, split_shell_words, validate_safe_identifier,
+};
+use crate::image_build::validate_image_tag;
+use sandbox_client::console::{
+    build_exec_req, parse_podman_ps_tsv, podman_ps_argv, sanitize_terminal_text, ContainerRow,
+};
+use sandbox_client::{ControlEndpoint, SandboxClient};
+use sandbox_core::safe_tar::{apply_open_no_follow, is_symlink_or_reparse};
+use sandbox_core::{ExecTarget, SandboxError, SandboxId};
+use serde_json::{json, Map, Value};
+use tokio::io::AsyncReadExt;
+
+const IMAGE_STREAM_CHUNK_BYTES: usize = 64 * 1024;
+
+pub async fn query_podman_containers(
+    client: &SandboxClient,
+    sandbox_id: &SandboxId,
+) -> Result<Vec<ContainerRow>, String> {
+    // If Docker compatibility is already active on this sandbox, query `/containers/json?all=true`
+    // so host-forwarded `127.0.0.1:<port>` bindings are reflected accurately.
+    if let Ok(sandboxes) = client.list_sandboxes().await {
+        if let Some(uri) = sandboxes
+            .into_iter()
+            .find(|s| &s.id == sandbox_id)
+            .and_then(|s| s.docker_endpoint)
+        {
+            if let Ok(ep) = ControlEndpoint::parse(&uri) {
+                if let Ok((200, body)) =
+                    docker_json_request(&ep, "GET", "/containers/json?all=true", None).await
+                {
+                    if let Ok(rows) = parse_docker_containers_json(&body) {
+                        return Ok(rows);
+                    }
+                }
+            }
+        }
+    }
+
+    let req = build_exec_req(ExecTarget::Guest, podman_ps_argv(), 20);
+    let out = client
+        .exec_collect(sandbox_id, req)
+        .await
+        .map_err(|e| e.to_string())?;
+    if out.exit.code != Some(0) {
+        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_owned();
+        return Err(if stderr.is_empty() {
+            format!("podman ps exited with {:?}", out.exit.code)
+        } else {
+            stderr
+        });
+    }
+    Ok(parse_podman_ps_tsv(&String::from_utf8_lossy(&out.stdout)))
+}
+
+fn parse_docker_containers_json(body: &[u8]) -> Result<Vec<ContainerRow>, SandboxError> {
+    let arr: Vec<Value> = serde_json::from_slice(body)
+        .map_err(|err| SandboxError::Transport(format!("invalid /containers/json: {err}")))?;
+    let mut rows = Vec::with_capacity(arr.len());
+    for item in arr {
+        let id = item["Id"].as_str().unwrap_or("").to_owned();
+        if id.is_empty() {
+            continue;
+        }
+        let name = item["Names"]
+            .as_array()
+            .and_then(|a| a.first())
+            .and_then(Value::as_str)
+            .map(|n| n.trim_start_matches('/').to_owned())
+            .unwrap_or_else(|| id.chars().take(12).collect());
+        let image = item["Image"].as_str().unwrap_or("-").to_owned();
+        let state = item["State"].as_str().unwrap_or("unknown").to_owned();
+        let status = item["Status"].as_str().unwrap_or("").to_owned();
+        let ports = format_container_list_ports(&item["Ports"]);
+        rows.push(ContainerRow {
+            id: sanitize_terminal_text(&id),
+            name: sanitize_terminal_text(&name),
+            image: sanitize_terminal_text(&image),
+            state: sanitize_terminal_text(&state),
+            status: sanitize_terminal_text(&status),
+            ports: sanitize_terminal_text(&ports),
+        });
+    }
+    Ok(rows)
+}
+
+/// Parses safe TUI `podman run` arguments into `(container_name, image, create_json_payload)`
+/// without ever invoking a shell, enforcing policy and forwarding `-p` ports via `DockerCompat`.
+// shortcut: parses core detached podman-run flags in TUI, use Compose or DOCKER_HOST for volumes/multi-network configs
+pub fn parse_tui_run_container_spec(
+    raw_args: &str,
+) -> Result<(Option<String>, String, Value), SandboxError> {
+    let tokens = split_shell_words(raw_args)?;
+    if tokens.is_empty() {
+        return Err(SandboxError::InvalidSpec(
+            "container run arguments must include an image name".to_owned(),
+        ));
+    }
+
+    let mut name: Option<String> = None;
+    let mut ports = Vec::new();
+    let mut env = Vec::new();
+    let mut workdir: Option<String> = None;
+    let mut user: Option<String> = None;
+    let mut hostname: Option<String> = None;
+    let mut entrypoint: Option<String> = None;
+    let mut network: Option<String> = None;
+    let mut restart = None;
+    let mut auto_remove = false;
+    let mut idx = 0usize;
+
+    let take_opt_val = |flag: &str, idx: &mut usize| -> Result<String, SandboxError> {
+        *idx += 1;
+        tokens
+            .get(*idx)
+            .cloned()
+            .ok_or_else(|| SandboxError::InvalidSpec(format!("missing value after '{flag}'")))
+    };
+
+    while idx < tokens.len() {
+        let tok = tokens[idx].as_str();
+        if tok == "--" {
+            idx += 1;
+            break;
+        }
+        if !tok.starts_with('-') || tok == "-" {
+            break;
+        }
+
+        if matches!(tok, "-d" | "--detach") {
+            idx += 1;
+            continue;
+        }
+        if tok == "--rm" {
+            auto_remove = true;
+            idx += 1;
+            continue;
+        }
+        if tok == "--privileged"
+            || tok.starts_with("--privileged=")
+            || matches!(tok, "-v" | "--volume" | "--mount")
+            || tok.starts_with("--volume=")
+            || tok.starts_with("--mount=")
+        {
+            return Err(SandboxError::PolicyViolation(format!(
+                "flag '{tok}' is forbidden in sandbox container run"
+            )));
+        }
+
+        let (flag, inline_val) = match tok.split_once('=') {
+            Some((f, v)) => (f, Some(v.to_owned())),
+            None => (tok, None),
+        };
+        let next_val = |inline: Option<String>, idx: &mut usize| -> Result<String, SandboxError> {
+            match inline {
+                Some(v) => Ok(v),
+                None => take_opt_val(flag, idx),
+            }
+        };
+
+        match flag {
+            "--name" => {
+                let n = next_val(inline_val, &mut idx)?;
+                validate_safe_identifier(&n, "container name")?;
+                name = Some(n);
+            }
+            "-p" | "--publish" => {
+                let p = next_val(inline_val, &mut idx)?;
+                ports.push(parse_short_port(&p, "tui")?);
+            }
+            "-e" | "--env" => {
+                let kv = next_val(inline_val, &mut idx)?;
+                if kv.is_empty() || !kv.contains('=') || kv.contains('\0') {
+                    return Err(SandboxError::InvalidSpec(format!(
+                        "invalid -e/--env '{kv}' (expected KEY=VALUE)"
+                    )));
+                }
+                env.push(kv);
+            }
+            "-w" | "--workdir" => {
+                workdir = Some(next_val(inline_val, &mut idx)?);
+            }
+            "-u" | "--user" => {
+                user = Some(next_val(inline_val, &mut idx)?);
+            }
+            "--hostname" => {
+                hostname = Some(next_val(inline_val, &mut idx)?);
+            }
+            "--entrypoint" => {
+                entrypoint = Some(next_val(inline_val, &mut idx)?);
+            }
+            "--network" | "--net" => {
+                let net = next_val(inline_val, &mut idx)?;
+                if net.trim().eq_ignore_ascii_case("host") {
+                    return Err(SandboxError::PolicyViolation(
+                        "network mode 'host' is forbidden inside sandbox isolation".to_owned(),
+                    ));
+                }
+                network = Some(net);
+            }
+            "--restart" => {
+                let pol = next_val(inline_val, &mut idx)?;
+                restart = Some(parse_restart_policy_str(&pol, "tui")?);
+            }
+            other => {
+                return Err(SandboxError::InvalidSpec(format!(
+                    "unsupported container run flag '{other}' (supported: -d, --rm, --name, -p, -e, -w, -u, --hostname, --entrypoint, --network, --restart)"
+                )));
+            }
+        }
+        idx += 1;
+    }
+
+    let image = tokens.get(idx).cloned().ok_or_else(|| {
+        SandboxError::InvalidSpec("missing container image in run arguments".to_owned())
+    })?;
+    validate_image_tag(&image)?;
+    let cmd: Vec<String> = tokens[idx + 1..].to_vec();
+
+    let mut root = Map::new();
+    root.insert("Image".to_owned(), Value::String(image.clone()));
+    if !cmd.is_empty() {
+        root.insert("Cmd".to_owned(), json!(cmd));
+    }
+    if let Some(ep) = entrypoint {
+        root.insert("Entrypoint".to_owned(), json!([ep]));
+    }
+    if !env.is_empty() {
+        root.insert("Env".to_owned(), json!(env));
+    }
+    if let Some(wd) = workdir {
+        root.insert("WorkingDir".to_owned(), Value::String(wd));
+    }
+    if let Some(u) = user {
+        root.insert("User".to_owned(), Value::String(u));
+    }
+    if let Some(hn) = hostname {
+        root.insert("Hostname".to_owned(), Value::String(hn));
+    }
+
+    let mut hc = Map::new();
+    if auto_remove {
+        hc.insert("AutoRemove".to_owned(), Value::Bool(true));
+    }
+    insert_port_bindings_json(&mut root, &mut hc, &ports, &[]);
+    if let Some(net) = network {
+        hc.insert("NetworkMode".to_owned(), Value::String(net));
+    }
+    if let Some(r) = restart {
+        hc.insert(
+            "RestartPolicy".to_owned(),
+            json!({
+                "Name": r.name,
+                "MaximumRetryCount": r.maximum_retry_count,
+            }),
+        );
+    }
+    root.insert("HostConfig".to_owned(), Value::Object(hc));
+
+    Ok((name, image, Value::Object(root)))
+}
+
+pub async fn run_container_via_docker_compat(
+    client: &SandboxClient,
+    sandbox_id: &SandboxId,
+    raw_args: &str,
+) -> Result<(String, String), SandboxError> {
+    let (name_opt, _image, payload) = parse_tui_run_container_spec(raw_args)?;
+    let docker_uri = client.enable_docker_compat(sandbox_id, false).await?;
+    let docker_ep = ControlEndpoint::parse(&docker_uri)?;
+
+    let create_path = match &name_opt {
+        Some(n) => format!("/containers/create?name={}", percent_encode_component(n)),
+        None => "/containers/create".to_owned(),
+    };
+    let (cst, cbody) =
+        docker_json_request(&docker_ep, "POST", &create_path, Some(&payload)).await?;
+    if cst != 201 {
+        return Err(docker_http_error("create container", cst, &cbody));
+    }
+    let created: Value = serde_json::from_slice(&cbody)
+        .map_err(|err| SandboxError::Transport(format!("invalid create container JSON: {err}")))?;
+    let ctr_id = created["Id"]
+        .as_str()
+        .ok_or_else(|| SandboxError::Transport("create container missing 'Id'".to_owned()))?
+        .to_owned();
+
+    let enc_id = percent_encode_component(&ctr_id);
+    let (sst, sbody) = docker_json_request(
+        &docker_ep,
+        "POST",
+        &format!("/containers/{enc_id}/start"),
+        None,
+    )
+    .await?;
+    if sst != 204 && sst != 304 {
+        return Err(docker_http_error("start container", sst, &sbody));
+    }
+
+    let (ist, ibody) = docker_json_request(
+        &docker_ep,
+        "GET",
+        &format!("/containers/{enc_id}/json"),
+        None,
+    )
+    .await?;
+    let host_ports = if ist == 200 {
+        serde_json::from_slice::<Value>(&ibody)
+            .ok()
+            .map(|v| extract_inspected_host_ports(&v))
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let label = name_opt.unwrap_or_else(|| ctr_id.chars().take(12).collect());
+    let ports_summary = if host_ports.is_empty() {
+        "detached".to_owned()
+    } else {
+        host_ports.join(", ")
+    };
+    Ok((label, ports_summary))
+}
+
+pub async fn stream_image_tar_into_podman(
+    client: &SandboxClient,
+    sandbox_id: &SandboxId,
+    host_tar_path: &std::path::Path,
+) -> Result<(String, String), String> {
+    let path_owned = host_tar_path.to_path_buf();
+    let std_file = tokio::task::spawn_blocking(move || -> Result<std::fs::File, String> {
+        let meta = std::fs::symlink_metadata(&path_owned)
+            .map_err(|e| format!("cannot inspect '{}': {e}", path_owned.display()))?;
+        if is_symlink_or_reparse(&meta) || !meta.file_type().is_file() {
+            return Err(format!(
+                "'{}' must be a regular non-symlink .tar file",
+                path_owned.display()
+            ));
+        }
+        let mut opts = std::fs::OpenOptions::new();
+        opts.read(true);
+        apply_open_no_follow(&mut opts);
+        let f = opts
+            .open(&path_owned)
+            .map_err(|e| format!("cannot open '{}': {e}", path_owned.display()))?;
+        let open_meta = f
+            .metadata()
+            .map_err(|e| format!("cannot stat '{}': {e}", path_owned.display()))?;
+        if is_symlink_or_reparse(&open_meta) || !open_meta.file_type().is_file() {
+            return Err(format!(
+                "'{}' must be a regular non-symlink .tar file",
+                path_owned.display()
+            ));
+        }
+        Ok(f)
+    })
+    .await
+    .map_err(|e| format!("file open task failed: {e}"))??;
+
+    let mut file = tokio::fs::File::from_std(std_file);
+
+    let req = build_exec_req(
+        ExecTarget::Guest,
+        vec!["/usr/bin/podman".to_owned(), "load".to_owned()],
+        180,
+    );
+    let mut stream = client
+        .exec_stream(sandbox_id, req)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let mut buf = vec![0u8; IMAGE_STREAM_CHUNK_BYTES];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .await
+            .map_err(|e| format!("read error: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        stream
+            .write_stdin(buf[..n].to_vec())
+            .await
+            .map_err(|e| format!("stdin stream error: {e}"))?;
+    }
+    stream.close_stdin();
+
+    let collected = stream.collect().await.map_err(|e| e.to_string())?;
+    let stdout = String::from_utf8_lossy(&collected.stdout).into_owned();
+    let stderr = String::from_utf8_lossy(&collected.stderr).into_owned();
+    if collected.exit.code != Some(0) {
+        return Err(if stderr.trim().is_empty() {
+            format!("podman load exited with {:?}", collected.exit.code)
+        } else {
+            stderr.trim().to_owned()
+        });
+    }
+    Ok((stdout, stderr))
+}

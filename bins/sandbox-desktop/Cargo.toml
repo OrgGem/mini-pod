@@ -9,6 +9,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+sandbox-console = { path = "../../crates/sandbox-console" }
 # Pinned per AGENTS.md: longbridge/gpui-kit 0.13.0 at 2026-12-07.
 gpui-kit = { git = "https://github.com/longbridge/gpui-kit", rev = "c9fbc41e6511c38f98579d2b9f778d3b6896142f" }
 sandbox-client = { path = "../../crates/sandbox-client" }

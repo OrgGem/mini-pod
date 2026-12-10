@@ -161,6 +161,23 @@ pub async fn execute_compose(
     json_mode: bool,
     action: ComposeAction,
 ) -> Result<u8, SandboxError> {
+    render_compose(client, sandbox_id, json_mode, action, true, |error, line| {
+        if error {
+            eprintln!("{line}");
+        } else {
+            println!("{line}");
+        }
+    }).await
+}
+
+pub async fn render_compose(
+    client: &SandboxClient,
+    sandbox_id: &SandboxId,
+    json_mode: bool,
+    action: ComposeAction,
+    stream_build: bool,
+    mut emit: impl FnMut(bool, String),
+) -> Result<u8, SandboxError> {
     match action {
         ComposeAction::Up {
             file,
@@ -171,7 +188,7 @@ pub async fn execute_compose(
             let compose_path = resolve_compose_file(file.as_deref())?;
             let spec = load_compose_spec_from_path(&compose_path, project.as_deref())?;
             let started =
-                compose_up_in_sandbox(client, sandbox_id, &spec, build, deadline, !json_mode)
+                compose_up_in_sandbox(client, sandbox_id, &spec, build, deadline, stream_build && !json_mode)
                     .await?;
             if json_mode {
                 let items: Vec<Value> = started
@@ -186,30 +203,27 @@ pub async fn execute_compose(
                         })
                     })
                     .collect();
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&json!({
+                emit(false, serde_json::to_string_pretty(&json!({
                         "project": spec.project_name,
                         "services": items,
                     }))
-                    .unwrap_or_default()
-                );
+                    .unwrap_or_default());
             } else {
-                println!(
+                emit(false, format!(
                     "compose project '{}' up ({} service(s)):",
                     spec.project_name,
                     started.len()
-                );
+                ));
                 for s in &started {
                     let ports = if s.host_ports.is_empty() {
                         "-".to_owned()
                     } else {
                         s.host_ports.join(", ")
                     };
-                    println!(
+                    emit(false, format!(
                         "  {:<18} {:<26} {:<24} ports={}",
                         s.service, s.container_name, s.image, ports
-                    );
+                    ));
                 }
             }
             Ok(0)
@@ -220,30 +234,27 @@ pub async fn execute_compose(
             let docker_ep = ControlEndpoint::parse(&docker_uri)?;
             let rows = list_project_containers(&docker_ep, &project_name).await?;
             if json_mode {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&json!({
+                emit(false, serde_json::to_string_pretty(&json!({
                         "project": project_name,
                         "containers": rows,
                     }))
-                    .unwrap_or_default()
-                );
+                    .unwrap_or_default());
             } else if rows.is_empty() {
-                println!("no containers found for compose project '{project_name}'");
+                emit(false, format!("no containers found for compose project '{project_name}'"));
             } else {
-                println!(
+                emit(false, format!(
                     "{:<16} {:<24} {:<24} {:<12} PORTS",
                     "SERVICE", "CONTAINER", "IMAGE", "STATE"
-                );
+                ));
                 for row in &rows {
-                    println!(
+                    emit(false, format!(
                         "{:<16} {:<24} {:<24} {:<12} {}",
                         row["service"].as_str().unwrap_or("-"),
                         row["name"].as_str().unwrap_or("-"),
                         row["image"].as_str().unwrap_or("-"),
                         row["state"].as_str().unwrap_or("-"),
                         row["ports"].as_str().unwrap_or("-"),
-                    );
+                    ));
                 }
             }
             Ok(0)
@@ -301,23 +312,20 @@ pub async fn execute_compose(
                     }));
                 } else {
                     for line in stdout.lines() {
-                        println!("[{svc}] {line}");
+                        emit(false, format!("[{svc}] {line}"));
                     }
                     for line in stderr.lines() {
-                        eprintln!("[{svc}] {line}");
+                        emit(true, format!("[{svc}] {line}"));
                     }
                 }
             }
 
             if json_mode {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&json!({
+                emit(false, serde_json::to_string_pretty(&json!({
                         "project": project_name,
                         "logs": logs_json,
                     }))
-                    .unwrap_or_default()
-                );
+                    .unwrap_or_default());
             }
             Ok(0)
         }
@@ -329,18 +337,15 @@ pub async fn execute_compose(
             let project_name = resolve_project_name_for_query(file.as_deref(), project.as_deref())?;
             let summary = compose_down_in_sandbox(client, sandbox_id, &project_name, volumes).await?;
             if json_mode {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&summary).unwrap_or_default()
-                );
+                emit(false, serde_json::to_string_pretty(&summary).unwrap_or_default());
             } else {
-                println!(
+                emit(false, format!(
                     "compose project '{}' down: removed_containers={} removed_networks={} removed_volumes={}",
                     project_name,
                     summary["removed_containers"].as_u64().unwrap_or(0),
                     summary["removed_networks"].as_u64().unwrap_or(0),
                     summary["removed_volumes"].as_u64().unwrap_or(0),
-                );
+                ));
             }
             Ok(0)
         }
@@ -2529,7 +2534,7 @@ pub(crate) fn format_container_list_ports(ports_val: &Value) -> String {
     }
 }
 
-pub(crate) fn percent_encode_component(raw: &str) -> String {
+pub fn percent_encode_component(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     for b in raw.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
@@ -2541,7 +2546,7 @@ pub(crate) fn percent_encode_component(raw: &str) -> String {
     out
 }
 
-pub(crate) fn docker_http_error(op: &str, status: u16, body: &[u8]) -> SandboxError {
+pub fn docker_http_error(op: &str, status: u16, body: &[u8]) -> SandboxError {
     let detail = serde_json::from_slice::<Value>(body)
         .ok()
         .and_then(|v| v["message"].as_str().map(str::to_owned))
@@ -2554,7 +2559,7 @@ pub(crate) fn docker_http_error(op: &str, status: u16, body: &[u8]) -> SandboxEr
 }
 
 /// Sends a single HTTP/1.1 JSON request (`Connection: close`) over the owner-only `DockerCompat` IPC endpoint.
-pub(crate) async fn docker_json_request(
+pub async fn docker_json_request(
     endpoint: &ControlEndpoint,
     method: &str,
     path_and_query: &str,

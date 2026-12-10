@@ -8,6 +8,7 @@ members = [
     "crates/sandbox-image",
     "crates/sandbox-docker-compat",
     "crates/sandbox-client",
+    "crates/sandbox-console",
     "bins/sandboxd",
     "bins/sandbox-cli",
     "guest/tiny-init",
