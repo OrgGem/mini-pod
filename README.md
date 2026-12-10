@@ -11,6 +11,8 @@ are published. A clean Windows registry installation passed both CLI/daemon
 help checks. Workspace **0.1.5** adds the desktop console to the GitHub host release archives. See
 [status and evidence](docs/status.md).
 
+For the current source build, see [CLI, TUI and Desktop actions](docs/console-parity.md).
+
 ## Documentation
 
 | Document | Use it for |
