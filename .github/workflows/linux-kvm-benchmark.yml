@@ -1,0 +1,54 @@
+name: Linux x86_64 KVM benchmark
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify KVM as the runner user
+        run: |
+          test "$(uname -m)" = x86_64
+          test -c /dev/kvm || { echo "::error::No /dev/kvm on this runner"; exit 1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends acl qemu-system-x86 qemu-utils
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          python3 - <<'PY'
+          import fcntl, os
+          with open("/dev/kvm", "rb+", buffering=0) as kvm:
+              os.close(fcntl.ioctl(kvm, 0xAE01, 0))  # KVM_CREATE_VM
+          PY
+          uname -srm
+          lscpu
+          qemu-system-x86_64 --version
+      - name: Build signed x86_64 guest and offline OCI fixtures
+        shell: pwsh
+        run: |
+          ./scripts/build-portable-bundles.ps1 -Architectures x86_64
+          ./scripts/build-test-oci-images.ps1 -Arch x86_64
+      - name: Benchmark cold boot, warm checkout and container readiness
+        shell: bash
+        env:
+          MINIPOD_REQUIRE_QEMU_TESTS: '1'
+          MINIPOD_WRITE_BENCH_REPORT: '1'
+          MINIPOD_REQUIRE_KVM: '1'
+        run: |
+          cargo test --locked -p sandbox-vmm --test phase6_warm_pool_and_bench_e2e \
+            e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready -- --exact --nocapture
+          report=docs/benchmarks/phase6-linux-x86_64.md
+          grep -Fq '**Accelerator:** kvm' "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum .cache/bundles-src/x86_64/manifest.v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64-kvm-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            docs/benchmarks/phase6-linux-x86_64.md
+            .cache/bundles-src/x86_64/manifest.v1
+          include-hidden-files: true
+          if-no-files-found: error

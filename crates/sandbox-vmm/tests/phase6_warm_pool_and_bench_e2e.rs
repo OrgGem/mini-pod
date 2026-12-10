@@ -37,7 +37,7 @@ use sandbox_runtime::{
 };
 use sandbox_vmm::{
     discover_qemu_binary_for_arch, discover_qemu_img_binary, kill_verified_orphan_process,
-    probe_available_accelerators_for_arch, QemuDriverConfig, QemuVmDriver,
+    QemuDriverConfig, QemuVmDriver,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -741,40 +741,11 @@ async fn stop_and_remove_container(docker: &Docker, cid: &str, host_port: u16) {
         .expect("remove container");
 }
 
-async fn detect_active_accelerator(
-    fixtures: &Phase6Fixtures,
-    mgr: &LocalRuntimeManager,
-    state_dir: &Path,
-    id: &SandboxId,
-) -> String {
-    let stderr_path = state_dir
-        .join("sandboxes")
-        .join(id.as_str())
-        .join("qemu-stderr.log");
-    let stderr_text = fs::read_to_string(&stderr_path).unwrap_or_default();
-    let lower_err = stderr_text.to_ascii_lowercase();
-    if lower_err.contains("windows hypervisor platform accelerator is operational") {
-        return "whpx".to_owned();
-    }
-
-    let guest_probe = run_guest_sh(
-        mgr,
-        id,
-        "if grep -qw hypervisor /proc/cpuinfo 2>/dev/null; then echo hw; else echo tcg; fi",
-    )
-    .await
-    .ok()
-    .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
-    .unwrap_or_default();
-
-    if guest_probe == "hw" {
-        let available = probe_available_accelerators_for_arch(&fixtures.qemu_bin, fixtures.arch)
-            .unwrap_or_default();
-        if let Some(hw) = available.into_iter().find(|a| a.is_hardware()) {
-            return hw.as_qemu_arg().to_owned();
-        }
-    }
-    "tcg".to_owned()
+fn active_accelerator(manager: &LocalRuntimeManager, id: &SandboxId) -> &'static str {
+    manager
+        .sandbox_accelerator(id)
+        .expect("query live VM")
+        .expect("QEMU must report its active accelerator")
 }
 
 fn write_file_atomic(path: &Path, content: &str) {
@@ -1084,8 +1055,14 @@ async fn e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready(
     };
 
     const SAMPLES: usize = 3;
-    let vm_spec = isolated_small_spec(Duration::from_secs(180));
-    let container_spec = container_vm_spec(Duration::from_secs(180));
+    let mut vm_spec = isolated_small_spec(Duration::from_secs(180));
+    let mut container_spec = container_vm_spec(Duration::from_secs(180));
+    let require_kvm = std::env::var("MINIPOD_REQUIRE_KVM").as_deref() == Ok("1");
+    if require_kvm {
+        vm_spec.acceleration = AccelerationPolicy::Required;
+        container_spec.acceleration = AccelerationPolicy::Required;
+    }
+    let acceleration_policy = vm_spec.acceleration;
 
     // 1. Cold Boot (WarmPool disabled): cold_boot_spawn & cold_boot_first_exec.
     let cold_harness = build_phase6_runtime(
@@ -1115,15 +1092,14 @@ async fn e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready(
         assert_eq!(out.exit.code, Some(0));
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "ok");
 
+        let active = active_accelerator(&cold_harness.manager, &lease.id);
         if idx == 0 {
-            detected_accel = detect_active_accelerator(
-                &fixtures,
-                &cold_harness.manager,
-                &cold_harness.state_dir,
-                &lease.id,
-            )
-            .await;
+            if require_kvm {
+                assert_eq!(active, "kvm");
+            }
+            detected_accel = active.to_owned();
         }
+        assert_eq!(active, detected_accel);
 
         assert_eq!(
             cold_harness
@@ -1177,6 +1153,7 @@ async fn e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready(
         let exec_t0 = Instant::now();
         let out = run_guest_echo_ok(&warm_harness.manager, &lease.id).await;
         let first_exec_dur = exec_t0.elapsed();
+        assert_eq!(active_accelerator(&warm_harness.manager, &lease.id), detected_accel);
         assert_eq!(out.exit.code, Some(0));
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "ok");
 
@@ -1225,6 +1202,7 @@ async fn e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready(
             .spawn(container_spec.clone())
             .await
             .expect("spawn fresh VM for Container-Ready benchmark");
+        assert_eq!(active_accelerator(&container_harness.manager, &lease.id), detected_accel);
 
         let compat = Arc::new(DockerCompatServer::new(
             Arc::clone(&container_harness.manager) as Arc<dyn SandboxTunnelPort>,
@@ -1312,7 +1290,7 @@ async fn e2e_separated_four_metric_benchmark_cold_warm_snapshot_container_ready(
     let full_markdown = format!(
         "{}\n## Measurement Notes & Scope\n\n\
         - **Suite:** `crates/sandbox-vmm/tests/phase6_warm_pool_and_bench_e2e.rs`\n\
-        - **Cold Boot (`cold_boot_spawn`, `cold_boot_first_exec`):** `WarmPoolConfig` disabled (`target_size = 0`); VM spec = 1 vCPU, 256 MiB guest RAM, 512 MiB host RSS cap, 256 MiB disk / 512 MiB host storage (`NetworkPolicy::Isolated`, `AccelerationPolicy::Preferred`). `cold_boot_spawn` times `RuntimeManager::spawn()`; `cold_boot_first_exec` times from `spawn()` return until the first guest `exec_stream` (`/bin/echo ok`) completes.\n\
+        - **Cold Boot (`cold_boot_spawn`, `cold_boot_first_exec`):** `WarmPoolConfig` disabled (`target_size = 0`); VM spec = 1 vCPU, 256 MiB guest RAM, 512 MiB host RSS cap, 256 MiB disk / 512 MiB host storage (`NetworkPolicy::Isolated`, `AccelerationPolicy::{acceleration_policy:?}`). `cold_boot_spawn` times `RuntimeManager::spawn()`; `cold_boot_first_exec` times from `spawn()` return until the first guest `exec_stream` (`/bin/echo ok`) completes.\n\
         - **Warm Checkout (`warm_checkout_spawn`, `warm_checkout_first_exec`):** Pool pre-warmed cleanly to `ready_vms = 1` before each sample (`1 vCPU / 256 MiB RAM`). `warm_checkout_spawn` times `RuntimeManager::spawn()` checkout; `warm_checkout_first_exec` times from `spawn()` return until `/bin/echo ok` completes.\n\
         - **Snapshot Restore (`snapshot_restore`):** Explicitly marked `DeferredPostMvp` per `BRD.md` Section 4.1 & Section 6.\n\
         - **Container-Ready (`container_ready_cold_podman`, `container_ready_warm_vm`):** VM spec = 2 vCPU, 768 MiB guest RAM, 1024 MiB host RSS cap, 512 MiB disk / 1024 MiB host storage, attached to `DockerCompatServer` on loopback HTTP (`bollard`). `container_ready_cold_podman` measures the first container start on a fresh VM (`podman system service` lazy cold boot + `import_image(echo-http.tar)` + `create_container` + `start_container` + `inspect_container` + Host HTTP `GET 127.0.0.1:<port>/hello` returning `200 OK`); `container_ready_warm_vm` measures subsequent `create_container` + `start_container` + `inspect_container` + Host HTTP `GET 127.0.0.1:<port>/hello` `200 OK` iterations on the Podman-warm VM with `echo-http` pre-imported (stopping and removing each prior container cleanly between iterations).\n",

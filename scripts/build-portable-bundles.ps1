@@ -15,7 +15,9 @@ Outputs signed bundles to <OutDir>\<arch> (default: <repo>\.cache\bundles-src\<a
 [CmdletBinding()]
 param(
     [string]$OutDir = "",
-    [string]$KeyDir = ""
+    [string]$KeyDir = "",
+    [ValidateSet("x86_64", "aarch64")]
+    [string[]]$Architectures = @("x86_64", "aarch64")
 )
 
 Set-StrictMode -Version Latest
@@ -83,7 +85,7 @@ if ($HasSecret -xor $HasPublic) {
 }
 if (-not ($HasSecret -and $HasPublic)) {
     Write-Host "[0/2] Generating Ed25519 bundle dev keypair in '$ResolvedKeyDir'..."
-    & cargo run --manifest-path "$RepoRoot\Cargo.toml" --locked --package sandbox-image --bin bundle-pack -- `
+    & cargo run --manifest-path "$RepoRoot/Cargo.toml" --locked --package sandbox-image --bin bundle-pack -- `
         --generate-keypair $SecretKeyPath $PublicKeyPath
     if ($LASTEXITCODE -ne 0) {
         throw "bundle-pack --generate-keypair failed with exit code $LASTEXITCODE."
@@ -476,6 +478,7 @@ $Targets = @(
 )
 
 foreach ($Target in $Targets) {
+    if ($Target.Arch -notin $Architectures) { continue }
     $Arch = $Target.Arch
     $Platform = $Target.Platform
     $ArchOutDir = Join-Path $ResolvedOutDir $Arch
@@ -533,7 +536,7 @@ foreach ($Target in $Targets) {
 
     $BundleId = "minipod-linux-$Arch-v1"
     Write-Host "=== [$Arch] Packing and signing bundle '$BundleId' ==="
-    & cargo run --manifest-path "$RepoRoot\Cargo.toml" --locked --package sandbox-image --bin bundle-pack -- `
+    & cargo run --manifest-path "$RepoRoot/Cargo.toml" --locked --package sandbox-image --bin bundle-pack -- `
         --bundle-dir $ArchOutDir `
         --bundle-id $BundleId `
         --host-os "any" `
