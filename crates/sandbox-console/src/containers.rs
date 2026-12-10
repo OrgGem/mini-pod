@@ -143,7 +143,12 @@ fn parse_docker_containers_json(body: &[u8]) -> Result<Vec<ContainerRow>, Sandbo
 pub fn parse_tui_run_container_spec(
     raw_args: &str,
 ) -> Result<(Option<String>, String, Value), SandboxError> {
-    let tokens = split_shell_words(raw_args)?;
+    parse_container_args(&split_shell_words(raw_args)?)
+}
+
+fn parse_container_args(
+    tokens: &[String],
+) -> Result<(Option<String>, String, Value), SandboxError> {
     if tokens.is_empty() {
         return Err(SandboxError::InvalidSpec(
             "container run arguments must include an image name".to_owned(),
@@ -318,7 +323,15 @@ pub async fn run_container_via_docker_compat(
     sandbox_id: &SandboxId,
     raw_args: &str,
 ) -> Result<(String, String), SandboxError> {
-    let (name_opt, _image, payload) = parse_tui_run_container_spec(raw_args)?;
+    run_container_args(client, sandbox_id, &split_shell_words(raw_args)?).await
+}
+
+pub async fn run_container_args(
+    client: &SandboxClient,
+    sandbox_id: &SandboxId,
+    args: &[String],
+) -> Result<(String, String), SandboxError> {
+    let (name_opt, _image, payload) = parse_container_args(args)?;
     let docker_uri = client.enable_docker_compat(sandbox_id, false).await?;
     let docker_ep = ControlEndpoint::parse(&docker_uri)?;
 
@@ -448,4 +461,16 @@ pub async fn stream_image_tar_into_podman(
         });
     }
     Ok((stdout, stderr))
+}
+
+#[test]
+fn literal_command_arguments_are_not_split_again() {
+    let (_, _, payload) = parse_container_args(&[
+        "alpine".into(),
+        "echo".into(),
+        "a b".into(),
+        "--help".into(),
+    ])
+    .unwrap();
+    assert_eq!(payload["Cmd"], json!(["echo", "a b", "--help"]));
 }

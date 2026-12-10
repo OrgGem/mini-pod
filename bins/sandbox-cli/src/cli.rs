@@ -8,20 +8,22 @@ use sandbox_client::console::format_network_short;
 use sandbox_client::default_control_endpoint_with;
 use sandbox_client::{ClientOutputKind, ControlEndpoint, SandboxClient};
 use sandbox_core::{
-    DestroyStatus, EnforcementLevel,
-    ExecExitStatus, ExecRequest, ExecTarget,
-    SandboxError, SandboxId, SandboxSpec,
+    DestroyStatus, EnforcementLevel, ExecExitStatus, ExecRequest, ExecTarget, SandboxError,
+    SandboxId, SandboxSpec,
 };
 use serde_json::{json, Value};
 use tokio::io::AsyncWriteExt;
 
-use sandbox_console::options::*;
-#[cfg(test)]
-use sandbox_core::{AccelerationPolicy, EgressRule, IsolationMode, NetworkPolicy};
 use crate::compose::{execute_compose, ComposeAction};
 use crate::doctor::execute_doctor;
 use crate::image_build::{build_image_in_sandbox, ImageBuildSpec};
 use crate::run::{execute_run, RunSpec};
+use sandbox_console::containers::{
+    query_podman_containers, run_container_args, stream_image_tar_into_podman, ContainerChange,
+};
+use sandbox_console::options::*;
+#[cfg(test)]
+use sandbox_core::{AccelerationPolicy, EgressRule, IsolationMode, NetworkPolicy};
 
 pub const USAGE_TEXT: &str = "\
 mini-pod sandbox command-line interface (routed via SandboxClient)
@@ -39,6 +41,11 @@ SUBCOMMANDS:
     doctor [--smoke [--accel <required|preferred|software>]]
     list
     inspect <SANDBOX_ID>
+    container <SANDBOX_ID> list
+    container <SANDBOX_ID> run -- [OPTIONS] IMAGE [COMMAND...]
+    container <SANDBOX_ID> start|stop|logs <CONTAINER>
+    container <SANDBOX_ID> rm --force <CONTAINER>
+    image-load <SANDBOX_ID> <IMAGE_TAR>
     tui [--refresh-ms <N>]
     spawn [OPTIONS]
         --operation-id <UUID> (idempotent request)
@@ -104,14 +111,23 @@ pub enum CliOutcome {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CliCommand {
     Status,
-    Doctor { smoke: Option<SandboxSpec> },
+    Doctor {
+        smoke: Option<SandboxSpec>,
+    },
     List,
     Inspect(SandboxId),
+    Containers(SandboxId),
+    ContainerRun(SandboxId, Vec<String>),
+    ContainerChange(SandboxId, ContainerChange, String),
+    ImageLoad(SandboxId, PathBuf),
     Tui {
         refresh_interval: Duration,
     },
     Spawn(SandboxSpec),
-    SpawnKeyed { operation_id: String, spec: SandboxSpec },
+    SpawnKeyed {
+        operation_id: String,
+        spec: SandboxSpec,
+    },
     Run(Box<RunSpec>),
     Exec {
         id: SandboxId,
@@ -327,11 +343,64 @@ where
                 allow_reaper_socket,
             }
         }
+        "container" | "image-load" => {
+            if check_help_before_double_dash(rest) {
+                return Ok(CliOutcome::Help(USAGE_TEXT));
+            }
+            let id = req_sandbox_id(rest.first().cloned(), subcmd)?;
+            let invalid =
+                || SandboxError::InvalidSpec(format!("invalid {subcmd} arguments (see --help)"));
+            match (subcmd, &rest[1..]) {
+                ("image-load", [path]) if !path.is_empty() => {
+                    CliCommand::ImageLoad(id, path.into())
+                }
+                ("container", [op]) if op == "list" => CliCommand::Containers(id),
+                ("container", [op, sep, argv @ ..])
+                    if op == "run" && sep == "--" && !argv.is_empty() =>
+                {
+                    CliCommand::ContainerRun(id, argv.to_vec())
+                }
+                ("container", [op, force, name])
+                    if op == "rm" && force == "--force" && !name.is_empty() =>
+                {
+                    CliCommand::ContainerChange(id, ContainerChange::Remove, name.clone())
+                }
+                ("container", [op, name]) if !name.is_empty() && !name.starts_with('-') => match op
+                    .as_str()
+                {
+                    "start" => {
+                        CliCommand::ContainerChange(id, ContainerChange::Start, name.clone())
+                    }
+                    "stop" => CliCommand::ContainerChange(id, ContainerChange::Stop, name.clone()),
+                    "logs" => CliCommand::Exec {
+                        id,
+                        req: sandbox_client::console::build_exec_req(
+                            ExecTarget::Guest,
+                            vec![
+                                "/usr/bin/podman".into(),
+                                "logs".into(),
+                                "--tail".into(),
+                                "100".into(),
+                                name.clone(),
+                            ],
+                            30,
+                        ),
+                    },
+                    _ => return Err(invalid()),
+                },
+                _ => return Err(invalid()),
+            }
+        }
         "inspect" => {
             if check_help_in_rest(rest) {
                 return Ok(CliOutcome::Help(USAGE_TEXT));
             }
-            CliCommand::Inspect(parse_single_id(rest, "inspect", &mut endpoint_raw, &mut json_output)?)
+            CliCommand::Inspect(parse_single_id(
+                rest,
+                "inspect",
+                &mut endpoint_raw,
+                &mut json_output,
+            )?)
         }
         "destroy" => {
             if check_help_in_rest(rest) {
@@ -723,9 +792,8 @@ fn parse_renew(
     }
 
     let id = req_sandbox_id(id_str, "renew")?;
-    let secs = ttl_secs.ok_or_else(|| {
-        SandboxError::InvalidSpec("'renew' requires --ttl-secs <N>".to_owned())
-    })?;
+    let secs = ttl_secs
+        .ok_or_else(|| SandboxError::InvalidSpec("'renew' requires --ttl-secs <N>".to_owned()))?;
     if secs == 0 {
         return Err(SandboxError::InvalidSpec(
             "--ttl-secs must be greater than zero".to_owned(),
@@ -974,11 +1042,18 @@ fn parse_compose(
                 file,
                 project,
                 build,
-                deadline: Duration::from_secs(deadline_secs.unwrap_or(DEFAULT_COMPOSE_DEADLINE_SECS)),
+                deadline: Duration::from_secs(
+                    deadline_secs.unwrap_or(DEFAULT_COMPOSE_DEADLINE_SECS),
+                ),
             }
         }
         "ps" => {
-            if positionals.len() > 2 || build || volumes || deadline_secs.is_some() || tail.is_some() {
+            if positionals.len() > 2
+                || build
+                || volumes
+                || deadline_secs.is_some()
+                || tail.is_some()
+            {
                 return Err(SandboxError::InvalidSpec(
                     "invalid arguments for 'compose ps'".to_owned(),
                 ));
@@ -1089,9 +1164,8 @@ fn parse_single_id(
 }
 
 fn req_sandbox_id(id_str: Option<String>, subcmd: &str) -> Result<SandboxId, SandboxError> {
-    let id = id_str.ok_or_else(|| {
-        SandboxError::InvalidSpec(format!("'{subcmd}' requires <sandbox-id>"))
-    })?;
+    let id = id_str
+        .ok_or_else(|| SandboxError::InvalidSpec(format!("'{subcmd}' requires <sandbox-id>")))?;
     if id.is_empty() {
         return Err(SandboxError::InvalidSpec(
             "sandbox-id must not be empty".to_owned(),
@@ -1113,6 +1187,52 @@ pub async fn execute_with_client(
 ) -> Result<u8, SandboxError> {
     match command {
         CliCommand::Doctor { smoke } => Box::pin(execute_doctor(client, json_mode, smoke)).await,
+        CliCommand::Containers(id) => {
+            let rows = query_podman_containers(client, &id)
+                .await
+                .map_err(SandboxError::Transport)?;
+            if json_mode {
+                print_json(&Value::Array(rows.iter().map(|r| json!({"id":r.id,"name":r.name,"image":r.image,"state":r.state,"status":r.status,"ports":r.ports})).collect()));
+            } else {
+                for r in rows {
+                    println!(
+                        "{}  {}  {}  {}  {}",
+                        r.id, r.name, r.image, r.status, r.ports
+                    );
+                }
+            }
+            Ok(0)
+        }
+        CliCommand::ContainerRun(id, argv) => {
+            let (name, ports) = run_container_args(client, &id, &argv).await?;
+            if json_mode {
+                print_json(&json!({"name":name,"ports":ports}));
+            } else {
+                println!("{name} {ports}");
+            }
+            Ok(0)
+        }
+        CliCommand::ContainerChange(id, change, name) => {
+            change.apply(client, &id, &name).await?;
+            if json_mode {
+                print_json(&json!({"container":name,"ok":true}));
+            } else {
+                println!("{change:?} completed for {name}");
+            }
+            Ok(0)
+        }
+        CliCommand::ImageLoad(id, path) => {
+            let (out, err) = stream_image_tar_into_podman(client, &id, &path)
+                .await
+                .map_err(SandboxError::Transport)?;
+            if json_mode {
+                print_json(&json!({"stdout":out,"stderr":err}));
+            } else {
+                print!("{out}");
+                eprint!("{err}");
+            }
+            Ok(0)
+        }
         CliCommand::Inspect(id) => {
             let details = client.inspect(&id).await?;
             print_json(&details);
@@ -1143,10 +1263,7 @@ pub async fn execute_with_client(
         CliCommand::List => {
             let sandboxes = client.list_sandboxes().await?;
             if json_mode {
-                let items: Vec<Value> = sandboxes
-                    .iter()
-                    .map(|s| s.to_json_value())
-                    .collect();
+                let items: Vec<Value> = sandboxes.iter().map(|s| s.to_json_value()).collect();
                 print_json(&json!({ "sandboxes": items }));
             } else if sandboxes.is_empty() {
                 println!("no active sandboxes");
@@ -1191,7 +1308,9 @@ pub async fn execute_with_client(
         command @ (CliCommand::Spawn(_) | CliCommand::SpawnKeyed { .. }) => {
             let lease = match command {
                 CliCommand::Spawn(spec) => client.spawn(spec).await?,
-                CliCommand::SpawnKeyed { operation_id, spec } => client.spawn_keyed(operation_id, spec).await?,
+                CliCommand::SpawnKeyed { operation_id, spec } => {
+                    client.spawn_keyed(operation_id, spec).await?
+                }
                 _ => unreachable!(),
             };
             if json_mode {
@@ -1250,7 +1369,9 @@ pub async fn execute_with_client(
                 }
                 let exit = stream.wait_exit().await?;
                 if exit.timed_out {
-                    let _ = stderr.write_all(b"[sandbox-cli] execution timed out\n").await;
+                    let _ = stderr
+                        .write_all(b"[sandbox-cli] execution timed out\n")
+                        .await;
                 }
                 if exit.stdout_truncated {
                     let _ = stderr
@@ -1355,7 +1476,9 @@ pub async fn execute_with_client(
             id,
             allow_reaper_socket,
         } => {
-            let uri = client.enable_docker_compat(&id, allow_reaper_socket).await?;
+            let uri = client
+                .enable_docker_compat(&id, allow_reaper_socket)
+                .await?;
             if json_mode {
                 print_json(&json!({
                     "id": id.as_str(),
@@ -1441,6 +1564,22 @@ mod tests {
 
     fn no_env(_key: &str) -> Option<String> {
         None
+    }
+
+    #[test]
+    fn container_commands_preserve_argv_and_require_explicit_removal() {
+        let parsed = parse_args_with(
+            &args(&["container", "sb", "run", "--", "alpine", "a b", "--help"]),
+            no_env,
+        )
+        .unwrap();
+        assert!(
+            matches!(parsed, CliOutcome::Run(ParsedCli { command: CliCommand::ContainerRun(_, argv), .. }) if argv == ["alpine", "a b", "--help"])
+        );
+        assert!(parse_args_with(&args(&["container", "sb", "rm", "web"]), no_env).is_err());
+        assert!(
+            parse_args_with(&args(&["container", "sb", "rm", "--force", "web"]), no_env).is_ok()
+        );
     }
 
     #[test]
@@ -1576,7 +1715,10 @@ mod tests {
             Err(SandboxError::InvalidSpec(_))
         ));
         assert!(matches!(
-            parse_args_with(&args(&["spawn", "--network", "allow:example.com:0"]), no_env),
+            parse_args_with(
+                &args(&["spawn", "--network", "allow:example.com:0"]),
+                no_env
+            ),
             Err(SandboxError::InvalidSpec(_))
         ));
 
@@ -1594,10 +1736,7 @@ mod tests {
         .unwrap() else {
             panic!("expected Run");
         };
-        assert!(matches!(
-            keyed.command,
-            CliCommand::SpawnKeyed { .. }
-        ));
+        assert!(matches!(keyed.command, CliCommand::SpawnKeyed { .. }));
         assert!(matches!(
             parse_args_with(&args(&["spawn", "--ttl-secs", "99999999"]), no_env),
             Err(SandboxError::InvalidSpec(_))
@@ -1668,11 +1807,9 @@ mod tests {
             }
         );
 
-        let CliOutcome::Run(copy_in) = parse_args_with(
-            &args(&["copy-in", "sb-42", "./src", "/workspace"]),
-            no_env,
-        )
-        .unwrap() else {
+        let CliOutcome::Run(copy_in) =
+            parse_args_with(&args(&["copy-in", "sb-42", "./src", "/workspace"]), no_env).unwrap()
+        else {
             panic!("expected Run");
         };
         assert_eq!(
