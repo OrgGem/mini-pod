@@ -15,6 +15,57 @@ use tokio::io::AsyncReadExt;
 
 const IMAGE_STREAM_CHUNK_BYTES: usize = 64 * 1024;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContainerChange {
+    Start,
+    Stop,
+    Remove,
+}
+
+impl ContainerChange {
+    fn request(self, container: &str) -> (&'static str, String, u16) {
+        let id = percent_encode_component(container);
+        match self {
+            Self::Start => ("POST", format!("/containers/{id}/start"), 304),
+            Self::Stop => ("POST", format!("/containers/{id}/stop?t=3"), 304),
+            Self::Remove => ("DELETE", format!("/containers/{id}?force=true"), 404),
+        }
+    }
+
+    pub async fn apply(
+        self,
+        client: &SandboxClient,
+        sandbox: &SandboxId,
+        container: &str,
+    ) -> Result<(), SandboxError> {
+        let uri = client.enable_docker_compat(sandbox, false).await?;
+        let ep = ControlEndpoint::parse(&uri)?;
+        let (method, path, unchanged) = self.request(container);
+        let (status, body) = docker_json_request(&ep, method, &path, None).await?;
+        if (200..300).contains(&status) || status == unchanged {
+            Ok(())
+        } else {
+            Err(docker_http_error(
+                &format!("{self:?} container '{container}'"),
+                status,
+                &body,
+            ))
+        }
+    }
+}
+
+#[test]
+fn lifecycle_requests_keep_remove_and_stop_distinct() {
+    assert_eq!(
+        ContainerChange::Stop.request("abc"),
+        ("POST", "/containers/abc/stop?t=3".into(), 304)
+    );
+    assert_eq!(
+        ContainerChange::Remove.request("abc"),
+        ("DELETE", "/containers/abc?force=true".into(), 404)
+    );
+}
+
 pub async fn query_podman_containers(
     client: &SandboxClient,
     sandbox_id: &SandboxId,

@@ -23,18 +23,18 @@ use sandbox_client::console::{
     build_exec_req, format_endpoint, format_network_short,
     sanitize_terminal_text, ContainerRow, SpawnPreset,
 };
-use sandbox_client::{ControlEndpoint, DaemonStatusInfo, SandboxClient, SandboxSummaryInfo};
+use sandbox_client::{DaemonStatusInfo, SandboxClient, SandboxSummaryInfo};
 use sandbox_core::{ExecTarget, SandboxError, SandboxId};
 use tokio::sync::mpsc;
 use sandbox_console::actions::Action;
-use sandbox_console::containers::{query_podman_containers, run_container_via_docker_compat, stream_image_tar_into_podman};
+use sandbox_console::containers::{ContainerChange, query_podman_containers, run_container_via_docker_compat, stream_image_tar_into_podman};
 #[cfg(test)]
 use sandbox_console::containers::parse_tui_run_container_spec;
 #[cfg(test)]
 use serde_json::json;
 use crate::compose::{
-    compose_up_in_sandbox, docker_http_error, docker_json_request, load_compose_spec_from_path,
-    percent_encode_component, split_shell_words,
+    compose_up_in_sandbox, load_compose_spec_from_path,
+    split_shell_words,
 };
 use crate::image_build::{build_image_in_sandbox, ImageBuildSpec};
 
@@ -2402,27 +2402,8 @@ fn dispatch_tui_command(
         } => {
             tokio::spawn(async move {
                 let verb = if currently_running { "stop" } else { "start" };
-                let res = async {
-                    let uri = client.enable_docker_compat(&sandbox_id, false).await?;
-                    let ep = ControlEndpoint::parse(&uri)?;
-                    let enc = percent_encode_component(&container_id);
-                    let path = if currently_running {
-                        format!("/containers/{enc}/stop?t=3")
-                    } else {
-                        format!("/containers/{enc}/start")
-                    };
-                    let (st, body) = docker_json_request(&ep, "POST", &path, None).await?;
-                    if (200..300).contains(&st) || st == 304 {
-                        Ok::<(), SandboxError>(())
-                    } else {
-                        Err(docker_http_error(
-                            &format!("{verb} container '{container_id}'"),
-                            st,
-                            &body,
-                        ))
-                    }
-                }
-                .await;
+                let change = if currently_running { ContainerChange::Stop } else { ContainerChange::Start };
+                let res = change.apply(&client, &sandbox_id, &container_id).await;
                 match res {
                     Ok(()) => {
                         let _ = tx.send(BgEvent::ActionFinished {
@@ -2430,7 +2411,7 @@ fn dispatch_tui_command(
                             headline: OutputLine {
                                 tone: LogTone::Success,
                                 text: format!(
-                                    "[OK] Container {container_id} {verb}ped in {sandbox_id}"
+                                    "[OK] Container {container_id} {} in {sandbox_id}", if currently_running { "stopped" } else { "started" }
                                 ),
                             },
                             stdout: String::new(),
@@ -2486,23 +2467,8 @@ fn dispatch_tui_command(
             container_id,
         } => {
             tokio::spawn(async move {
-                let res = async {
-                    let uri = client.enable_docker_compat(&sandbox_id, false).await?;
-                    let ep = ControlEndpoint::parse(&uri)?;
-                    let enc = percent_encode_component(&container_id);
-                    let path = format!("/containers/{enc}?force=true");
-                    let (st, body) = docker_json_request(&ep, "DELETE", &path, None).await?;
-                    if (200..300).contains(&st) || st == 404 {
-                        Ok::<(), SandboxError>(())
-                    } else {
-                        Err(docker_http_error(
-                            &format!("remove container '{container_id}'"),
-                            st,
-                            &body,
-                        ))
-                    }
-                }
-                .await;
+                let change = ContainerChange::Remove;
+                let res = change.apply(&client, &sandbox_id, &container_id).await;
                 match res {
                     Ok(()) => {
                         let _ = tx.send(BgEvent::ActionFinished {

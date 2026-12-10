@@ -1,5 +1,8 @@
 //! The single desktop window: sandbox list, exec bar, guest Podman containers and an output pane.
 
+mod actions;
+use sandbox_console::containers::ContainerChange;
+
 use std::future::Future;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -14,10 +17,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use sandbox_client::console::format_endpoint;
-use sandbox_client::console::{
-    build_exec_req, format_network_short, parse_podman_ps_tsv, podman_ps_argv, ContainerRow,
-    SpawnPreset,
-};
+use sandbox_client::console::{build_exec_req, format_network_short, ContainerRow, SpawnPreset};
 use sandbox_client::{ClientOutputChunk, ControlEndpoint, SandboxClient, SandboxSummaryInfo};
 use sandbox_core::{ExecExitStatus, ExecRequest, ExecTarget, SandboxError, SandboxId};
 use tokio::runtime::Handle;
@@ -56,6 +56,8 @@ pub struct DesktopApp {
     config_path: Option<PathBuf>,
     /// Open Settings form, one input per [`FORM_FIELDS`] row.
     settings: Option<Vec<Entity<InputState>>>,
+    action_form: Option<actions::ActionForm>,
+    action_busy: bool,
     settings_error: Option<SharedString>,
     /// PID of a `sandboxd` this window started and that has not exited yet.
     daemon_pid: Option<u32>,
@@ -120,6 +122,8 @@ impl DesktopApp {
             config: launch.config,
             config_path: launch.config_path,
             settings: None,
+            action_form: None,
+            action_busy: false,
             settings_error: None,
             daemon_pid: None,
             runtime: launch.runtime,
@@ -188,7 +192,12 @@ impl DesktopApp {
                         this.daemon_status =
                             format!("sandboxd {} · {} active", status.version, sandboxes.len())
                                 .into();
-                        this.selected = reselect(this.selected.as_ref(), &sandboxes);
+                        let next = reselect(this.selected.as_ref(), &sandboxes);
+                        if next != this.selected {
+                            this.containers.clear();
+                            this.selected_container = None;
+                        }
+                        this.selected = next;
                         this.sandboxes = sandboxes;
                     }
                     Err(_) if this.daemon_pid.is_some() && this.connected.is_none() => {
@@ -210,6 +219,8 @@ impl DesktopApp {
                         }
                         this.connected = Some(false);
                         this.sandboxes.clear();
+                        this.containers.clear();
+                        this.selected_container = None;
                         this.selected = None;
                     }
                 }
@@ -308,11 +319,30 @@ impl DesktopApp {
         else {
             return;
         };
+        self.pick_path(
+            input,
+            FORM_FIELDS[ix].0,
+            kind == FieldKind::File,
+            kind == FieldKind::Directory,
+            window,
+            cx,
+        );
+    }
+
+    fn pick_path(
+        &self,
+        input: Entity<InputState>,
+        label: &'static str,
+        files: bool,
+        directories: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let picked = cx.prompt_for_paths(PathPromptOptions {
-            files: kind == FieldKind::File,
-            directories: kind == FieldKind::Directory,
+            files,
+            directories,
             multiple: false,
-            prompt: Some(FORM_FIELDS[ix].0.into()),
+            prompt: Some(label.into()),
         });
         cx.spawn_in(window, async move |_, cx| {
             if let Ok(Ok(Some(paths))) = picked.await {
@@ -458,7 +488,7 @@ impl DesktopApp {
             |this, result, cx| match result {
                 Ok(lease) => {
                     this.log.push(Tone::Info, &format!("Spawned {}", lease.id));
-                    this.selected = Some(lease.id);
+                    this.select_sandbox(lease.id, cx);
                     this.refresh(cx);
                 }
                 Err(err) => this.log.push(Tone::Error, &format!("Spawn failed: {err}")),
@@ -537,6 +567,44 @@ impl DesktopApp {
             return;
         };
         self.start_exec(build_exec_req(target, argv, EXEC_DEADLINE_SECS), cx);
+    }
+
+    fn change_container(
+        &mut self,
+        change: ContainerChange,
+        container: String,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self.selected.clone() else {
+            return;
+        };
+        if self.action_busy {
+            return;
+        }
+        self.action_busy = true;
+        let client = self.client.clone();
+        let endpoint = client.endpoint().clone();
+        let target = id.clone();
+        self.call(
+            cx,
+            async move { change.apply(&client, &target, &container).await },
+            move |this, result, cx| {
+                this.action_busy = false;
+                if this.client.endpoint() != &endpoint {
+                    return;
+                }
+                match result {
+                    Ok(()) => this
+                        .log
+                        .push(Tone::Info, &format!("{change:?} completed in {id}")),
+                    Err(error) => this.log.push(Tone::Error, &error.to_string()),
+                }
+                if this.selected.as_ref() == Some(&id) {
+                    this.refresh_containers(cx);
+                }
+                this.refresh(cx);
+            },
+        );
     }
 
     fn run_podman(&mut self, args: &[&str], cx: &mut Context<Self>) {
@@ -641,32 +709,30 @@ impl DesktopApp {
             return;
         };
         let client = self.client.clone();
-        let req = build_exec_req(ExecTarget::Guest, podman_ps_argv(), PODMAN_DEADLINE_SECS);
+        let target = id.clone();
+        let endpoint = client.endpoint().clone();
         self.call(
             cx,
-            async move { client.exec_collect(&id, req).await },
-            |this, result, _| match result {
-                Ok(out) if out.exit.code == Some(0) => {
-                    this.containers = parse_podman_ps_tsv(&String::from_utf8_lossy(&out.stdout));
-                    if !this
-                        .containers
-                        .iter()
-                        .any(|c| Some(&c.id) == this.selected_container.as_ref())
-                    {
-                        this.selected_container = this.containers.first().map(|c| c.id.clone());
-                    }
+            async move {
+                sandbox_console::containers::query_podman_containers(&client, &id)
+                    .await
+                    .map_err(SandboxError::Transport)
+            },
+            move |this, result, _| {
+                if this.selected.as_ref() != Some(&target) || this.client.endpoint() != &endpoint {
+                    return;
                 }
-                Ok(out) => this.log.push(
-                    Tone::Error,
-                    &format!(
-                        "podman ps failed ({}): {}",
-                        format_exit(&out.exit),
-                        String::from_utf8_lossy(&out.stderr).trim()
-                    ),
-                ),
-                Err(err) => this
-                    .log
-                    .push(Tone::Error, &format!("podman ps failed: {err}")),
+                match result {
+                    Ok(rows) => {
+                        this.containers = rows;
+                        if this.selected_container_row().is_none() {
+                            this.selected_container = this.containers.first().map(|c| c.id.clone());
+                        }
+                    }
+                    Err(err) => this
+                        .log
+                        .push(Tone::Error, &format!("List containers: {err}")),
+                }
             },
         );
     }
@@ -675,20 +741,26 @@ impl DesktopApp {
         let Some(container) = self.selected_container.clone() else {
             return;
         };
+        let target = self.selected.clone();
+        let endpoint = self.client.endpoint().clone();
         let view = cx.entity().downgrade();
         window.open_alert_dialog(cx, move |alert, _, _| {
             let view = view.clone();
+            let target = target.clone();
+            let endpoint = endpoint.clone();
             let container = container.clone();
             alert
                 .title(format!("Remove container {container}?"))
-                .description("Runs podman rm -f inside the sandbox.")
+                .description("Force removes the container and releases its forwarded ports.")
                 .confirm()
                 .ok_text("Remove")
                 .ok_variant(ButtonVariant::Danger)
                 .on_ok(move |_, _, cx| {
                     let container = container.clone();
                     view.update(cx, |this, cx| {
-                        this.run_podman(&["rm", "-f", &container], cx)
+                        if this.selected == target && this.client.endpoint() == &endpoint {
+                            this.change_container(ContainerChange::Remove, container, cx);
+                        }
                     })
                     .ok();
                     true
@@ -791,7 +863,7 @@ impl DesktopApp {
             .border_r_1()
             .border_color(theme.border)
             .child("Sandboxes")
-            .child(toolbar)
+            .child(toolbar.child(self.actions_menu(cx)))
             .child(
                 v_flex()
                     .id("sandbox-list")
@@ -844,61 +916,66 @@ impl DesktopApp {
         let running = container.as_ref().is_some_and(ContainerRow::is_running);
         let container_id = container.map(|c| c.id).unwrap_or_default();
 
-        let toolbar = h_flex()
-            .gap_1()
-            .child(
-                Button::new("containers-refresh")
-                    .small()
-                    .label("Refresh")
-                    .disabled(!ready)
-                    .on_click(cx.listener(|this, _, _, cx| this.refresh_containers(cx))),
-            )
-            .child({
-                let id = container_id.clone();
-                Button::new("container-logs")
-                    .small()
-                    .label("Logs")
-                    .disabled(!has_container)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.run_podman(&["logs", "--tail", "100", &id], cx)
-                    }))
-            })
-            .child({
-                let id = container_id.clone();
-                let verb = if running { "stop" } else { "start" };
-                Button::new("container-toggle")
-                    .small()
-                    .label(if running { "Stop" } else { "Start" })
-                    .disabled(!has_container)
-                    .on_click(cx.listener(move |this, _, _, cx| this.run_podman(&[verb, &id], cx)))
-            })
-            .child({
-                let id = container_id.clone();
-                Button::new("container-exec")
-                    .small()
-                    .label("Run command in container")
-                    .disabled(!has_container)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.run_command(
-                            ExecTarget::Container {
-                                id_or_name: id.clone(),
-                            },
-                            cx,
-                        )
-                    }))
-            })
-            .child(
-                Button::new("container-remove")
-                    .small()
-                    .danger()
-                    .label("Remove")
-                    .disabled(!has_container)
-                    .on_click(
-                        cx.listener(|this, _, window, cx| {
+        let toolbar =
+            h_flex()
+                .gap_1()
+                .child(
+                    Button::new("containers-refresh")
+                        .small()
+                        .label("Refresh")
+                        .disabled(!ready)
+                        .on_click(cx.listener(|this, _, _, cx| this.refresh_containers(cx))),
+                )
+                .child({
+                    let id = container_id.clone();
+                    Button::new("container-logs")
+                        .small()
+                        .label("Logs")
+                        .disabled(!has_container)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.run_podman(&["logs", "--tail", "100", &id], cx)
+                        }))
+                })
+                .child({
+                    let id = container_id.clone();
+                    let change = if running {
+                        ContainerChange::Stop
+                    } else {
+                        ContainerChange::Start
+                    };
+                    Button::new("container-toggle")
+                        .small()
+                        .label(if running { "Stop" } else { "Start" })
+                        .disabled(!has_container)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.change_container(change, id.clone(), cx)
+                        }))
+                })
+                .child({
+                    let id = container_id.clone();
+                    Button::new("container-exec")
+                        .small()
+                        .label("Run command in container")
+                        .disabled(!has_container)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.run_command(
+                                ExecTarget::Container {
+                                    id_or_name: id.clone(),
+                                },
+                                cx,
+                            )
+                        }))
+                })
+                .child(
+                    Button::new("container-remove")
+                        .small()
+                        .danger()
+                        .label("Remove")
+                        .disabled(!has_container)
+                        .on_click(cx.listener(|this, _, window, cx| {
                             this.confirm_remove_container(window, cx)
-                        }),
-                    ),
-            );
+                        })),
+                );
 
         let rows = self.containers.iter().map(|c| {
             let selected = self.selected_container.as_ref() == Some(&c.id);
@@ -1014,7 +1091,10 @@ impl Render for DesktopApp {
             )
             .map(|root| match &self.settings {
                 Some(inputs) => root.child(self.render_settings(inputs, cx)),
-                None => root.child(self.render_main(cx)),
+                None => match &self.action_form {
+                    Some(form) => root.child(self.render_action_form(form, cx)),
+                    None => root.child(self.render_main(cx)),
+                },
             })
     }
 }
@@ -1052,7 +1132,9 @@ impl DesktopApp {
                 Button::new("settings")
                     .small()
                     .label("Settings")
-                    .disabled(self.settings.is_some())
+                    .disabled(
+                        self.settings.is_some() || self.action_form.is_some() || self.action_busy,
+                    )
                     .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
             )
     }
