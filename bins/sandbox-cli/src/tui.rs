@@ -26,6 +26,7 @@ use sandbox_client::console::{
 use sandbox_client::{ControlEndpoint, DaemonStatusInfo, SandboxClient, SandboxSummaryInfo};
 use sandbox_core::{ExecTarget, SandboxError, SandboxId};
 use tokio::sync::mpsc;
+use sandbox_console::actions::Action;
 use sandbox_console::containers::{query_podman_containers, run_container_via_docker_compat, stream_image_tar_into_podman};
 #[cfg(test)]
 use sandbox_console::containers::parse_tui_run_container_spec;
@@ -84,6 +85,7 @@ pub struct OutputLine {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PromptKind {
+    Form { action: Action, id: Option<SandboxId>, values: Vec<String> },
     GuestExec {
         sandbox_id: SandboxId,
     },
@@ -108,6 +110,9 @@ pub enum PromptKind {
 impl PromptKind {
     fn title(&self) -> String {
         match self {
+            Self::Form { action, values, .. } => format!(
+                " {} - field {}/{} ", action.label(), values.len() + 1, action.fields().len()
+            ),
             Self::GuestExec { sandbox_id } => {
                 format!(" Execute Shell Command in Guest VM ({sandbox_id}) ")
             }
@@ -132,6 +137,7 @@ impl PromptKind {
 
     fn hint(&self) -> &'static str {
         match self {
+            Self::Form { action, values, .. } => action.fields()[values.len()].0,
             Self::GuestExec { .. } => "Example: uname -a && podman images",
             Self::ContainerExec { .. } => "Example: id && ps aux",
             Self::RunContainer { .. } => {
@@ -203,6 +209,7 @@ fn char_to_byte_idx(s: &str, char_idx: usize) -> usize {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ConfirmAction {
+    ComposeDown { id: SandboxId, file: String },
     DestroySandbox {
         id: SandboxId,
     },
@@ -216,6 +223,9 @@ pub enum ConfirmAction {
 impl ConfirmAction {
     fn prompt_message(&self) -> String {
         match self {
+            Self::ComposeDown { id, file } => format!(
+                "Remove stack for {file} in {id}? Keep volumes.\n[y] Confirm   [Esc] Cancel"
+            ),
             Self::DestroySandbox { id } => format!(
                 "Destroy sandbox '{id}' and terminate all containers inside it?\n\nPress [y] or [Enter] to confirm, [n] or [Esc] to cancel."
             ),
@@ -232,6 +242,7 @@ impl ConfirmAction {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Modal {
+    Actions(usize),
     Spawn { selected: usize },
     DockerCompat { sandbox_id: SandboxId, selected: usize },
     Prompt(PromptState),
@@ -241,6 +252,7 @@ pub enum Modal {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TuiCommand {
+    Action { action: Action, id: Option<SandboxId>, values: Vec<String> },
     RefreshAll {
         also_containers_for: Option<SandboxId>,
     },
@@ -446,6 +458,10 @@ impl TuiApp {
         }
 
         match key.code {
+            KeyCode::Char('a') => {
+                self.modal = Some(Modal::Actions(0));
+                None
+            }
             KeyCode::Char('q') => {
                 self.should_quit = true;
                 None
@@ -786,6 +802,25 @@ impl TuiApp {
 
     fn handle_modal_key(&mut self, modal: Modal, key: KeyEvent) -> Option<TuiCommand> {
         match modal {
+            Modal::Actions(index) => {
+                let next = match key.code {
+                    KeyCode::Esc => return None,
+                    KeyCode::Up | KeyCode::Char('k') => index.saturating_sub(1),
+                    KeyCode::Down | KeyCode::Char('j') => (index + 1).min(Action::ALL.len() - 1),
+                    KeyCode::Enter => {
+                        let action = Action::ALL[index];
+                        let id = self.current_sandbox().map(|s| s.id.clone());
+                        if action.requires_selection() && id.is_none() {
+                            self.push_log(LogTone::Warn, "Select a sandbox first.");
+                            return None;
+                        }
+                        return self.advance_form(action, id, Vec::new());
+                    }
+                    _ => index,
+                };
+                self.modal = Some(Modal::Actions(next));
+                None
+            }
             Modal::Help => {
                 if !matches!(
                     key.code,
@@ -843,6 +878,10 @@ impl TuiApp {
             Modal::Confirm(action) => match key.code {
                 KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('N') => None,
                 KeyCode::Enter | KeyCode::Char('y') | KeyCode::Char('Y') => match action {
+                    ConfirmAction::ComposeDown { id, file } => {
+                        self.busy_label = Some("Removing stack...".into());
+                        Some(TuiCommand::Action { action: Action::Down, id: Some(id), values: vec![file] })
+                    }
                     ConfirmAction::DestroySandbox { id } => {
                         self.busy_label = Some(format!("Destroying sandbox {id}..."));
                         Some(TuiCommand::DestroySandbox { sandbox_id: id })
@@ -904,6 +943,10 @@ impl TuiApp {
                         return None;
                     }
                     match prompt.kind {
+                        PromptKind::Form { action, id, mut values } => {
+                            values.push(trimmed);
+                            self.advance_form(action, id, values)
+                        }
                         PromptKind::GuestExec { sandbox_id } => {
                             self.busy_label =
                                 Some(format!("Running guest command in {sandbox_id}..."));
@@ -1022,6 +1065,25 @@ impl TuiApp {
                 }
             },
         }
+    }
+
+    fn advance_form(&mut self, action: Action, id: Option<SandboxId>, values: Vec<String>) -> Option<TuiCommand> {
+        if let Some(field) = action.fields().get(values.len()) {
+            self.modal = Some(Modal::Prompt(PromptState::new(
+                PromptKind::Form { action, id, values },
+                field.1,
+            )));
+            return None;
+        }
+        if action == Action::Down {
+            self.modal = Some(Modal::Confirm(ConfirmAction::ComposeDown {
+                id: id?,
+                file: values[0].clone(),
+            }));
+            return None;
+        }
+        self.busy_label = Some(action.label().into());
+        Some(TuiCommand::Action { action, id, values })
     }
 
     fn trigger_spawn(&mut self, preset: SpawnPreset) -> Option<TuiCommand> {
@@ -1495,6 +1557,8 @@ fn draw_output_pane(f: &mut Frame<'_>, app: &TuiApp, area: Rect) {
 
 fn draw_footer(f: &mut Frame<'_>, _app: &TuiApp, area: Rect) {
     let line1 = Line::from(vec![
+        hotkey_span("a"),
+        Span::raw(" Actions  "),
         hotkey_span("Tab"),
         Span::raw(" Pane  "),
         hotkey_span("s"),
@@ -1558,6 +1622,15 @@ fn centered_rect(percent_x: u16, height: u16, area: Rect) -> Rect {
 
 fn draw_modal(f: &mut Frame<'_>, modal: &Modal, root: Rect) {
     match modal {
+        Modal::Actions(selected) => {
+            let area = centered_rect(60, Action::ALL.len() as u16 + 2, root);
+            f.render_widget(Clear, area);
+            let rows = Action::ALL.iter().map(|action| Row::new([action.label()]));
+            let table = Table::new(rows, [Constraint::Min(1)])
+                .block(Block::default().borders(Borders::ALL).title(" Actions - Up/Down, Enter, Esc "))
+                .row_highlight_style(Style::default().bg(Color::Blue).fg(Color::White));
+            f.render_stateful_widget(table, area, &mut TableState::default().with_selected(Some(*selected)));
+        }
         Modal::Spawn { selected } => {
             let area = centered_rect(76, 9, root);
             f.render_widget(Clear, area);
@@ -1671,7 +1744,7 @@ fn draw_modal(f: &mut Frame<'_>, modal: &Modal, root: Rect) {
             }
         }
         Modal::Help => {
-            let area = centered_rect(78, 21, root);
+            let area = centered_rect(78, 25, root);
             f.render_widget(Clear, area);
             let help_text = "\
 Navigation & Views:
@@ -1681,6 +1754,7 @@ Navigation & Views:
   R                       Force refresh daemon status & sandboxes
 
 Sandbox Lifecycle:
+  a                       Actions: Doctor, Inspect, custom spawn, copy & Compose
   s                       Spawn micro-VM sandbox (Warm-Pool or Container presets)
   r                       Renew selected sandbox lease (+300s)
   d                       Bind & print owner-only DOCKER_HOST URI
@@ -1846,6 +1920,25 @@ fn dispatch_tui_command(
     let tx = bg_tx.clone();
 
     match cmd {
+        TuiCommand::Action { action, id, values } => {
+            tokio::spawn(async move {
+                let result = action.execute(&client, id.as_ref(), &values).await;
+                let refresh_containers = matches!(action, Action::Up | Action::Down | Action::Run);
+                let (tone, stdout, stderr) = match result {
+                    Ok(text) => (LogTone::Success, text, String::new()),
+                    Err(error) => (LogTone::Error, String::new(), error.to_string()),
+                };
+                let _ = tx.send(BgEvent::ActionFinished {
+                    busy_done: true,
+                    headline: OutputLine { tone, text: action.label().to_owned() },
+                    stdout,
+                    stderr,
+                    refresh_all: true,
+                    refresh_containers_for: if refresh_containers { id } else { None },
+                    select_sandbox: None,
+                });
+            });
+        }
         TuiCommand::RefreshAll {
             also_containers_for,
         } => {
@@ -2532,6 +2625,19 @@ mod tests {
             docker_endpoint: None,
             allow_reaper_socket: false,
         }
+    }
+
+    #[test]
+    fn actions_reach_doctor_and_confirm_compose_down() {
+        let mut app = TuiApp::new("test".into());
+        app.handle_event(press(KeyCode::Char('a')));
+        assert!(matches!(app.handle_event(press(KeyCode::Enter)),
+            Some(TuiCommand::Action { action: Action::Doctor, .. })));
+        let id = SandboxId::new("sb-test");
+        assert!(app.advance_form(Action::Down, Some(id), vec!["compose.yaml".into()]).is_none());
+        assert!(matches!(app.modal, Some(Modal::Confirm(_))));
+        assert!(app.handle_event(press(KeyCode::Esc)).is_none());
+        assert!(app.modal.is_none());
     }
 
     #[test]
