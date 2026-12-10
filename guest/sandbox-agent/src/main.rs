@@ -2845,30 +2845,30 @@ mod tests {
         )
         .unwrap();
 
-        // Read first data chunk so we know CopyOut is actively streaming/waiting on credit.
-        let first_frame = read_frame(&mut host_rx).unwrap();
-        assert_eq!(first_frame.header.stream_id, StreamId(22));
-        assert!(matches!(
-            first_frame.decode_message().unwrap(),
-            Message::StreamData {
+        // Control frames can overtake queued data. Exhaust the initial window before
+        // cancelling so no pending CopyOut frame can race the shutdown acknowledgement.
+        let mut credit = INITIAL_STREAM_CREDIT_BYTES as usize;
+        while credit > STREAM_FRAME_OVERHEAD_BYTES {
+            let frame = read_frame(&mut host_rx).unwrap();
+            assert_eq!(frame.header.stream_id, StreamId(22));
+            let Message::StreamData {
                 channel: StreamChannel::Stdout,
                 eof: false,
-                ..
-            }
-        ));
+                data,
+            } = frame.decode_message().unwrap() else {
+                panic!("expected non-final CopyOut data");
+            };
+            assert!(!data.is_empty());
+            credit = credit.checked_sub(stream_frame_credit_cost(data.len()) as usize)
+                .expect("CopyOut exceeded initial credit");
+        }
 
         send_message(&mut host_tx, StreamId(22), &Message::StreamClose).unwrap();
 
-        // Drain any frames already queued before StreamClose took effect using Ping barrier.
         send_message(&mut host_tx, StreamId(0), &Message::Ping { seq: 901 }).unwrap();
-        loop {
-            let f = read_frame(&mut host_rx).unwrap();
-            if f.header.stream_id == StreamId(0)
-                && f.decode_message().unwrap() == (Message::Pong { seq: 901 })
-            {
-                break;
-            }
-        }
+        let pong = read_frame(&mut host_rx).unwrap();
+        assert_eq!(pong.header.stream_id, StreamId(0));
+        assert_eq!(pong.decode_message().unwrap(), Message::Pong { seq: 901 });
 
         // Shutdown joins all worker threads; would hang if CopyIn or CopyOut remained stuck.
         shutdown_test_session(host_rx, host_tx, agent);
