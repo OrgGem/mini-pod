@@ -230,7 +230,7 @@ pub async fn render_compose(
         }
         ComposeAction::Ps { file, project } => {
             let project_name = resolve_project_name_for_query(file.as_deref(), project.as_deref())?;
-            let docker_uri = client.enable_docker_compat(sandbox_id, false).await?;
+            let docker_uri = client.ensure_docker_compat(sandbox_id).await?;
             let docker_ep = ControlEndpoint::parse(&docker_uri)?;
             let rows = list_project_containers(&docker_ep, &project_name).await?;
             if json_mode {
@@ -266,10 +266,11 @@ pub async fn render_compose(
             service,
         } => {
             let project_name = resolve_project_name_for_query(file.as_deref(), project.as_deref())?;
-            let docker_uri = client.enable_docker_compat(sandbox_id, false).await?;
+            let docker_uri = client.ensure_docker_compat(sandbox_id).await?;
             let docker_ep = ControlEndpoint::parse(&docker_uri)?;
             let rows = list_project_containers(&docker_ep, &project_name).await?;
             let mut logs_json = Vec::new();
+            let mut failures = Vec::new();
             let tail_str = tail.to_string();
 
             for row in rows {
@@ -301,12 +302,32 @@ pub async fn render_compose(
                     stderr_budget_bytes: 2 * 1024 * 1024,
                 };
                 let out = client.exec_collect(sandbox_id, req).await?;
+                let exit = &out.exit;
+                if exit.code != Some(0)
+                    || exit.timed_out
+                    || exit.stdout_truncated
+                    || exit.stderr_truncated
+                {
+                    let reason = if exit.timed_out {
+                        "timed out".to_owned()
+                    } else if exit.stdout_truncated || exit.stderr_truncated {
+                        "output truncated".to_owned()
+                    } else {
+                        exit.code
+                            .map_or_else(|| "terminated".to_owned(), |code| format!("exit {code}"))
+                    };
+                    failures.push(format!("{svc} ({ctr_id}): {reason}"));
+                }
                 let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
                 let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
                 if json_mode {
                     logs_json.push(json!({
                         "service": svc,
                         "container_id": ctr_id,
+                        "exit_code": exit.code,
+                        "timed_out": exit.timed_out,
+                        "stdout_truncated": exit.stdout_truncated,
+                        "stderr_truncated": exit.stderr_truncated,
                         "stdout": stdout,
                         "stderr": stderr,
                     }));
@@ -326,6 +347,12 @@ pub async fn render_compose(
                         "logs": logs_json,
                     }))
                     .unwrap_or_default());
+            }
+            if !failures.is_empty() {
+                return Err(SandboxError::Internal(format!(
+                    "compose logs failed for {}",
+                    failures.join(", ")
+                )));
             }
             Ok(0)
         }
@@ -400,7 +427,7 @@ pub async fn compose_up_in_sandbox(
     }
 
     // 2. Bind (or reuse) owner-only DockerCompatServer so published ports forward onto Host 127.0.0.1.
-    let docker_uri = client.enable_docker_compat(sandbox_id, false).await?;
+    let docker_uri = client.ensure_docker_compat(sandbox_id).await?;
     let docker_ep = ControlEndpoint::parse(&docker_uri)?;
 
     // 3. Ensure project networks exist.
@@ -440,6 +467,7 @@ pub async fn compose_up_in_sandbox(
         })?;
         let container_id = created_json["Id"]
             .as_str()
+            .filter(|id| !id.is_empty())
             .ok_or_else(|| {
                 SandboxError::Transport("create container response missing 'Id'".to_owned())
             })?
@@ -473,19 +501,7 @@ pub async fn compose_up_in_sandbox(
             }
         }
 
-        let start_path = format!(
-            "/containers/{}/start",
-            percent_encode_component(&container_id)
-        );
-        let (start_status, start_body) =
-            docker_json_request(&docker_ep, "POST", &start_path, None).await?;
-        if start_status != 204 && start_status != 304 {
-            return Err(docker_http_error(
-                &format!("start container '{}'", svc.container_name),
-                start_status,
-                &start_body,
-            ));
-        }
+        crate::containers::start_created_container(&docker_ep, &container_id).await?;
 
         let inspect_path = format!(
             "/containers/{}/json",
@@ -522,7 +538,7 @@ pub async fn compose_down_in_sandbox(
     project_name: &str,
     remove_volumes: bool,
 ) -> Result<Value, SandboxError> {
-    let docker_uri = client.enable_docker_compat(sandbox_id, false).await?;
+    let docker_uri = client.ensure_docker_compat(sandbox_id).await?;
     let docker_ep = ControlEndpoint::parse(&docker_uri)?;
 
     let mut removed_containers = 0u64;
@@ -3380,6 +3396,9 @@ services:
                     };
                     match req {
                         ControlRequest::EnableDockerCompat { .. } => {
+                            panic!("console operation must not change Docker endpoint policy");
+                        }
+                        ControlRequest::EnsureDockerCompat { .. } => {
                             let resp = ControlResponse::DockerCompatEndpoint {
                                 uri: (*uri).clone(),
                             }
@@ -3387,7 +3406,9 @@ services:
                             .unwrap();
                             let _ = write_control_frame(&mut server_io, &resp).await;
                         }
-                        ControlRequest::ExecStart { .. } => {
+                        ControlRequest::ExecStart { req, .. } => {
+                            let log_id = (req.argv.get(1).map(String::as_str) == Some("logs"))
+                                .then(|| req.argv.last().unwrap().as_str());
                             let started = ControlResponse::ExecStarted {
                                 stream_id: 1,
                                 stdin_credit: None,
@@ -3396,9 +3417,9 @@ services:
                             .unwrap();
                             let _ = write_control_frame(&mut server_io, &started).await;
                             let exit = ExecWireEvent::Exit(ExecExitStatus {
-                                code: Some(0),
-                                timed_out: false,
-                                stdout_truncated: false,
+                                code: Some(if log_id == Some("gone") { 125 } else { 0 }),
+                                timed_out: log_id == Some("slow"),
+                                stdout_truncated: log_id == Some("noisy"),
                                 stderr_truncated: false,
                             })
                             .to_json_bytes()
@@ -3411,6 +3432,151 @@ services:
                 Ok(client_io)
             }
         })
+    }
+
+    #[tokio::test]
+    async fn compose_logs_reports_failed_services_and_preserves_partial_json() {
+        let server = MockDockerServer::start("logs", |_, _| {
+            let rows: Vec<_> = ["ok", "gone", "slow", "noisy"]
+                .into_iter()
+                .map(|id| {
+                    json!({"Id": id, "Labels": {
+                        "com.docker.compose.project": "demo",
+                        "com.docker.compose.service": id,
+                    }})
+                })
+                .collect();
+            (200, json!(rows).to_string())
+        })
+        .await;
+        let client = mock_compose_sandbox_client(server.endpoint_uri.clone());
+        let mut output = String::new();
+        let action = ComposeAction::Logs {
+            file: None,
+            project: Some("demo".into()),
+            tail: 100,
+            service: None,
+        };
+        let result = render_compose(
+            &client,
+            &SandboxId::new("sb-1"),
+            true,
+            action,
+            false,
+            |_, line| output.push_str(&line),
+        )
+        .await;
+        server.stop().await;
+        let error = result.unwrap_err().to_string();
+        for service in ["gone", "slow", "noisy"] {
+            assert!(error.contains(service), "{error}");
+        }
+        let report: Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["logs"][0]["exit_code"], 0);
+        assert_eq!(report["logs"][1]["exit_code"], 125);
+        assert_eq!(report["logs"][2]["timed_out"], true);
+        assert_eq!(report["logs"][3]["stdout_truncated"], true);
+    }
+
+    #[tokio::test]
+    async fn failed_start_rolls_back_only_the_created_id_and_reports_cleanup_failure() {
+        use crate::containers::run_container_args;
+        for delete_status in [204, 404, 500] {
+            let server =
+                MockDockerServer::start("rollback", move |method, path| match (method, path) {
+                    ("POST", "/containers/create?name=web") => (201, r#"{"Id":"new-id"}"#.into()),
+                    ("POST", "/containers/new-id/start") => {
+                        (500, r#"{"message":"port busy"}"#.into())
+                    }
+                    ("DELETE", "/containers/new-id?force=true") => {
+                        (delete_status, "cleanup error".into())
+                    }
+                    _ => (409, "unexpected request".into()),
+                })
+                .await;
+            let client = mock_compose_sandbox_client(server.endpoint_uri.clone());
+            let args = ["--name".into(), "web".into(), "nginx".into()];
+            let err = run_container_args(&client, &SandboxId::new("sb-1"), &args)
+                .await
+                .unwrap_err()
+                .to_string();
+            let requests = server.recorded_requests();
+            server.stop().await;
+            assert_eq!(
+                requests,
+                [
+                    "POST /containers/create?name=web",
+                    "POST /containers/new-id/start",
+                    "DELETE /containers/new-id?force=true",
+                ]
+            );
+            assert!(err.contains("port busy"), "{err}");
+            assert_eq!(err.contains("cleanup error"), delete_status == 500);
+            if delete_status == 500 {
+                assert!(err.contains("new-id"), "{err}");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn compose_rolls_back_the_new_service_when_port_binding_fails() {
+        let server = MockDockerServer::start("port", |method, path| match (method, path) {
+            ("GET", "/networks/demo_default") => (200, r#"{"Name":"demo_default"}"#.into()),
+            ("GET", "/containers/web/json") => (404, String::new()),
+            ("POST", "/containers/create?name=web") => (201, r#"{"Id":"created"}"#.into()),
+            ("POST", "/containers/created/start") => (500, "port busy".into()),
+            ("DELETE", "/containers/created?force=true") => (204, String::new()),
+            _ => (500, format!("unexpected {method} {path}")),
+        })
+        .await;
+        let spec = parse_compose_yaml(
+            "services:\n  web:\n    image: nginx\n    container_name: web\n",
+            Path::new("."),
+            Some("demo"),
+        )
+        .unwrap();
+        let client = mock_compose_sandbox_client(server.endpoint_uri.clone());
+        let result = compose_up_in_sandbox(
+            &client,
+            &SandboxId::new("sb-1"),
+            &spec,
+            false,
+            Duration::from_secs(10),
+            false,
+        )
+        .await;
+        let requests = server.recorded_requests();
+        server.stop().await;
+        assert!(result.unwrap_err().to_string().contains("port busy"));
+        assert_eq!(
+            requests.last().unwrap(),
+            "DELETE /containers/created?force=true"
+        );
+    }
+
+    #[tokio::test]
+    async fn container_changes_reuse_the_endpoint_without_setting_policy() {
+        use crate::containers::ContainerChange;
+        let server = MockDockerServer::start("reuse", |method, path| match (method, path) {
+            ("POST", "/containers/web/stop?t=3") => (204, String::new()),
+            _ => (500, r#"{"message":"start failed"}"#.into()),
+        })
+        .await;
+        let client = mock_compose_sandbox_client(server.endpoint_uri.clone());
+        let id = SandboxId::new("sb-1");
+        let stopped = ContainerChange::Stop.apply(&client, &id, "web").await;
+        let started = ContainerChange::Start.apply(&client, &id, "web").await;
+        let requests = server.recorded_requests();
+        server.stop().await;
+        assert_eq!(
+            requests,
+            [
+                "POST /containers/web/stop?t=3",
+                "POST /containers/web/start"
+            ]
+        );
+        stopped.unwrap();
+        assert!(started.unwrap_err().to_string().contains("start failed"));
     }
 
     #[tokio::test]

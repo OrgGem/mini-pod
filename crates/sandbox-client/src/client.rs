@@ -10,7 +10,7 @@ use std::time::Duration;
 use sandbox_core::{
     DestroyStatus, ExecExitStatus, ExecRequest, SandboxError, SandboxId, SandboxLease, SandboxSpec,
 };
-use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
@@ -529,6 +529,43 @@ impl ClientExecStream {
         exit_res
     }
 
+    /// Uploads input while draining both output streams. Stdin credit and output share
+    /// one reader, so waiting for the upload before reading output can stall both.
+    pub async fn collect_with_stdin(
+        mut self,
+        mut input: impl AsyncRead + Unpin,
+    ) -> Result<ClientExecOutput, SandboxError> {
+        let tx = self.stdin_tx.take().ok_or_else(|| {
+            SandboxError::Transport("execution stdin stream is already closed".to_owned())
+        })?;
+        let upload = async move {
+            let mut buf = vec![0; 64 * 1024];
+            loop {
+                let n = input.read(&mut buf).await.map_err(|err| {
+                    SandboxError::Transport(format!("reading execution input: {err}"))
+                })?;
+                if n == 0 {
+                    return Ok::<_, SandboxError>(());
+                }
+                tx.send(buf[..n].to_vec()).await.map_err(|_| {
+                    SandboxError::Transport("execution stdin receiver closed".to_owned())
+                })?;
+            }
+        };
+        // The upload owns the last sender. Dropping it at EOF tells the writer to
+        // send StdinEof. A command that exits early need not wait for another read.
+        let output = self.collect();
+        tokio::pin!(output);
+        tokio::select! {
+            biased;
+            result = &mut output => result,
+            result = upload => {
+                result?;
+                output.await
+            }
+        }
+    }
+
     /// Closes `stdin`, drains all remaining `stdout`/`stderr` chunks, and awaits exit status.
     pub async fn collect(mut self) -> Result<ClientExecOutput, SandboxError> {
         self.close_stdin();
@@ -868,6 +905,17 @@ impl SandboxClient {
         })
         .await
         .map_err(|err| SandboxError::Internal(format!("tar extract task failed: {err}")))?
+    }
+
+    /// Reuses the current endpoint policy. New endpoints start in standard mode.
+    pub async fn ensure_docker_compat(&self, id: &SandboxId) -> Result<String, SandboxError> {
+        match self
+            .rpc(ControlRequest::EnsureDockerCompat { id: id.clone() })
+            .await?
+        {
+            ControlResponse::DockerCompatEndpoint { uri } => Ok(uri),
+            other => Err(unexpected_response("EnsureDockerCompat", &other)),
+        }
     }
 
     /// Enables the Docker compatibility endpoint for `id` and returns its local endpoint URI.

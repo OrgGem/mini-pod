@@ -240,6 +240,9 @@ pub enum ControlRequest {
         id: SandboxId,
         src_guest: String,
     },
+    EnsureDockerCompat {
+        id: SandboxId,
+    },
     EnableDockerCompat {
         id: SandboxId,
         allow_reaper_socket: bool,
@@ -297,6 +300,10 @@ impl ControlRequest {
                 "type": "CopyOutTar",
                 "id": id.as_str(),
                 "src_guest": src_guest,
+            }),
+            Self::EnsureDockerCompat { id } => json!({
+                "type": "EnsureDockerCompat",
+                "id": id.as_str(),
             }),
             Self::EnableDockerCompat {
                 id,
@@ -356,6 +363,9 @@ impl ControlRequest {
             "CopyOutTar" => Ok(Self::CopyOutTar {
                 id: SandboxId::new(req_string(obj, "id", "ControlRequest::CopyOutTar")?),
                 src_guest: req_string(obj, "src_guest", "ControlRequest::CopyOutTar")?,
+            }),
+            "EnsureDockerCompat" => Ok(Self::EnsureDockerCompat {
+                id: SandboxId::new(req_string(obj, "id", "ControlRequest::EnsureDockerCompat")?),
             }),
             "EnableDockerCompat" => Ok(Self::EnableDockerCompat {
                 id: SandboxId::new(req_string(obj, "id", "ControlRequest::EnableDockerCompat")?),
@@ -1596,6 +1606,9 @@ mod tests {
             ControlRequest::CopyOutTar {
                 id: SandboxId::new("sb-1"),
                 src_guest: "/workspace/out".to_owned(),
+            },
+            ControlRequest::EnsureDockerCompat {
+                id: SandboxId::new("sb-1"),
             },
             ControlRequest::EnableDockerCompat {
                 id: SandboxId::new("sb-1"),

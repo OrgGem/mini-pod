@@ -75,7 +75,7 @@ pub struct DesktopApp {
     command: Entity<TextareaState>,
     /// Present while an exec runs; sending on it cancels the remote process.
     exec_cancel: Option<mpsc::Sender<()>>,
-    refreshing: bool,
+    refreshes: sandbox_console::SandboxRefresh,
     /// Last known daemon reachability; `None` until the first refresh answers.
     connected: Option<bool>,
     _refresh_loop: Task<()>,
@@ -103,7 +103,14 @@ impl DesktopApp {
             }
         });
         let refresh_loop = cx.spawn(async move |this, cx| loop {
-            if this.update(cx, |this, cx| this.refresh(cx)).is_err() {
+            if this
+                .update(cx, |this, cx| {
+                    if !this.refreshes.in_flight() {
+                        this.refresh(cx);
+                    }
+                })
+                .is_err()
+            {
                 break;
             }
             cx.background_executor().timer(REFRESH_INTERVAL).await;
@@ -137,7 +144,7 @@ impl DesktopApp {
             output_scroll: ScrollHandle::new(),
             command,
             exec_cancel: None,
-            refreshing: false,
+            refreshes: Default::default(),
             connected: None,
             _refresh_loop: refresh_loop,
             _subscriptions: vec![on_enter],
@@ -166,10 +173,7 @@ impl DesktopApp {
     }
 
     fn refresh(&mut self, cx: &mut Context<Self>) {
-        if self.refreshing {
-            return;
-        }
-        self.refreshing = true;
+        let generation = self.refreshes.begin();
         let client = self.client.clone();
         self.call(
             cx,
@@ -178,8 +182,10 @@ impl DesktopApp {
                 let sandboxes = client.list_sandboxes().await?;
                 Ok((status, sandboxes))
             },
-            |this, result, _| {
-                this.refreshing = false;
+            move |this, result, _| {
+                if !this.refreshes.finish(generation) {
+                    return;
+                }
                 match result {
                     Ok((status, sandboxes)) => {
                         if this.connected != Some(true) {

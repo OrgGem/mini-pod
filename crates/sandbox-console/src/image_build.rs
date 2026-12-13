@@ -14,7 +14,6 @@ use tokio::io::AsyncWriteExt;
 
 /// Maximum safe tar archive size for local build contexts streamed into a sandbox (128 MiB).
 pub const MAX_BUILD_CONTEXT_BYTES: u64 = 128 * 1024 * 1024;
-const STREAM_STDIN_CHUNK_BYTES: usize = 64 * 1024;
 const BUILD_LOG_BUDGET_BYTES: u64 = 8 * 1024 * 1024;
 const SAVE_STDERR_BUDGET_BYTES: u64 = 512 * 1024;
 /// Large stdout budget (2 GiB) so `podman save` can stream multi-hundred-MiB OCI archives.
@@ -267,13 +266,8 @@ async fn stage_context_tar_in_guest(
         stderr_budget_bytes: 256 * 1024,
     };
 
-    let mut stream = client.exec_stream(sandbox_id, req).await?;
-    for chunk in tar_bytes.chunks(STREAM_STDIN_CHUNK_BYTES) {
-        stream.write_stdin(chunk.to_vec()).await?;
-    }
-    stream.close_stdin();
-
-    let collected = stream.collect().await?;
+    let stream = client.exec_stream(sandbox_id, req).await?;
+    let collected = stream.collect_with_stdin(tar_bytes).await?;
     if collected.exit.code != Some(0) {
         let stderr = String::from_utf8_lossy(&collected.stderr).trim().to_owned();
         return Err(SandboxError::Internal(format!(

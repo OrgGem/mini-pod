@@ -96,7 +96,11 @@ impl Action {
             Self::Run => &[Field("Run arguments (e.g. --name web -p 8080:80 nginx)", "", Text)],
             Self::Load => &[Field("Host image archive (.tar)", "", File)],
             Self::Build => &[Field("Build context directory", "", Directory), Field("Image tag", "", Text), Field("Dockerfile relative to context", "Dockerfile", Text)],
-            Self::Up | Self::Ps | Self::Logs | Self::Down => &[Field("Compose file", "compose.yaml", File)],
+            Self::Up => &[
+                Field("Compose file", "compose.yaml", File),
+                Field("Rebuild existing images (yes/no)", "no", Text),
+            ],
+            Self::Ps | Self::Logs | Self::Down => &[Field("Compose file", "compose.yaml", File)],
         }
     }
 
@@ -120,7 +124,7 @@ impl Action {
             selection.ok_or_else(|| SandboxError::InvalidSpec("Select a sandbox first".into()))?;
         match self {
             Self::Inspect => Ok(format!("{:#}", client.inspect(id).await?)),
-            Self::Docker => client.enable_docker_compat(id, false).await,
+            Self::Docker => client.ensure_docker_compat(id).await,
             Self::CopyIn => {
                 client.copy_in_path(id, &values[0], &values[1]).await?;
                 Ok(format!("Copied {} to {id}:{}", values[0], values[1]))
@@ -163,7 +167,15 @@ impl Action {
                     Self::Up => ComposeAction::Up {
                         file,
                         project: None,
-                        build: false,
+                        build: match values[1].trim().to_ascii_lowercase().as_str() {
+                            "yes" | "y" => true,
+                            "no" | "n" => false,
+                            _ => {
+                                return Err(SandboxError::InvalidSpec(
+                                    "Rebuild existing images must be yes or no".into(),
+                                ))
+                            }
+                        },
                         deadline: Duration::from_secs(300),
                     },
                     Self::Ps => ComposeAction::Ps {

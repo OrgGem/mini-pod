@@ -152,6 +152,21 @@ where
                 };
                 ControlResponse::SandboxList { sandboxes }
             }
+            ControlRequest::Inspect { id } => {
+                assert_eq!(id.as_str(), "sb-cli-e2e-1");
+                let mut spec = sandbox_client::console::SpawnPreset::WarmIsolated.to_spec();
+                spec.lease_ttl = Duration::from_secs(295);
+                ControlResponse::Inspection {
+                    spec,
+                    accelerator: Some("tcg".into()),
+                    capabilities: CapabilityReport {
+                        cpu_quota: EnforcementLevel::HardLimit,
+                        host_rss: EnforcementLevel::BestEffort,
+                        host_storage: EnforcementLevel::HardLimit,
+                        egress_filter: EnforcementLevel::HardLimit,
+                    },
+                }
+            }
             ControlRequest::Spawn { spec } => {
                 st.active_sandboxes += 1;
                 ControlResponse::Spawned(SandboxLease {
@@ -358,6 +373,28 @@ async fn e2e_sandbox_cli_full_command_suite_and_tcp_rejection() {
         serde_json::from_slice(&out.stdout).expect("parse list JSON");
     assert_eq!(list_json["sandboxes"][0]["id"].as_str(), Some("sb-cli-e2e-1"));
     assert_eq!(list_json["sandboxes"][0]["pid"].as_u64(), Some(7777));
+
+    // Inspect a pre-existing VM through the CLI, including its remaining lease.
+    let out = run_cli(vec![
+        "--endpoint".into(),
+        endpoint_arg.clone(),
+        "--json".into(),
+        "inspect".into(),
+        sandbox_id.clone(),
+    ])
+    .await;
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let details: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(details["id"], sandbox_id);
+    assert_eq!(details["accelerator"], "tcg");
+    assert_eq!(details["spec"]["budget"]["guest_ram_mb"], 256);
+    assert_eq!(details["spec"]["lease_ttl"]["secs"], 295);
+    assert_eq!(details["capabilities"]["host_rss"], "BestEffort");
+    assert!(details.get("type").is_none());
 
     // 3. exec (exit 0 + stdout + stderr)
     let out = run_cli(vec![
