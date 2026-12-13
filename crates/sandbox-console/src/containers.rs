@@ -11,9 +11,6 @@ use sandbox_client::{ControlEndpoint, SandboxClient};
 use sandbox_core::safe_tar::{apply_open_no_follow, is_symlink_or_reparse};
 use sandbox_core::{ExecTarget, SandboxError, SandboxId};
 use serde_json::{json, Map, Value};
-use tokio::io::AsyncReadExt;
-
-const IMAGE_STREAM_CHUNK_BYTES: usize = 64 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContainerChange {
@@ -38,10 +35,14 @@ impl ContainerChange {
         sandbox: &SandboxId,
         container: &str,
     ) -> Result<(), SandboxError> {
-        let uri = client.enable_docker_compat(sandbox, false).await?;
-        let ep = ControlEndpoint::parse(&uri)?;
+        let uri = client.ensure_docker_compat(sandbox).await?;
+        self.apply_at(&ControlEndpoint::parse(&uri)?, container)
+            .await
+    }
+
+    async fn apply_at(self, ep: &ControlEndpoint, container: &str) -> Result<(), SandboxError> {
         let (method, path, unchanged) = self.request(container);
-        let (status, body) = docker_json_request(&ep, method, &path, None).await?;
+        let (status, body) = docker_json_request(ep, method, &path, None).await?;
         if (200..300).contains(&status) || status == unchanged {
             Ok(())
         } else {
@@ -318,6 +319,25 @@ fn parse_container_args(
     Ok((name, image, Value::Object(root)))
 }
 
+/// Start a newly created container by its returned ID. Never use for an existing container.
+pub(crate) async fn start_created_container(
+    docker_ep: &ControlEndpoint,
+    ctr_id: &str,
+) -> Result<(), SandboxError> {
+    if let Err(start) = ContainerChange::Start.apply_at(docker_ep, ctr_id).await {
+        // Port forwarding can fail after Podman starts the process. Remove only
+        // the container this run created, even if its name has since been reused.
+        if let Err(cleanup) = ContainerChange::Remove.apply_at(docker_ep, ctr_id).await {
+            return Err(SandboxError::Transport(format!(
+                "{start}; rollback failed for container '{ctr_id}': {cleanup}"
+            )));
+        }
+        return Err(start);
+    }
+
+    Ok(())
+}
+
 pub async fn run_container_via_docker_compat(
     client: &SandboxClient,
     sandbox_id: &SandboxId,
@@ -332,7 +352,7 @@ pub async fn run_container_args(
     args: &[String],
 ) -> Result<(String, String), SandboxError> {
     let (name_opt, _image, payload) = parse_container_args(args)?;
-    let docker_uri = client.enable_docker_compat(sandbox_id, false).await?;
+    let docker_uri = client.ensure_docker_compat(sandbox_id).await?;
     let docker_ep = ControlEndpoint::parse(&docker_uri)?;
 
     let create_path = match &name_opt {
@@ -348,21 +368,12 @@ pub async fn run_container_args(
         .map_err(|err| SandboxError::Transport(format!("invalid create container JSON: {err}")))?;
     let ctr_id = created["Id"]
         .as_str()
+        .filter(|id| !id.is_empty())
         .ok_or_else(|| SandboxError::Transport("create container missing 'Id'".to_owned()))?
         .to_owned();
 
+    start_created_container(&docker_ep, &ctr_id).await?;
     let enc_id = percent_encode_component(&ctr_id);
-    let (sst, sbody) = docker_json_request(
-        &docker_ep,
-        "POST",
-        &format!("/containers/{enc_id}/start"),
-        None,
-    )
-    .await?;
-    if sst != 204 && sst != 304 {
-        return Err(docker_http_error("start container", sst, &sbody));
-    }
-
     let (ist, ibody) = docker_json_request(
         &docker_ep,
         "GET",
@@ -422,35 +433,21 @@ pub async fn stream_image_tar_into_podman(
     .await
     .map_err(|e| format!("file open task failed: {e}"))??;
 
-    let mut file = tokio::fs::File::from_std(std_file);
+    let file = tokio::fs::File::from_std(std_file);
 
     let req = build_exec_req(
         ExecTarget::Guest,
         vec!["/usr/bin/podman".to_owned(), "load".to_owned()],
         180,
     );
-    let mut stream = client
+    let stream = client
         .exec_stream(sandbox_id, req)
         .await
         .map_err(|e| e.to_string())?;
-
-    let mut buf = vec![0u8; IMAGE_STREAM_CHUNK_BYTES];
-    loop {
-        let n = file
-            .read(&mut buf)
-            .await
-            .map_err(|e| format!("read error: {e}"))?;
-        if n == 0 {
-            break;
-        }
-        stream
-            .write_stdin(buf[..n].to_vec())
-            .await
-            .map_err(|e| format!("stdin stream error: {e}"))?;
-    }
-    stream.close_stdin();
-
-    let collected = stream.collect().await.map_err(|e| e.to_string())?;
+    let collected = stream
+        .collect_with_stdin(file)
+        .await
+        .map_err(|e| e.to_string())?;
     let stdout = String::from_utf8_lossy(&collected.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&collected.stderr).into_owned();
     if collected.exit.code != Some(0) {
@@ -473,4 +470,77 @@ fn literal_command_arguments_are_not_split_again() {
     ])
     .unwrap();
     assert_eq!(payload["Cmd"], json!(["echo", "a b", "--help"]));
+}
+
+#[tokio::test]
+async fn image_load_drains_output_while_waiting_for_stdin_credit() {
+    use sandbox_client::{
+        read_control_frame, write_control_frame, ControlRequest, ControlResponse,
+        ExecWireClientMsg, ExecWireEvent,
+    };
+    use sandbox_core::ExecExitStatus;
+    use std::time::Duration;
+
+    const SIZE: usize = 5 * 1024 * 1024;
+    let path = std::env::temp_dir().join(format!("mp-load-{}.tar", std::process::id()));
+    let file = std::fs::File::create_new(&path).unwrap();
+    file.set_len(SIZE as u64).unwrap();
+    drop(file);
+    let client =
+        SandboxClient::with_connector(ControlEndpoint::NamedPipe("mock".into()), |_| async {
+            let (client, mut server) = tokio::io::duplex(65536);
+            tokio::spawn(async move {
+                let frame = read_control_frame(&mut server).await.unwrap().unwrap();
+                let ControlRequest::ExecStart { req, .. } =
+                    ControlRequest::from_json_bytes(&frame).unwrap()
+                else {
+                    panic!("expected exec");
+                };
+                assert_eq!(req.argv, ["/usr/bin/podman", "load"]);
+                let started = ControlResponse::ExecStarted {
+                    stream_id: 1,
+                    stdin_credit: Some(0),
+                };
+                write_control_frame(&mut server, &started.to_json_bytes().unwrap())
+                    .await
+                    .unwrap();
+                let progress = ExecWireEvent::Stderr { data: vec![b'.'] }
+                    .to_json_bytes()
+                    .unwrap();
+                for _ in 0..300 {
+                    write_control_frame(&mut server, &progress).await.unwrap();
+                }
+                let grant = ExecWireEvent::StdinCredit { bytes: SIZE as u64 };
+                write_control_frame(&mut server, &grant.to_json_bytes().unwrap())
+                    .await
+                    .unwrap();
+                let mut received = 0;
+                loop {
+                    let frame = read_control_frame(&mut server).await.unwrap().unwrap();
+                    match ExecWireClientMsg::from_json_bytes(&frame).unwrap() {
+                        ExecWireClientMsg::Stdin { data } => received += data.len(),
+                        ExecWireClientMsg::StdinEof => break,
+                        ExecWireClientMsg::Cancel => panic!("unexpected cancel"),
+                    }
+                }
+                assert_eq!(received, SIZE);
+                let exit = ExecWireEvent::Exit(ExecExitStatus {
+                    code: Some(0),
+                    timed_out: false,
+                    stdout_truncated: false,
+                    stderr_truncated: false,
+                });
+                write_control_frame(&mut server, &exit.to_json_bytes().unwrap())
+                    .await
+                    .unwrap();
+            });
+            Ok(client)
+        });
+    let result = tokio::time::timeout(
+        Duration::from_secs(15),
+        stream_image_tar_into_podman(&client, &SandboxId::new("sb-1"), &path),
+    )
+    .await;
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(result.expect("upload stalled").unwrap().1, ".".repeat(300));
 }

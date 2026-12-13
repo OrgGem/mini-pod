@@ -32,10 +32,7 @@ use sandbox_console::containers::{ContainerChange, query_podman_containers, run_
 use sandbox_console::containers::parse_tui_run_container_spec;
 #[cfg(test)]
 use serde_json::json;
-use crate::compose::{
-    compose_up_in_sandbox, load_compose_spec_from_path,
-    split_shell_words,
-};
+use crate::compose::split_shell_words;
 use crate::image_build::{build_image_in_sandbox, ImageBuildSpec};
 
 // shortcut: cap TUI output buffer at 500 lines, add disk transcript export if full history is needed
@@ -295,10 +292,6 @@ pub enum TuiCommand {
         context_dir: PathBuf,
         tag: String,
     },
-    ComposeUp {
-        sandbox_id: SandboxId,
-        compose_path: PathBuf,
-    },
     ToggleContainerState {
         sandbox_id: SandboxId,
         container_id: String,
@@ -317,6 +310,7 @@ pub enum TuiCommand {
 #[derive(Clone, Debug)]
 pub enum BgEvent {
     Snapshot {
+        generation: u64,
         status: Result<DaemonStatusInfo, String>,
         sandboxes: Result<Vec<SandboxSummaryInfo>, String>,
     },
@@ -350,7 +344,7 @@ pub struct TuiApp {
     pub modal: Option<Modal>,
     pub busy_label: Option<String>,
     pub pending_select_sandbox: Option<SandboxId>,
-    pub poll_in_flight: bool,
+    refreshes: sandbox_console::SandboxRefresh,
     pub should_quit: bool,
 }
 
@@ -371,7 +365,7 @@ impl TuiApp {
             modal: None,
             busy_label: None,
             pending_select_sandbox: None,
-            poll_in_flight: false,
+            refreshes: Default::default(),
             should_quit: false,
         };
         app.push_log(
@@ -382,6 +376,9 @@ impl TuiApp {
     }
 
     pub fn current_sandbox(&self) -> Option<&SandboxSummaryInfo> {
+        if self.pending_select_sandbox.is_some() {
+            return None;
+        }
         self.sandboxes.get(self.selected_sandbox)
     }
 
@@ -760,6 +757,7 @@ impl TuiApp {
     fn move_up(&mut self, step: usize) {
         match self.focus {
             FocusPane::Sandboxes => {
+                self.pending_select_sandbox = None;
                 self.selected_sandbox = self.selected_sandbox.saturating_sub(step);
                 self.clamp_selections();
             }
@@ -774,6 +772,7 @@ impl TuiApp {
     fn move_down(&mut self, step: usize) {
         match self.focus {
             FocusPane::Sandboxes => {
+                self.pending_select_sandbox = None;
                 if !self.sandboxes.is_empty() {
                     self.selected_sandbox =
                         (self.selected_sandbox + step).min(self.sandboxes.len() - 1);
@@ -1042,12 +1041,11 @@ impl TuiApp {
                                     }
                                 }
                             }
-                            self.busy_label =
-                                Some(format!("Deploying Compose stack into {sandbox_id}..."));
-                            Some(TuiCommand::ComposeUp {
-                                sandbox_id,
-                                compose_path: path,
-                            })
+                            self.advance_form(
+                                Action::Up,
+                                Some(sandbox_id),
+                                vec![path.to_string_lossy().into_owned()],
+                            )
                         }
                     }
                 }
@@ -1106,8 +1104,14 @@ impl TuiApp {
     /// Applies an asynchronous background worker result and returns any follow-up command.
     pub fn apply_bg_event(&mut self, ev: BgEvent) -> Option<TuiCommand> {
         match ev {
-            BgEvent::Snapshot { status, sandboxes } => {
-                self.poll_in_flight = false;
+            BgEvent::Snapshot {
+                generation,
+                status,
+                sandboxes,
+            } => {
+                if !self.refreshes.finish(generation) {
+                    return None;
+                }
                 let prev_selected_id = self.current_sandbox().map(|s| s.id.clone());
 
                 match status {
@@ -1127,10 +1131,14 @@ impl TuiApp {
                         .retain(|k, _| live_ids.contains(k));
                     self.container_errors.retain(|k, _| live_ids.contains(k));
                     self.sandboxes = list;
-                    let preferred_id = self.pending_select_sandbox.take().or(prev_selected_id);
+                    let preferred_id = self
+                        .pending_select_sandbox
+                        .as_ref()
+                        .or(prev_selected_id.as_ref());
                     if let Some(target_id) = preferred_id {
-                        if let Some(pos) = self.sandboxes.iter().position(|s| s.id == target_id) {
+                        if let Some(pos) = self.sandboxes.iter().position(|s| &s.id == target_id) {
                             self.selected_sandbox = pos;
+                            self.pending_select_sandbox = None;
                         }
                     }
                     self.clamp_selections();
@@ -1175,6 +1183,8 @@ impl TuiApp {
                     self.push_log(LogTone::Stderr, stderr.trim_end_matches(['\r', '\n']));
                 }
                 if let Some(target_id) = select_sandbox {
+                    self.pending_select_sandbox = None;
+                    self.selected_container = 0;
                     if let Some(pos) = self.sandboxes.iter().position(|s| s.id == target_id) {
                         self.selected_sandbox = pos;
                     } else {
@@ -1387,7 +1397,8 @@ fn draw_sandboxes_pane(f: &mut Frame<'_>, app: &TuiApp, area: Rect) {
         )
         .highlight_symbol("> ");
 
-    let mut state = TableState::default().with_selected(Some(app.selected_sandbox));
+    let mut state =
+        TableState::default().with_selected(app.current_sandbox().map(|_| app.selected_sandbox));
     f.render_stateful_widget(table, area, &mut state);
 }
 
@@ -1892,7 +1903,7 @@ pub async fn run_tui(client: &SandboxClient, refresh_interval: Duration) -> Resu
                 }
             }
             _ = tick.tick() => {
-                if !app.poll_in_flight {
+                if !app.refreshes.in_flight() {
                     dispatch_tui_command(
                         client,
                         &bg_tx,
@@ -1942,11 +1953,12 @@ fn dispatch_tui_command(
         TuiCommand::RefreshAll {
             also_containers_for,
         } => {
-            app.poll_in_flight = true;
+            let generation = app.refreshes.begin();
             tokio::spawn(async move {
                 let (status_res, list_res) =
                     tokio::join!(client.status(), client.list_sandboxes());
                 let _ = tx.send(BgEvent::Snapshot {
+                    generation,
                     status: status_res.map_err(|e| e.to_string()),
                     sandboxes: list_res.map_err(|e| e.to_string()),
                 });
@@ -2326,75 +2338,6 @@ fn dispatch_tui_command(
                 }
             });
         }
-        TuiCommand::ComposeUp {
-            sandbox_id,
-            compose_path,
-        } => {
-            tokio::spawn(async move {
-                let res = async {
-                    let spec = load_compose_spec_from_path(&compose_path, None)?;
-                    let started = compose_up_in_sandbox(
-                        &client,
-                        &sandbox_id,
-                        &spec,
-                        true,
-                        Duration::from_secs(300),
-                        false,
-                    )
-                    .await?;
-                    Ok::<_, SandboxError>((spec.project_name, started))
-                }
-                .await;
-
-                match res {
-                    Ok((proj, started)) => {
-                        let summary_lines: Vec<String> = started
-                            .iter()
-                            .map(|s| {
-                                let ports = if s.host_ports.is_empty() {
-                                    "no host ports".to_owned()
-                                } else {
-                                    s.host_ports.join(", ")
-                                };
-                                format!("  {} ({}) -> {}", s.service, s.container_name, ports)
-                            })
-                            .collect();
-                        let _ = tx.send(BgEvent::ActionFinished {
-                            busy_done: true,
-                            headline: OutputLine {
-                                tone: LogTone::Success,
-                                text: format!(
-                                    "[OK] Compose stack '{proj}' up in {sandbox_id} ({} service(s)):",
-                                    started.len()
-                                ),
-                            },
-                            stdout: summary_lines.join("\n"),
-                            stderr: String::new(),
-                            refresh_all: true,
-                            refresh_containers_for: Some(sandbox_id),
-                            select_sandbox: None,
-                        });
-                    }
-                    Err(err) => {
-                        let _ = tx.send(BgEvent::ActionFinished {
-                            busy_done: true,
-                            headline: OutputLine {
-                                tone: LogTone::Error,
-                                text: format!(
-                                    "[ERR] Compose up failed for '{}': {err}",
-                                    compose_path.display()
-                                ),
-                            },
-                            stdout: String::new(),
-                            stderr: String::new(),
-                            refresh_all: true,
-                            refresh_containers_for: Some(sandbox_id),
-                            select_sandbox: None,
-                        });
-                    }
-                }
-            });
-        }
         TuiCommand::ToggleContainerState {
             sandbox_id,
             container_id,
@@ -2594,6 +2537,30 @@ mod tests {
     }
 
     #[test]
+    fn compose_shortcut_and_menu_offer_the_same_rebuild_choice() {
+        let mut app = TuiApp::new("test".into());
+        let sb = sample_sandbox("sb-web");
+        let id = sb.id.clone();
+        app.sandboxes.push(sb);
+        app.handle_event(press(KeyCode::Char('C')));
+        for c in "stack.yml".chars() {
+            app.handle_event(press(KeyCode::Char(c)));
+        }
+        assert_eq!(app.handle_event(press(KeyCode::Enter)), None);
+        let shortcut = app.modal.take();
+        app.advance_form(Action::Up, Some(id.clone()), vec!["stack.yml".into()]);
+        assert_eq!(app.modal, shortcut);
+        assert_eq!(
+            app.handle_event(press(KeyCode::Enter)),
+            Some(TuiCommand::Action {
+                action: Action::Up,
+                id: Some(id),
+                values: vec!["stack.yml".into(), "no".into()],
+            })
+        );
+    }
+
+    #[test]
     fn actions_reach_doctor_and_confirm_compose_down() {
         let mut app = TuiApp::new("test".into());
         app.handle_event(press(KeyCode::Char('a')));
@@ -2609,7 +2576,9 @@ mod tests {
     #[test]
     fn ignores_windows_key_release_and_enforces_confirmation_before_destroy() {
         let mut app = TuiApp::new(r"\\.\pipe\minipod-test".to_owned());
+        let generation = app.refreshes.begin();
         app.apply_bg_event(BgEvent::Snapshot {
+            generation,
             status: Ok(DaemonStatusInfo {
                 active_sandboxes: 1,
                 warm_ready_vms: 1,
@@ -2655,7 +2624,9 @@ mod tests {
     #[test]
     fn container_prompt_handles_utf8_editing_and_headless_rendering_succeeds() {
         let mut app = TuiApp::new("unix:///tmp/minipod/ctl.sock".to_owned());
+        let generation = app.refreshes.begin();
         app.apply_bg_event(BgEvent::Snapshot {
+            generation,
             status: Ok(DaemonStatusInfo {
                 active_sandboxes: 1,
                 warm_ready_vms: 0,
@@ -2720,8 +2691,13 @@ mod tests {
                 host_tar_path: PathBuf::from(r"D:\images\echo.tar"),
             })
         );
+    }
 
-        // Newly spawned sandbox ID in ActionFinished is selected once the next Snapshot arrives.
+    #[test]
+    fn post_spawn_selection_waits_for_the_new_vm_and_ignores_late_polls() {
+        let mut app = TuiApp::new("test".into());
+        app.sandboxes.push(sample_sandbox("sb-ctr-1"));
+        let old_poll = app.refreshes.begin();
         let follow_up = app.apply_bg_event(BgEvent::ActionFinished {
             busy_done: true,
             headline: OutputLine {
@@ -2735,7 +2711,23 @@ mod tests {
             select_sandbox: Some(SandboxId::new("sb-ctr-2")),
         });
         assert!(matches!(follow_up, Some(TuiCommand::RefreshAll { .. })));
+        // An older poll finishes after spawn. It must not target the old VM.
+        let generation = app.refreshes.begin();
         app.apply_bg_event(BgEvent::Snapshot {
+            generation: old_poll,
+            status: Err("old poll".into()),
+            sandboxes: Ok(vec![sample_sandbox("sb-ctr-1")]),
+        });
+        assert!(app.current_sandbox().is_none());
+        app.apply_bg_event(BgEvent::Snapshot {
+            generation,
+            status: Err("status unavailable".into()),
+            sandboxes: Ok(vec![sample_sandbox("sb-ctr-1")]),
+        });
+        assert!(app.current_sandbox().is_none());
+        let generation = app.refreshes.begin();
+        app.apply_bg_event(BgEvent::Snapshot {
+            generation,
             status: Ok(DaemonStatusInfo {
                 active_sandboxes: 2,
                 warm_ready_vms: 0,
@@ -2745,7 +2737,7 @@ mod tests {
             }),
             sandboxes: Ok(vec![sample_sandbox("sb-ctr-1"), sample_sandbox("sb-ctr-2")]),
         });
-        assert_eq!(app.selected_sandbox, 1);
+        assert_eq!(app.current_sandbox().unwrap().id.as_str(), "sb-ctr-2");
     }
 
     #[test]

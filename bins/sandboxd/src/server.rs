@@ -212,6 +212,14 @@ impl DaemonState {
         id: &SandboxId,
         allow_reaper_socket: bool,
     ) -> Result<String, SandboxError> {
+        self.docker_endpoint(id, Some(allow_reaper_socket)).await
+    }
+
+    async fn docker_endpoint(
+        &self,
+        id: &SandboxId,
+        requested_policy: Option<bool>,
+    ) -> Result<String, SandboxError> {
         let _network_initial = self.runtime.active_sandbox_network(id)?;
         let per_sandbox_lock = {
             let mut locks = self
@@ -226,6 +234,7 @@ impl DaemonState {
         };
         let _enable_guard = per_sandbox_lock.lock().await;
         let network = self.runtime.active_sandbox_network(id)?;
+        let allow_reaper_socket = requested_policy.unwrap_or(false);
         let reaper_socket = if allow_reaper_socket {
             ReaperSocketPolicy::MapGuestPodmanSocket
         } else {
@@ -238,8 +247,10 @@ impl DaemonState {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
             if let Some(existing) = map.get_mut(id) {
-                existing.allow_reaper_socket = allow_reaper_socket;
-                existing.compat.set_reaper_socket_policy(reaper_socket);
+                if requested_policy.is_some() {
+                    existing.allow_reaper_socket = allow_reaper_socket;
+                    existing.compat.set_reaper_socket_policy(reaper_socket);
+                }
                 return Ok(existing.uri.clone());
             }
         }
@@ -1277,6 +1288,10 @@ async fn dispatch_unary_request(state: &DaemonState, req: ControlRequest) -> Con
                 Err(err) => ControlResponse::Error(WireError::from(err)),
             }
         }
+        ControlRequest::EnsureDockerCompat { id } => match state.docker_endpoint(&id, None).await {
+            Ok(uri) => ControlResponse::DockerCompatEndpoint { uri },
+            Err(err) => ControlResponse::Error(WireError::from(err)),
+        },
         ControlRequest::EnableDockerCompat {
             id,
             allow_reaper_socket,
@@ -2225,7 +2240,7 @@ mod tests {
         assert_eq!(fs::read(download_dir.join("data.txt")).unwrap(), b"payload-123");
 
         // EnableDockerCompat binds owner-only IPC endpoint, caches same policy, and cleans up on destroy.
-        let docker_uri_1 = client.enable_docker_compat(&lease.id, false).await.unwrap();
+        let docker_uri_1 = client.ensure_docker_compat(&lease.id).await.unwrap();
         #[cfg(windows)]
         assert!(
             docker_uri_1.starts_with("npipe:////./pipe/minipod-docker-"),
@@ -2961,6 +2976,12 @@ mod tests {
             assert!(entry.allow_reaper_socket);
         }
 
+        assert_eq!(client.ensure_docker_compat(&lease.id).await.unwrap(), uri2);
+        assert!(client.list_sandboxes().await.unwrap()[0].allow_reaper_socket);
+        assert_eq!(
+            server_ptr_1.policy().reaper_socket,
+            ReaperSocketPolicy::MapGuestPodmanSocket
+        );
         let uri3 = state.enable_docker_compat(&lease.id, false).await.unwrap();
         assert_eq!(uri1, uri3);
         assert_eq!(
